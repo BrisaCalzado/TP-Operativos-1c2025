@@ -12,6 +12,7 @@
 #include<netdb.h>
 #include<string.h>
 #include<commons/log.h>
+#include<commons/config.h>
 
 /**
 * @brief Imprime un saludo por consola
@@ -52,5 +53,7 @@ int crear_conexion(char *ip, char* puerto); // OJOO CHAR
 int iniciar_servidor(char* puerto, t_log* un_log, char* msj_server);
 int esperar_cliente(int socket_servidor, t_log* un_log);
 int recibir_operacion(int socket_cliente);
+t_log* iniciar_logger(char *nombre_archivo, char *nombre_proceso, bool esta_activo, t_log_level nivel);
+t_config* iniciar_config(char *path);
 
 #endif

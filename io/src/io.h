@@ -12,7 +12,7 @@
 
 // Variables Globales
 
-t_log* io_logger;
+t_log* io_log;
 t_log* io_log_debug;
 t_config* io_config;
 
