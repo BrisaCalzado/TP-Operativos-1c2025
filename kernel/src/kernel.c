@@ -1,14 +1,10 @@
 #include <kernel.h>
 
 int main(int argc, char* argv[]) {
-    /*saludar("kernel");
-    return 0;*/
 
     kernel_log = iniciar_logger("kernel.log", "KERNEL_LOG", 1, LOG_LEVEL_INFO);
-   
 
     kernel_log_debug = iniciar_logger("kernel-debugging.log", "KERNEL_LOG", 0, LOG_LEVEL_DEBUG);
-   
 
     kernel_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/kernel/kernel_config.config"); 
 

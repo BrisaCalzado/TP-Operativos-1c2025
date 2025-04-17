@@ -1,6 +1,25 @@
 #include <memoria.h>
 
 int main(int argc, char* argv[]) {
-    saludar("memoria");
-    return 0;
+    
+    memoria_log = iniciar_logger("memoria.log", "MEMORIA_LOG", 1, LOG_LEVEL_INFO);
+   
+
+    memoria_log_debug = iniciar_logger("memoria-debugging.log", "MEMORIA_LOG", 0, LOG_LEVEL_DEBUG);
+   
+
+    memoria_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/memoria/memoria_config.config"); 
+
+    PUERTO_ESCUCHA  = config_get_string_value(memoria_config, "PUERTO_ESCUCHA");
+    TAM_MEMORIA = config_get_int_value(memoria_config, "TAM_MEMORIA");
+    TAM_PAGINA = config_get_int_value(memoria_config, "TAM_PAGINA");
+    ENTRADAS_POR_TABLA = config_get_int_value(memoria_config, "ENTRADAS_POR_TABLA");
+    CANTIDAD_NIVELES = config_get_int_value(memoria_config, "CANTIDAD_NIVELES");
+    RETARDO_MEMORIA = config_get_int_value(memoria_config, "RETARDO_MEMORIA");
+    PATH_SWAPFILE = config_get_string_value(memoria_config, "PATH_SWAPFILE");
+    RETARDO_SWAP = config_get_int_value(memoria_config, "RETARDO_SWAP");
+    LOG_LEVEL = config_get_string_value(memoria_config, "LOG_LEVEL");
+    DUMP_PATH = config_get_string_value(memoria_config, "DUMP_PATH");
+
+    log_info(memoria_log, "El valor de IP_MEMORIA es: %s", PUERTO_ESCUCHA);
 }

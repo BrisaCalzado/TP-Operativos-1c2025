@@ -1,6 +1,24 @@
 #include <cpu.h>
 
 int main(int argc, char* argv[]) {
-    saludar("cpu");
-    return 0;
+    
+    cpu_log = iniciar_logger("cpu.log", "CPU_LOG", 1, LOG_LEVEL_INFO);
+
+    cpu_log_debug = iniciar_logger("cpu-debugging.log", "CPU_LOG", 0, LOG_LEVEL_DEBUG);
+
+    cpu_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/cpu/cpu_config.config"); 
+
+    IP_MEMORIA = config_get_string_value(cpu_config, "IP_MEMORIA");
+    PUERTO_MEMORIA = config_get_int_value(cpu_config, "PUERTO_MEMORIA");
+    IP_KERNEL = config_get_string_value(cpu_config, "IP_KERNEL");
+    PUERTO_KERNEL_DISPATCH = config_get_int_value(cpu_config, "PUERTO_KERNEL_DISPATCH");
+    PUERTO_KERNEL_INTERRUPT = config_get_int_value(cpu_config, "PUERTO_KERNEL_INTERRUPT");
+    ENTRADAS_TLB = config_get_int_value(cpu_config, "ENTRADAS_TLB");
+    REEMPLAZO_TLB = config_get_string_value(cpu_config, "REEMPLAZO_CACHE");
+    ENTRADAS_CACHE = config_get_int_value(cpu_config, "ENTRADAS_CACHE");
+    REEMPLAZO_CACHE = config_get_string_value(cpu_config, "REEMPLAZO_CACHE");
+    RETARDO_CACHE = config_get_int_value(cpu_config, "RETARDO_CACHE");
+    LOG_LEVEL = config_get_string_value(cpu_config, "LOG_LEVEL");
+
+    // log_info(cpu_log, "El valor de IP_MEMORIA es: %s", IP_MEMORIA);
 }
