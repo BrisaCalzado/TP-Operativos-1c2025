@@ -1,33 +1,5 @@
 #include <utils/utils.h>
 
-/*void saludar(char* quien) {
-    printf("Hola desde %s!!\n", quien);
-}*/
-
-t_log* iniciar_logger(char *nombre_archivo, char *nombre_proceso, bool esta_activo, t_log_level nivel)
-{
-	t_log* nuevo_logger = log_create (nombre_archivo, nombre_proceso, esta_activo, nivel);
-
-	if( nuevo_logger== NULL){
-		perror("Error. El log no fue creado.");
-		exit(EXIT_FAILURE);
-	}
-	
-	return nuevo_logger;
-}
-
-t_config* iniciar_config(char* path)
-{
-	t_config* nuevo_config = config_create(path);
-	if(nuevo_config== NULL){
-		perror("¡No se pudo crear el config!");
-		exit(EXIT_FAILURE);
-	}
-	
-
-	return nuevo_config;
-}
-
 
 int crear_conexion(char *ip, char* puerto) //pusimos el puerto como char a pesar de que en las consignas del TP dice que es un int. porque getaddrinfo usa char :)
 {

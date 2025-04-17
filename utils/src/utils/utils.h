@@ -3,9 +3,6 @@
 
 #include <stdlib.h>
 #include <stdio.h>
-
-#include<stdio.h>
-#include<stdlib.h>
 #include<signal.h>
 #include<unistd.h>
 #include<sys/socket.h>
@@ -47,13 +44,9 @@ typedef struct
 } t_paquete;
 
 
-
-//void saludar(char* quien);
 int crear_conexion(char *ip, char* puerto); // OJOO CHAR
 int iniciar_servidor(char* puerto, t_log* un_log, char* msj_server);
 int esperar_cliente(int socket_servidor, t_log* un_log);
 int recibir_operacion(int socket_cliente);
-t_log* iniciar_logger(char *nombre_archivo, char *nombre_proceso, bool esta_activo, t_log_level nivel);
-t_config* iniciar_config(char *path);
 
 #endif
