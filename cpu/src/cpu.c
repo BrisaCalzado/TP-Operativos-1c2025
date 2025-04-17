@@ -9,10 +9,10 @@ int main(int argc, char* argv[]) {
     cpu_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/cpu/cpu_config.config"); 
 
     IP_MEMORIA = config_get_string_value(cpu_config, "IP_MEMORIA");
-    PUERTO_MEMORIA = config_get_int_value(cpu_config, "PUERTO_MEMORIA");
+    PUERTO_MEMORIA = config_get_string_value(cpu_config, "PUERTO_MEMORIA");
     IP_KERNEL = config_get_string_value(cpu_config, "IP_KERNEL");
-    PUERTO_KERNEL_DISPATCH = config_get_int_value(cpu_config, "PUERTO_KERNEL_DISPATCH");
-    PUERTO_KERNEL_INTERRUPT = config_get_int_value(cpu_config, "PUERTO_KERNEL_INTERRUPT");
+    PUERTO_KERNEL_DISPATCH = config_get_string_value(cpu_config, "PUERTO_KERNEL_DISPATCH");
+    PUERTO_KERNEL_INTERRUPT = config_get_string_value(cpu_config, "PUERTO_KERNEL_INTERRUPT");
     ENTRADAS_TLB = config_get_int_value(cpu_config, "ENTRADAS_TLB");
     REEMPLAZO_TLB = config_get_string_value(cpu_config, "REEMPLAZO_CACHE");
     ENTRADAS_CACHE = config_get_int_value(cpu_config, "ENTRADAS_CACHE");

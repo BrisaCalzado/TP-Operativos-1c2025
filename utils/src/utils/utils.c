@@ -29,7 +29,7 @@ t_config* iniciar_config(char* path)
 }
 
 
-int crear_conexion(char *ip, char* puerto)
+int crear_conexion(char *ip, char* puerto) //pusimos el puerto como char a pesar de que en las consignas del TP dice que es un int. porque getaddrinfo usa char :)
 {
 	struct addrinfo hints;
 	struct addrinfo *server_info;
