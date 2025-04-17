@@ -28,10 +28,10 @@ int main(int argc, char* argv[]) {
     fd_memoria = iniciar_servidor(PUERTO_ESCUCHA, memoria_log, "Memoria Iniciada!");
 
     //Esperar conexion de Cpu
-    log_info(memoria_log, "esperando a la cpu");
+    log_info(memoria_log, "Esperando a la cpu");
     fd_cpu = esperar_cliente(fd_memoria, memoria_log, "CPU");
 
     //Esperar conexion de Kernel
-    log_info(memoria_log, "esperando a kernel");
+    log_info(memoria_log, "Esperando a kernel");
     fd_kernel = esperar_cliente(fd_memoria, memoria_log, "MEMORIA");
 }
