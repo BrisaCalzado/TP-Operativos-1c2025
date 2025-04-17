@@ -5,6 +5,8 @@
 #include <stdio.h>
 
 #include <utils/utils.h>
+#include <utils/logging.h>
+#include <utils/modulo_config.h>
 
 #include<commons/log.h>
 #include<commons/config.h>
@@ -14,6 +16,11 @@
 t_log* memoria_log;
 t_log* memoria_log_debug;
 t_config* memoria_config;
+
+int fd_memoria;
+int fd_io;
+int fd_cpu;
+int fd_kernel;
 
 char* PUERTO_ESCUCHA;
 int TAM_MEMORIA;

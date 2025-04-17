@@ -21,5 +21,17 @@ int main(int argc, char* argv[]) {
     LOG_LEVEL = config_get_string_value(memoria_config, "LOG_LEVEL");
     DUMP_PATH = config_get_string_value(memoria_config, "DUMP_PATH");
 
-    log_info(memoria_log, "El valor de IP_MEMORIA es: %s", PUERTO_ESCUCHA);
+    log_info(memoria_log, "El valor de PUERTO_ESCUCHA es: %s", PUERTO_ESCUCHA);
+
+
+    //Iniciar servidor de memoria
+    fd_memoria = iniciar_servidor(PUERTO_ESCUCHA, memoria_log, "Memoria Iniciada!");
+
+    //Esperar conexion de Cpu
+    log_info(memoria_log, "esperando a la cpu");
+    fd_cpu = esperar_cliente(fd_memoria, memoria_log, "CPU");
+
+    //Esperar conexion de Kernel
+    log_info(memoria_log, "esperando a kernel");
+    fd_kernel = esperar_cliente(fd_memoria, memoria_log, "MEMORIA");
 }
