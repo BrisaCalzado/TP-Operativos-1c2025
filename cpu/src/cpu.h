@@ -13,7 +13,9 @@
 
 //Variables Globales
 
-
+int fd_memoria;
+int fd_kernel_dispatch;
+int fd_kernel_interrupt;
 
 t_log* cpu_log;
 t_log* cpu_log_debug;
