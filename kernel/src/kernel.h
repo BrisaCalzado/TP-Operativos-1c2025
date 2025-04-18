@@ -6,14 +6,24 @@
 
 #include <utils/utils.h>
 
-#include<commons/log.h>
-#include<commons/config.h>
+#include <commons/log.h>
+#include <commons/config.h>
+#include <utils/logging.h>
+#include <utils/modulo_config.h>
 
 //Variables Globales
 
 t_log* kernel_log;
 t_log* kernel_log_debug;
 t_config* kernel_config;
+
+int fd_io;
+int fd_memoria;
+int fd_cpu_dispatch;
+int fd_cpu_interrupt;
+int fd_io_listener ;
+int fd_cpu_dispatch_listener ;
+int fd_cpu_interrupt_listener ;
 
 char* IP_MEMORIA;
 char* PUERTO_MEMORIA;

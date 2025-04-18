@@ -8,8 +8,12 @@
 
 #include<commons/log.h>
 #include<commons/config.h>
+#include <utils/logging.h>
+#include <utils/modulo_config.h>
 
 //Variables Globales
+
+
 
 t_log* cpu_log;
 t_log* cpu_log_debug;

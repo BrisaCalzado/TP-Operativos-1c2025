@@ -18,7 +18,6 @@ t_log* memoria_log_debug;
 t_config* memoria_config;
 
 int fd_memoria;
-int fd_io;
 int fd_cpu;
 int fd_kernel;
 

@@ -5,63 +5,103 @@ int crear_conexion(char *ip, char* puerto) //pusimos el puerto como char a pesar
 {
 	struct addrinfo hints;
 	struct addrinfo *server_info;
+	int err;
 
 	memset(&hints, 0, sizeof(hints));
 	hints.ai_family = AF_INET;
 	hints.ai_socktype = SOCK_STREAM;
-	hints.ai_flags = AI_PASSIVE;
 
-	getaddrinfo(ip, puerto, &hints, &server_info);
+	
+	err = getaddrinfo(ip, puerto, &hints, &server_info);
+	//si falla el getaddrinfo
+	if (err != 0) {
+		perror("getaddrinfo");
+		exit(EXIT_FAILURE);
+	}
 
 	// Ahora vamos a crear el socket.
 	int socket_cliente = socket(server_info->ai_family,
                          server_info->ai_socktype,
                          server_info->ai_protocol);
+	//en caso de que falle la creacion del socket					
+	if (socket_cliente == -1) {
+		perror("socket");
+		freeaddrinfo(server_info);
+		exit(EXIT_FAILURE);
+		}
+	// Conexion de socket
 
-	// Ahora que tenemos el socket, vamos a conectarlo
-	connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen);
+	err = connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen);
+
+	if (err == -1) {
+		perror("connect");
+		freeaddrinfo(server_info);
+		close(socket_cliente);
+		exit(EXIT_FAILURE);
+	}
 
 	freeaddrinfo(server_info);
 
 	return socket_cliente;
 }
 
-int iniciar_servidor(char* puerto, t_log* un_log, char* msj_server)
+int iniciar_servidor(char* puerto, t_log* log, char* msj_server)
 {
 	int socket_servidor;
-
 	struct addrinfo hints, *servinfo;
+	int err;
 
 	memset(&hints, 0, sizeof(hints));
 	hints.ai_family = AF_INET;
 	hints.ai_socktype = SOCK_STREAM;
 	hints.ai_flags = AI_PASSIVE;
 
-	getaddrinfo(NULL, puerto, &hints, &servinfo);
+	err= getaddrinfo(NULL, puerto, &hints, &servinfo);
 
 	// Creamos el socket de escucha del servidor
 	socket_servidor = socket(servinfo->ai_family,
                          servinfo->ai_socktype,
                          servinfo->ai_protocol);
 
+	// Para problema "Address already in use" en reinicios rápidos (TP0)
+	int opt = 1;
+	
+	setsockopt(socket_servidor, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
 	// Asociamos el socket a un puerto
-	bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen);
+	err = bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen);
+
+	if (err == -1) {
+		perror("bind");
+		freeaddrinfo(servinfo);
+		close(socket_servidor);
+		exit(EXIT_FAILURE);
+	}
 
 	// Escuchamos las conexiones entrantes
-	listen(socket_servidor, SOMAXCONN);
+	err= listen(socket_servidor, SOMAXCONN);
+	if (err == -1) {
+		perror("listen");
+		freeaddrinfo(servinfo);
+		close(socket_servidor);
+		exit(EXIT_FAILURE);
+	}
 
 
 	freeaddrinfo(servinfo);
-	log_info(un_log, "SERVER: %s", msj_server);
+	log_info(log, "SERVER: %s", msj_server);
 
 	return socket_servidor;
 }
 
-int esperar_cliente(int socket_servidor, t_log* un_log, char* msj)
+int esperar_cliente(int socket_servidor, t_log* log, char* msj)
 {
-	// Aceptamos un nuevo cliente
 	int socket_cliente = accept(socket_servidor, NULL, NULL);
-	log_info(un_log, "Se conecto un cliente: %s!", msj);
+	log_info(log, "Se conecto un cliente: %s!", msj);
+
+	if (socket_cliente == -1) {
+		perror("accept");
+		return -1;
+	}
 
 	return socket_cliente;
 }
