@@ -117,3 +117,147 @@ int recibir_operacion(int socket_cliente)
 		return -1;
 	}
 }
+
+// Buffer ------------------------------------------------------------
+
+t_buffer* creaer_buffer(){
+	t_buffer* un_buffer = malloc(sizeof(t_buffer));
+	un_buffer->size = 0;
+	un_buffer->stream = NULL;
+	return un_buffer;
+}
+
+void destruir_buffer (t_buffer* un_buffer){
+	if(un_buffer->stream != NULL){
+		free(un_buffer->stream)
+	}
+	free(un_buffer);
+}
+
+void cargar_info_buffer(t_buffer* un_buffer, void* info, int size_info){
+	if(un_buffer->size == 0){
+		un_buffer->stream = malloc(sizeof(int) + size_info);
+		memcpy(un_buffer->stream, &size_info, sizeof(int));
+		memcpy(un_buffer->stream + sizeof(int), info, size_info);
+	}
+	else{
+		un_buffer->stream = realloc(un_buffer->stream, un_buffer->size + sizeof(int) + size_info);
+		memcpy(un_buffer->stream + un_buffer->size, &size_info, sizeof(int));
+		memcpy(un_buffer->stream + un_buffer->size + sizeof(int), info, size_info);
+	}
+
+	un_buffer->size += sizeof(int);
+	un_buffer->size += size_info;
+}
+
+void cargar_int_buffer(t_buffer* un_buffer, int int_value){
+	cargar_info_buffer(un_buffer, &int_value, sizeof(int));
+}
+
+void cargar_unit32_buffer(t_buffer* un_buffer, uint32_t un_value){
+	cargar_info_buffer(un_buffer, &un_value, sizeof(uint32_t));
+}
+
+void cargar_string_buffer(t_buffer* un_buffer, char* un_string){
+	cargar_info_buffer(un_buffer, un_string, strlen(un_string) + 1);
+} 
+
+void extraer_info_buffer(t_buffer* un_buffer){
+	if(un_buffer->size == 0){
+		printf("\n[ERROR] Al intentar extraer contenido de un t_buffer vacío\n");
+		exit(EXIT_FAILURE);
+	}
+
+	if(un_buffer->size < 0){
+		printf("\n[ERROR] El t_buffer contiene un valor negativo\n");
+		exit(EXIT_FAILURE);
+	}
+
+	int size_info;
+	memcpy(&size_info, un_buffer->stream, sizeof(int));
+	void* info = malloc(size_info);
+	memcpy(info, un_buffer->stream + sizeof(int), size_info);
+
+	int nuevo_size = un_buffer->size - sizeof(int) - size_info;
+	if(nuevo_size == 0){
+		un_buffer->size = 0;
+		free(un_buffer->stream);
+		un_buffer->stream = NULL;
+		return info;
+	}
+	if(nuevo_size < 0){
+		perror("\n[ERRO_INFO] BUFFER con tamaño negativo");
+		exit(EXIT_FAILURE);
+	}
+
+	void nuevo_stream = malloc(nuevo_size);
+	memcpy(nuevo_stream, un_buffer->stream + sizeof(int) + size_info, nuevo_size);
+	free(un_buffer->stream);
+	un_buffer->size = nuevo_size;
+	un_buffer->stream = nuevo_stream;
+
+	return info;
+}
+
+int extraer_int_buffer(t_buffer* un_buffer){
+	int* un_entero = extraer_info_buffer(un_buffer);
+	int valor_retorno = *un_buffer;
+	free(un_entero);
+	return valor_retorno;
+}
+
+char* extraer_string_buffer(t_buffer* un_buffer){
+	char* un_string = extraer_info_buffer(un_buffer);
+	return un_string;
+}
+
+unit32_t extraer_unit32_buffer(t_buffer* un_buffer){
+	uint32_t* un_valor = extraer_info_buffer(un_buffer);
+	uint32_t valor_retorno = *un_valor;
+	free(un_valor);
+	return valor_retorno;
+}
+
+// Paquete -----------------------------------------------------
+
+t_paquete* crear_paquete(op_code code_op, t_buffer* un_buffer){
+	t_paquete* un paquete = malloc(sizeof(t_paquete));
+	un_paquete->codigo_operacion = cod_op;
+	un_paquete->buffer = un_buffer;
+	return un_paquete;
+}
+
+void destruir_paquete(t_paquete* un_paquete){
+	destruir_buffer(un_paquete->buffer);
+	free(un_paquete);
+}
+
+void* serializar_paquete(t_paquete* un_paquete){
+	int size_dato = un_paquete->buffer->size + 2*sizeof(int);
+	void* dato = malloc(size_dato);
+	int desplazamiento = 0;
+
+	mecpy(dato + desplazamiento, &(un_paquete->codigo_operacion), sizeof(int));
+	desplazamiento += sizeof(int);
+	mecpy(dato + desplazamiento, &(un_paquete->buffer->size), sizeof(int));
+	desplazamiento += sizeof(int);
+	mecpy(dato + desplazamiento, un_paquete->buffer->stream, un_paquete->buffer->size);
+	desplazamiento += un_paquete->buffer->size;
+
+	return dato;
+}
+
+void enviar_paquete(t_paquete* paquete, int conexion){
+	void* a_enviar = serializar_paquete(paquete);
+
+	int bytes = paquete->buffer->size + 2*sizeof(int);
+	send(conexion, a_enviar, bytes, 0);
+
+	free(a_enviar);
+}
+
+
+
+
+
+
