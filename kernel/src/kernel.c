@@ -1,5 +1,13 @@
 #include <kernel.h>
 
+#include <pthread.h> //CUANDO MODULARICE VA A IR EN OTRO LADO SEGURO
+
+void atender_kernel_cpu_dispatch();
+void atender_kernel_cpu_interrupt();
+void atender_kernel_io();
+void atender_kernel_memoria();
+
+
 int main(int argc, char* argv[]) {
 
     kernel_log = iniciar_logger("kernel.log", "KERNEL_LOG", 1, LOG_LEVEL_INFO);
@@ -46,6 +54,121 @@ int main(int argc, char* argv[]) {
 
 
 
+  //Atender los mensajes de CPU - Dispatch
+  pthread_t hilo_cpu_dispatch;
+  pthread_create(&hilo_cpu_dispatch, NULL, (void*)atender_kernel_cpu_dispatch, NULL);
+  pthread_detach(hilo_cpu_dispatch);
+  
 
+  //Atender los mensajes de CPU - Interrupt
+  pthread_t hilo_cpu_interrupt;
+  pthread_create(&hilo_cpu_interrupt, NULL, (void*)atender_kernel_cpu_interrupt, NULL);
+  pthread_detach(hilo_cpu_interrupt);
+  
 
+ //Atender los mensajes de IO 
+  pthread_t hilo_io;
+  pthread_create(&hilo_io, NULL, (void*)atender_kernel_io, NULL);
+  pthread_detach(hilo_io);
+  
+  
+  
+  
+  //Atender los mensajes de Memoria 
+  pthread_t hilo_memoria;
+  pthread_create(&hilo_memoria, NULL, (void*)atender_kernel_memoria, NULL);
+  pthread_join(hilo_memoria, NULL);
+  
+}
+
+void atender_kernel_cpu_dispatch() { //no se si tengo qu eponer prototipo
+  bool control_key = 1;
+  
+  while (control_key) {
+      int cod_op = recibir_operacion(fd_cpu_dispatch);  // no se si puse el fd correspondiente (puede ser el listener)
+      switch (cod_op) {
+      case MENSAJE:
+        //
+        break;
+      case PAQUETE:
+        //
+        break;
+      case -1:
+        log_error(kernel_log, "Desconexion de CPU - Dispatch");
+        control_key = 0;
+        break;
+      default:
+        log_warning(kernel_log,"Operacion desconocida de CPU - Dispatch");
+        break;
+      }
+    }
+}
+
+void atender_kernel_cpu_interrupt() {
+  bool control_key = 1;
+  
+  while (control_key) {
+      int cod_op = recibir_operacion(fd_cpu_interrupt);  // no se si puse el fd correspondiente (puede ser el listener)
+      switch (cod_op) {
+      case MENSAJE:
+        //
+        break;
+      case PAQUETE:
+        //
+        break;
+      case -1:
+        log_error(kernel_log, "Desconexion de CPU - Interrupt");
+        control_key = 0;
+        break;
+      default:
+        log_warning(kernel_log,"Operacion desconocida de CPU - Interrupt");
+        break;
+      }
+    }
+}
+
+void atender_kernel_io() {
+  bool control_key = 1;
+  
+  while (control_key) {
+      int cod_op = recibir_operacion(fd_io);  // no se si puse el fd correspondiente (puede ser el listener)
+      switch (cod_op) {
+      case MENSAJE:
+        //
+        break;
+      case PAQUETE:
+        //
+        break;
+      case -1:
+        log_error(kernel_log, "Desconexion de IO");
+        control_key = 0;
+        break;
+      default:
+        log_warning(kernel_log,"Operacion desconocida de IO");
+        break;
+      }
+    }
+}
+
+void atender_kernel_memoria() {
+  bool control_key = 1;
+  
+  while (control_key) {
+      int cod_op = recibir_operacion(fd_memoria);  
+      switch (cod_op) {
+      case MENSAJE:
+        //
+        break;
+      case PAQUETE:
+        //
+        break;
+      case -1:
+        log_error(kernel_log, "Desconexion de Memoria");
+        control_key = 0;
+        break;
+      default:
+        log_warning(kernel_log,"Operacion desconocida de Memoria");
+        break;
+      }
+    }
 }

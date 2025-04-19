@@ -33,7 +33,7 @@ int main(int argc, char* argv[]) {
     fd_kernel_interrupt = crear_conexion(IP_KERNEL, PUERTO_KERNEL_INTERRUPT);
     log_info(cpu_log, "Conexión a Kernel Interrupt exitosa");
 
-    // Mantener proceso vivo
+    /* Mantener proceso vivo
     while (1) {
         time_t now = time(NULL);
         char* time_str = ctime(&now);
@@ -41,4 +41,6 @@ int main(int argc, char* argv[]) {
         printf("[%s] CPU sigue vivo...\n", time_str);
         sleep(60);
     }
+    LO COMENTE PORQUE VOY A INTENTAR DE HACERLO DE OTRA MANERA (CON HILOS)
+    */
 }

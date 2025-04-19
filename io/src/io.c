@@ -17,14 +17,16 @@ int main(int argc, char* argv[]) {
     fd_kernel = crear_conexion(IP_KERNEL, PUERTO_KERNEL);
     log_info(io_log, "Conexión a Kernel exitosa");
 
-    // Mantener proceso vivo
+    /* Mantener proceso vivo
     while (1) {
         time_t now = time(NULL);
         char* time_str = ctime(&now);
         time_str[strcspn(time_str, "\n")] = '\0';
         printf("[%s] IO sigue vivo...\n", time_str);
         sleep(60);
-    }
+    } 
+    LO COMENTE PORQUE VOY A INTENTAR DE HACERLO DE OTRA MANERA (CON HILOS)
+    */
 
 }
 
