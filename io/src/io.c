@@ -2,7 +2,7 @@
 
 #include <pthread.h>
 
-void atender_io_kernel();
+void* atender_io_kernel();
 
 int main(int argc, char* argv[]) {
     
@@ -40,7 +40,7 @@ int main(int argc, char* argv[]) {
 }
 
 
-void atender_io_kernel() {
+void* atender_io_kernel() {
   bool control_key = 1;
   
   while (control_key) {

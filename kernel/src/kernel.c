@@ -2,10 +2,10 @@
 
 #include <pthread.h> //CUANDO MODULARICE VA A IR EN OTRO LADO SEGURO
 
-void atender_kernel_cpu_dispatch();
-void atender_kernel_cpu_interrupt();
-void atender_kernel_io();
-void atender_kernel_memoria();
+void* atender_kernel_cpu_dispatch();
+void* atender_kernel_cpu_interrupt();
+void* atender_kernel_io();
+void* atender_kernel_memoria();
 
 
 int main(int argc, char* argv[]) {
@@ -81,7 +81,7 @@ int main(int argc, char* argv[]) {
   
 }
 
-void atender_kernel_cpu_dispatch() { //no se si tengo qu eponer prototipo
+void* atender_kernel_cpu_dispatch() { //no se si tengo qu eponer prototipo
   bool control_key = 1;
   
   while (control_key) {
@@ -104,7 +104,7 @@ void atender_kernel_cpu_dispatch() { //no se si tengo qu eponer prototipo
     }
 }
 
-void atender_kernel_cpu_interrupt() {
+void* atender_kernel_cpu_interrupt() {
   bool control_key = 1;
   
   while (control_key) {
@@ -127,7 +127,7 @@ void atender_kernel_cpu_interrupt() {
     }
 }
 
-void atender_kernel_io() {
+void* atender_kernel_io() {
   bool control_key = 1;
   
   while (control_key) {
@@ -150,7 +150,7 @@ void atender_kernel_io() {
     }
 }
 
-void atender_kernel_memoria() {
+void* atender_kernel_memoria() {
   bool control_key = 1;
   
   while (control_key) {

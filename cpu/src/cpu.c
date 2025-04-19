@@ -2,9 +2,9 @@
 
 #include <pthread.h>
 
-void atender_cpu_kernel_dispatch();
-void atender_cpu_kernel_interrupt();
-void atender_cpu_memoria();
+void* atender_cpu_kernel_dispatch();
+void* atender_cpu_kernel_interrupt();
+void* atender_cpu_memoria();
 
 int main(int argc, char* argv[]) {
     
@@ -66,7 +66,7 @@ int main(int argc, char* argv[]) {
     pthread_join(hilo_memoria, NULL);
 }
 
-void atender_cpu_kernel_interrupt() {
+void* atender_cpu_kernel_interrupt() {
   bool control_key = 1;
   
   while (control_key) {
@@ -89,7 +89,7 @@ void atender_cpu_kernel_interrupt() {
     }
 }
 
-void atender_cpu_kernel_dispatch() {
+void* atender_cpu_kernel_dispatch() {
   bool control_key = 1;
   
   while (control_key) {
@@ -112,7 +112,7 @@ void atender_cpu_kernel_dispatch() {
     }
 }
 
-void atender_cpu_memoria() {
+void* atender_cpu_memoria() {
   bool control_key = 1;
   
   while (control_key) {

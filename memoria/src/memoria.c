@@ -2,8 +2,8 @@
 
 #include <pthread.h>
 
-void atender_memoria_cpu();
-void atender_memoria_kernel();
+void* atender_memoria_cpu();
+void* atender_memoria_kernel();
 
 int main(int argc, char* argv[]) {
     
@@ -53,7 +53,7 @@ int main(int argc, char* argv[]) {
  }
 
 
-void atender_memoria_cpu() { //no se si tengo qu eponer prototipo
+void* atender_memoria_cpu() { //no se si tengo qu eponer prototipo
   bool control_key = 1;
   
   while (control_key) {
@@ -76,7 +76,7 @@ void atender_memoria_cpu() { //no se si tengo qu eponer prototipo
     }
 }
 
-void atender_memoria_kernel() { //no se si tengo qu eponer prototipo
+void* atender_memoria_kernel() { //no se si tengo qu eponer prototipo
   bool control_key = 1;
   
   while (control_key) {
