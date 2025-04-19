@@ -1,12 +1,5 @@
 #include <kernel.h>
 
-#include <pthread.h> //CUANDO MODULARICE VA A IR EN OTRO LADO SEGURO
-
-void* atender_kernel_cpu_dispatch();
-void* atender_kernel_cpu_interrupt();
-void* atender_kernel_io();
-void* atender_kernel_memoria();
-
 
 int main(int argc, char* argv[]) {
 
@@ -81,94 +74,5 @@ int main(int argc, char* argv[]) {
   
 }
 
-void* atender_kernel_cpu_dispatch() { //no se si tengo qu eponer prototipo
-  bool control_key = 1;
-  
-  while (control_key) {
-      int cod_op = recibir_operacion(fd_cpu_dispatch);  // no se si puse el fd correspondiente (puede ser el listener)
-      switch (cod_op) {
-      case MENSAJE:
-        //
-        break;
-      case PAQUETE:
-        //
-        break;
-      case -1:
-        log_error(kernel_log, "Desconexion de CPU - Dispatch");
-        control_key = 0;
-        break;
-      default:
-        log_warning(kernel_log,"Operacion desconocida de CPU - Dispatch");
-        break;
-      }
-    }
-}
 
-void* atender_kernel_cpu_interrupt() {
-  bool control_key = 1;
-  
-  while (control_key) {
-      int cod_op = recibir_operacion(fd_cpu_interrupt);  // no se si puse el fd correspondiente (puede ser el listener)
-      switch (cod_op) {
-      case MENSAJE:
-        //
-        break;
-      case PAQUETE:
-        //
-        break;
-      case -1:
-        log_error(kernel_log, "Desconexion de CPU - Interrupt");
-        control_key = 0;
-        break;
-      default:
-        log_warning(kernel_log,"Operacion desconocida de CPU - Interrupt");
-        break;
-      }
-    }
-}
 
-void* atender_kernel_io() {
-  bool control_key = 1;
-  
-  while (control_key) {
-      int cod_op = recibir_operacion(fd_io);  // no se si puse el fd correspondiente (puede ser el listener)
-      switch (cod_op) {
-      case MENSAJE:
-        //
-        break;
-      case PAQUETE:
-        //
-        break;
-      case -1:
-        log_error(kernel_log, "Desconexion de IO");
-        control_key = 0;
-        break;
-      default:
-        log_warning(kernel_log,"Operacion desconocida de IO");
-        break;
-      }
-    }
-}
-
-void* atender_kernel_memoria() {
-  bool control_key = 1;
-  
-  while (control_key) {
-      int cod_op = recibir_operacion(fd_memoria);  
-      switch (cod_op) {
-      case MENSAJE:
-        //
-        break;
-      case PAQUETE:
-        //
-        break;
-      case -1:
-        log_error(kernel_log, "Desconexion de Memoria");
-        control_key = 0;
-        break;
-      default:
-        log_warning(kernel_log,"Operacion desconocida de Memoria");
-        break;
-      }
-    }
-}

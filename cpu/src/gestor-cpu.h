@@ -1,0 +1,37 @@
+#ifndef GESTOR_CPU_H_
+#define GESTOR_CPU_H_
+
+#include <stdlib.h>
+#include <stdio.h>
+
+#include <utils/utils.h>
+#include <utils/logging.h>
+#include <utils/modulo_config.h>
+
+#include <commons/log.h>
+#include <commons/config.h>
+
+
+//Variables Globales
+
+extern int fd_memoria;
+extern int fd_kernel_dispatch;
+extern int fd_kernel_interrupt;
+
+extern t_log* cpu_log;
+extern t_log* cpu_log_debug;
+extern t_config* cpu_config;
+
+extern char* IP_MEMORIA;
+extern char* PUERTO_MEMORIA;  
+extern char* IP_KERNEL;
+extern char* PUERTO_KERNEL_DISPATCH;
+extern char* PUERTO_KERNEL_INTERRUPT;
+extern int ENTRADAS_TLB;
+extern char* REEMPLAZO_TLB;
+extern int ENTRADAS_CACHE;
+extern char* REEMPLAZO_CACHE;
+extern int RETARDO_CACHE;
+extern char* LOG_LEVEL;
+
+#endif

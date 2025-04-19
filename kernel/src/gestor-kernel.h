@@ -1,0 +1,40 @@
+#ifndef KERNEL_GESTOR_H_
+#define KERNEL_GESTOR_H_
+
+#include <stdlib.h>
+#include <stdio.h>
+
+#include <utils/utils.h>
+#include <utils/logging.h>
+#include <utils/modulo_config.h>
+
+#include <commons/log.h>
+#include <commons/config.h>
+
+//Variables Globales
+
+extern t_log* kernel_log;
+extern t_log* kernel_log_debug;
+extern t_config* kernel_config;
+
+extern int fd_io;
+extern int fd_memoria;
+extern int fd_cpu_dispatch;
+extern int fd_cpu_interrupt;
+extern int fd_io_listener ;
+extern int fd_cpu_dispatch_listener ;
+extern int fd_cpu_interrupt_listener ;
+
+extern char* IP_MEMORIA;
+extern char* PUERTO_MEMORIA;
+extern char* PUERTO_ESCUCHA_DISPATCH;
+extern char* PUERTO_ESCUCHA_INTERRUPT;
+extern char* PUERTO_ESCUCHA_IO;
+extern char* ALGORITMO_CORTO_PLAZO;
+extern char* ALGORITMO_INGRESO_A_READY;
+extern int ALFA;
+extern int TIEMPO_SUSPENSION;
+extern char* LOG_LEVEL;
+
+
+#endif

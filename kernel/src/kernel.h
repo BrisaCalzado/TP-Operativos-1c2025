@@ -1,15 +1,12 @@
 #ifndef KERNEL_H_
 #define KERNEL_H_
 
-#include <stdlib.h>
-#include <stdio.h>
+#include <gestor-kernel.h>
 
-#include <utils/utils.h>
-
-#include <commons/log.h>
-#include <commons/config.h>
-#include <utils/logging.h>
-#include <utils/modulo_config.h>
+#include <kernel-memoria.h>
+#include <kernel-io.h>
+#include <kernel-cpu-dispatch.h>
+#include <kernel-cpu-interrupt.h>
 
 //Variables Globales
 

@@ -1,15 +1,11 @@
 #ifndef CPU_H_
 #define CPU_H_
 
-#include <stdlib.h>
-#include <stdio.h>
+#include <gestor-cpu.h>
 
-#include <utils/utils.h>
-
-#include<commons/log.h>
-#include<commons/config.h>
-#include <utils/logging.h>
-#include <utils/modulo_config.h>
+#include <cpu-kernel-dispatch.h>
+#include <cpu-kernel-interrupt.h>
+#include <cpu-memoria.h>
 
 //Variables Globales
 

@@ -1,10 +1,5 @@
 #include <cpu.h>
 
-#include <pthread.h>
-
-void* atender_cpu_kernel_dispatch();
-void* atender_cpu_kernel_interrupt();
-void* atender_cpu_memoria();
 
 int main(int argc, char* argv[]) {
     
@@ -39,16 +34,7 @@ int main(int argc, char* argv[]) {
     fd_kernel_interrupt = crear_conexion(IP_KERNEL, PUERTO_KERNEL_INTERRUPT);
     log_info(cpu_log, "Conexión a Kernel Interrupt exitosa");
 
-    /* Mantener proceso vivo
-    while (1) {
-        time_t now = time(NULL);
-        char* time_str = ctime(&now);
-        time_str[strcspn(time_str, "\n")] = '\0';
-        printf("[%s] CPU sigue vivo...\n", time_str);
-        sleep(60);
-    }
-    LO COMENTE PORQUE VOY A INTENTAR DE HACERLO DE OTRA MANERA (CON HILOS)
-    */
+
 
     // Atender los mensajes de Kernel - Dispatch
     pthread_t hilo_kernel_dispatch;
@@ -66,72 +52,6 @@ int main(int argc, char* argv[]) {
     pthread_join(hilo_memoria, NULL);
 }
 
-void* atender_cpu_kernel_interrupt() {
-  bool control_key = 1;
-  
-  while (control_key) {
-      int cod_op = recibir_operacion(fd_kernel_interrupt);  // no se si puse el fd correspondiente (puede ser el listener)
-      switch (cod_op) {
-      case MENSAJE:
-        //
-        break;
-      case PAQUETE:
-        //
-        break;
-      case -1:
-        log_error(cpu_log, "Desconexion de Kernel");
-        control_key = 0;
-        break;
-      default:
-        log_warning(cpu_log,"Operacion desconocida de Kernel");
-        break;
-      }
-    }
-}
 
-void* atender_cpu_kernel_dispatch() {
-  bool control_key = 1;
-  
-  while (control_key) {
-      int cod_op = recibir_operacion(fd_kernel_dispatch);  // no se si puse el fd correspondiente (puede ser el listener)
-      switch (cod_op) {
-      case MENSAJE:
-        //
-        break;
-      case PAQUETE:
-        //
-        break;
-      case -1:
-        log_error(cpu_log, "Desconexion de Kernel");
-        control_key = 0;
-        break;
-      default:
-        log_warning(cpu_log,"Operacion desconocida de Kernel");
-        break;
-      }
-    }
-}
 
-void* atender_cpu_memoria() {
-  bool control_key = 1;
-  
-  while (control_key) {
-      int cod_op = recibir_operacion(fd_memoria);  // no se si puse el fd correspondiente (puede ser el listener)
-      switch (cod_op) {
-      case MENSAJE:
-        //
-        break;
-      case PAQUETE:
-        //
-        break;
-      case -1:
-        log_error(cpu_log, "Desconexion de Memoria");
-        control_key = 0;
-        break;
-      default:
-        log_warning(cpu_log,"Operacion desconocida de Memoria");
-        break;
-      }
-    }
-}
 

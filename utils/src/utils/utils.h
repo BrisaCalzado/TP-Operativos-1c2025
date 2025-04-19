@@ -11,6 +11,7 @@
 #include<commons/log.h>
 #include<commons/config.h>
 #include <time.h>
+#include <pthread.h>
 
 /**
 * @brief Imprime un saludo por consola

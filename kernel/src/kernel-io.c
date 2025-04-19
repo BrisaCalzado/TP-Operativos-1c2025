@@ -1,0 +1,28 @@
+#include <kernel-io.h>
+
+void* atender_kernel_io() {
+  bool control_key = 1;
+  
+  while (control_key) {
+      int cod_op = recibir_operacion(fd_io);  
+      switch (cod_op) {
+      case MENSAJE:
+        //
+        break;
+      case PAQUETE:
+        //
+        break;
+      case -1:
+        log_error(kernel_log, "Desconexion de IO");
+        control_key = 0;
+        break;
+      default:
+        log_warning(kernel_log,"Operacion desconocida de IO");
+        break;
+      }
+    }
+    return NULL;
+}
+
+
+
