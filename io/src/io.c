@@ -35,7 +35,7 @@ int main(int argc, char* argv[]) {
    // Atender los mensaje de Kernel
     pthread_t hilo_io;
     pthread_create(&hilo_io, NULL, (void*)atender_io_kernel, NULL);
-    pthread_detach(hilo_io);
+    pthread_join(hilo_io, NULL);
 
 }
 

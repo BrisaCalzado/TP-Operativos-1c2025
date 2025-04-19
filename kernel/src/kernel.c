@@ -57,19 +57,19 @@ int main(int argc, char* argv[]) {
   //Atender los mensajes de CPU - Dispatch
   pthread_t hilo_cpu_dispatch;
   pthread_create(&hilo_cpu_dispatch, NULL, (void*)atender_kernel_cpu_dispatch, NULL);
-  pthread_detach(hilo_cpu_dispatch);
+  pthread_join(hilo_cpu_dispatch, NULL);
   
 
   //Atender los mensajes de CPU - Interrupt
   pthread_t hilo_cpu_interrupt;
   pthread_create(&hilo_cpu_interrupt, NULL, (void*)atender_kernel_cpu_interrupt, NULL);
-  pthread_detach(hilo_cpu_interrupt);
+  pthread_join(hilo_cpu_interrupt, NULL);
   
 
  //Atender los mensajes de IO 
   pthread_t hilo_io;
   pthread_create(&hilo_io, NULL, (void*)atender_kernel_io, NULL);
-  pthread_detach(hilo_io);
+  pthread_join(hilo_io, NULL);
   
   
   
