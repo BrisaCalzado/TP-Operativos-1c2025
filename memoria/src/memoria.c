@@ -1,5 +1,10 @@
 #include <memoria.h>
 
+#include <pthread.h>
+
+void atender_memoria_cpu();
+void atender_memoria_kernel();
+
 int main(int argc, char* argv[]) {
     
     memoria_log = iniciar_logger("memoria.log", "MEMORIA_LOG", 1, LOG_LEVEL_INFO);
@@ -35,4 +40,63 @@ int main(int argc, char* argv[]) {
     log_info(memoria_log, "Esperando a la CPU");
     fd_cpu = esperar_cliente(fd_memoria, memoria_log, "CPU");
 
+    //Atender los mensajes de CPU 
+    pthread_t hilo_cpu;
+    pthread_create(&hilo_cpu, NULL, (void*)atender_memoria_cpu, NULL);
+    pthread_detach(hilo_cpu);
+
+    //Atender los mensajes de CPU - Interrupt
+    pthread_t hilo_kernel;
+    pthread_create(&hilo_kernel, NULL, (void*)atender_memoria_kernel, NULL);
+    pthread_detach(hilo_cpu);
+
  }
+
+
+void atender_memoria_cpu() { //no se si tengo qu eponer prototipo
+  bool control_key = 1;
+  
+  while (control_key) {
+      int cod_op = recibir_operacion(fd_cpu);  // no se si puse el fd correspondiente (puede ser el listener)
+      switch (cod_op) {
+      case MENSAJE:
+        //
+        break;
+      case PAQUETE:
+        //
+        break;
+      case -1:
+        log_error(memoria_log, "Desconexion de CPU");
+        control_key = 0;
+        break;
+      default:
+        log_warning(memoria_log,"Operacion desconocida de CPU");
+        break;
+      }
+    }
+}
+
+void atender_memoria_kernel() { //no se si tengo qu eponer prototipo
+  bool control_key = 1;
+  
+  while (control_key) {
+      int cod_op = recibir_operacion(fd_kernel);  // no se si puse el fd correspondiente (puede ser el listener)
+      switch (cod_op) {
+      case MENSAJE:
+        //
+        break;
+      case PAQUETE:
+        //
+        break;
+      case -1:
+        log_error(memoria_log, "Desconexion de Memoria");
+        control_key = 0;
+        break;
+      default:
+        log_warning(memoria_log,"Operacion desconocida de Memoria");
+        break;
+      }
+    }
+}
+
+
