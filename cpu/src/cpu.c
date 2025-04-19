@@ -20,7 +20,6 @@ int main(int argc, char* argv[]) {
     RETARDO_CACHE = config_get_int_value(cpu_config, "RETARDO_CACHE");
     LOG_LEVEL = config_get_string_value(cpu_config, "LOG_LEVEL");
 
-    // log_info(cpu_log, "El valor de IP_MEMORIA es: %s", IP_MEMORIA);
 
     //Conectarse con memoria
     fd_memoria = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
@@ -31,6 +30,15 @@ int main(int argc, char* argv[]) {
     fd_kernel_dispatch = crear_conexion(IP_KERNEL, PUERTO_KERNEL_DISPATCH);
     log_info(cpu_log, "Conexión a Kernel Dispatch exitosa");
 
-    fd_kernel_dispatch = crear_conexion(IP_KERNEL, PUERTO_KERNEL_INTERRUPT);
+    fd_kernel_interrupt = crear_conexion(IP_KERNEL, PUERTO_KERNEL_INTERRUPT);
     log_info(cpu_log, "Conexión a Kernel Interrupt exitosa");
+
+    // Mantener proceso vivo
+    while (1) {
+        time_t now = time(NULL);
+        char* time_str = ctime(&now);
+        time_str[strcspn(time_str, "\n")] = '\0';
+        printf("[%s] CPU sigue vivo...\n", time_str);
+        sleep(60);
+    }
 }

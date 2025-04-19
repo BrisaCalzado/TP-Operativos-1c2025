@@ -129,7 +129,7 @@ t_buffer* creaer_buffer(){
 
 void destruir_buffer (t_buffer* un_buffer){
 	if(un_buffer->stream != NULL){
-		free(un_buffer->stream)
+		free(un_buffer->stream);
 	}
 	free(un_buffer);
 }
@@ -162,7 +162,7 @@ void cargar_string_buffer(t_buffer* un_buffer, char* un_string){
 	cargar_info_buffer(un_buffer, un_string, strlen(un_string) + 1);
 } 
 
-void extraer_info_buffer(t_buffer* un_buffer){
+void *extraer_info_buffer(t_buffer* un_buffer){
 	if(un_buffer->size == 0){
 		printf("\n[ERROR] Al intentar extraer contenido de un t_buffer vacío\n");
 		exit(EXIT_FAILURE);
@@ -190,7 +190,7 @@ void extraer_info_buffer(t_buffer* un_buffer){
 		exit(EXIT_FAILURE);
 	}
 
-	void nuevo_stream = malloc(nuevo_size);
+	void *nuevo_stream = malloc(nuevo_size);
 	memcpy(nuevo_stream, un_buffer->stream + sizeof(int) + size_info, nuevo_size);
 	free(un_buffer->stream);
 	un_buffer->size = nuevo_size;
@@ -201,7 +201,7 @@ void extraer_info_buffer(t_buffer* un_buffer){
 
 int extraer_int_buffer(t_buffer* un_buffer){
 	int* un_entero = extraer_info_buffer(un_buffer);
-	int valor_retorno = *un_buffer;
+	int valor_retorno = *un_entero;
 	free(un_entero);
 	return valor_retorno;
 }
@@ -211,7 +211,7 @@ char* extraer_string_buffer(t_buffer* un_buffer){
 	return un_string;
 }
 
-unit32_t extraer_unit32_buffer(t_buffer* un_buffer){
+uint32_t extraer_unit32_buffer(t_buffer* un_buffer){
 	uint32_t* un_valor = extraer_info_buffer(un_buffer);
 	uint32_t valor_retorno = *un_valor;
 	free(un_valor);
@@ -221,8 +221,8 @@ unit32_t extraer_unit32_buffer(t_buffer* un_buffer){
 // Paquete -----------------------------------------------------
 
 t_paquete* crear_paquete(op_code code_op, t_buffer* un_buffer){
-	t_paquete* un paquete = malloc(sizeof(t_paquete));
-	un_paquete->codigo_operacion = cod_op;
+	t_paquete* un_paquete = malloc(sizeof(t_paquete));
+	un_paquete->codigo_operacion = code_op;
 	un_paquete->buffer = un_buffer;
 	return un_paquete;
 }
@@ -237,11 +237,11 @@ void* serializar_paquete(t_paquete* un_paquete){
 	void* dato = malloc(size_dato);
 	int desplazamiento = 0;
 
-	mecpy(dato + desplazamiento, &(un_paquete->codigo_operacion), sizeof(int));
+	memcpy(dato + desplazamiento, &(un_paquete->codigo_operacion), sizeof(int));
 	desplazamiento += sizeof(int);
-	mecpy(dato + desplazamiento, &(un_paquete->buffer->size), sizeof(int));
+	memcpy(dato + desplazamiento, &(un_paquete->buffer->size), sizeof(int));
 	desplazamiento += sizeof(int);
-	mecpy(dato + desplazamiento, un_paquete->buffer->stream, un_paquete->buffer->size);
+	memcpy(dato + desplazamiento, un_paquete->buffer->stream, un_paquete->buffer->size);
 	desplazamiento += un_paquete->buffer->size;
 
 	return dato;
