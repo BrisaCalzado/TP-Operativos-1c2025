@@ -14,6 +14,8 @@
 extern int fd_io;
 extern int fd_kernel;
 
+extern char* nombre_dispositivo;
+
 extern t_log* io_log;
 extern t_log* io_log_debug;
 extern t_config* io_config;

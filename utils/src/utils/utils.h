@@ -24,7 +24,9 @@
 typedef enum
 {
 	MENSAJE,
-	PAQUETE
+	PAQUETE,
+    HANDSHAKE_IO,
+    FIN_IO
     /*HANDSHAKE, 
     RTA_HANDSHAKE, 
     //kernel-memoria
@@ -52,5 +54,23 @@ int crear_conexion(char *ip, char* puerto); // OJOO CHAR
 int iniciar_servidor(char* puerto, t_log* un_log, char* msj_server);
 int esperar_cliente(int socket_servidor, t_log* un_log, char* msj);
 int recibir_operacion(int socket_cliente);
+
+t_buffer* crear_buffer();
+void destruir_buffer (t_buffer* un_buffer);
+void cargar_info_buffer(t_buffer* un_buffer, void* info, int size_info);
+void cargar_int_buffer(t_buffer* un_buffer, int int_value);
+void cargar_uint32_buffer(t_buffer* un_buffer, uint32_t un_value);
+void cargar_string_buffer(t_buffer* un_buffer, char* un_string);
+void* extraer_info_buffer(t_buffer* un_buffer);
+int extraer_int_buffer(t_buffer* un_buffer);
+uint32_t extraer_uint32_buffer(t_buffer* un_buffer);
+char* extraer_string_buffer(t_buffer* un_buffer);
+t_paquete* crear_paquete(op_code code_op, t_buffer* un_buffer);
+void destruir_paquete(t_paquete* un_paquete);
+void* serializar_paquete(t_paquete* un_paquete);
+void enviar_paquete(t_paquete* paquete, int conexion);
+t_paquete* recibir_paquete(int socket_cliente);
+
+void enviar_handshake_io(int conexion, char* nombre_io);
 
 #endif

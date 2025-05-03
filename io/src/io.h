@@ -9,6 +9,8 @@
 int fd_io;
 int fd_kernel;
 
+char* nombre_dispositivo;
+
 t_log* io_log;
 t_log* io_log_debug;
 t_config* io_config;

@@ -120,7 +120,7 @@ int recibir_operacion(int socket_cliente)
 
 // Buffer ------------------------------------------------------------
 
-t_buffer* creaer_buffer(){
+t_buffer* crear_buffer(){
 	t_buffer* un_buffer = malloc(sizeof(t_buffer));
 	un_buffer->size = 0;
 	un_buffer->stream = NULL;
@@ -154,7 +154,7 @@ void cargar_int_buffer(t_buffer* un_buffer, int int_value){
 	cargar_info_buffer(un_buffer, &int_value, sizeof(int));
 }
 
-void cargar_unit32_buffer(t_buffer* un_buffer, uint32_t un_value){
+void cargar_uint32_buffer(t_buffer* un_buffer, uint32_t un_value){
 	cargar_info_buffer(un_buffer, &un_value, sizeof(uint32_t));
 }
 
@@ -162,7 +162,7 @@ void cargar_string_buffer(t_buffer* un_buffer, char* un_string){
 	cargar_info_buffer(un_buffer, un_string, strlen(un_string) + 1);
 } 
 
-void *extraer_info_buffer(t_buffer* un_buffer){
+void* extraer_info_buffer(t_buffer* un_buffer){
 	if(un_buffer->size == 0){
 		printf("\n[ERROR] Al intentar extraer contenido de un t_buffer vacío\n");
 		exit(EXIT_FAILURE);
@@ -211,7 +211,7 @@ char* extraer_string_buffer(t_buffer* un_buffer){
 	return un_string;
 }
 
-uint32_t extraer_unit32_buffer(t_buffer* un_buffer){
+uint32_t extraer_uint32_buffer(t_buffer* un_buffer){
 	uint32_t* un_valor = extraer_info_buffer(un_buffer);
 	uint32_t valor_retorno = *un_valor;
 	free(un_valor);
@@ -256,8 +256,43 @@ void enviar_paquete(t_paquete* paquete, int conexion){
 	free(a_enviar);
 }
 
+t_paquete* recibir_paquete(int socket_cliente) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+
+    // Recibir el código de operación
+    if (recv(socket_cliente, &(paquete->codigo_operacion), sizeof(int), MSG_WAITALL) <= 0) {
+        free(paquete);
+        return NULL;
+    }
+
+    // Recibir el tamaño del buffer
+    paquete->buffer = malloc(sizeof(t_buffer));
+    if (recv(socket_cliente, &(paquete->buffer->size), sizeof(int), MSG_WAITALL) <= 0) {
+        free(paquete->buffer);
+        free(paquete);
+        return NULL;
+    }
+
+    // Recibir el contenido del buffer
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+    if (recv(socket_cliente, paquete->buffer->stream, paquete->buffer->size, MSG_WAITALL) <= 0) {
+        destruir_paquete(paquete);
+        return NULL;
+    }
+
+    return paquete;
+}
 
 
+void enviar_handshake_io(int conexion, char* nombre_io) {
+    t_buffer* buffer_handshake = crear_buffer();
+    cargar_string_buffer(buffer_handshake, nombre_io);
+
+    t_paquete* paquete = crear_paquete(HANDSHAKE_IO, buffer_handshake);
+    enviar_paquete(paquete, conexion);
+
+    destruir_paquete(paquete);
+}
 
 
 
