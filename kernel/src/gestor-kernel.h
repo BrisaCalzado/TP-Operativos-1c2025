@@ -17,6 +17,9 @@ extern t_log* kernel_log;
 extern t_log* kernel_log_debug;
 extern t_config* kernel_config;
 
+extern t_log* kernel_log_debug;
+extern t_config* kernel_config;
+
 extern int fd_io;
 extern int fd_memoria;
 extern int fd_cpu_dispatch;

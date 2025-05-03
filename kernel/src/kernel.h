@@ -7,12 +7,16 @@
 #include <kernel-io.h>
 #include <kernel-cpu-dispatch.h>
 #include <kernel-cpu-interrupt.h>
+#include <kernel-pcb.h>
 
 //Variables Globales
 
 t_log* kernel_log;
 t_log* kernel_log_debug;
 t_config* kernel_config;
+
+t_queue* cola_new;
+t_queue* cola_ready;
 
 int fd_io;
 int fd_memoria;
@@ -34,6 +38,7 @@ int ESTIMACION_INICIAL;
 int TIEMPO_SUSPENSION;
 char* LOG_LEVEL;
 // PUSIMOS TODOS LOS PUERTOS COMO CHAR, A PESAR DE SER INT para usar la funcion del tp0
+
 
 
 #endif 

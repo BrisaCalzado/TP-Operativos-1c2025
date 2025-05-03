@@ -21,59 +21,55 @@ int main(int argc, char* argv[]) {
     TIEMPO_SUSPENSION = config_get_int_value(kernel_config, "TIEMPO_SUSPENSION");
     ESTIMACION_INICIAL = config_get_int_value(kernel_config, "ESTIMACION_INICIAL");
 
-   // log_info(kernel_log, "El valor de IP_MEMORIA es: %s", IP_MEMORIA);
+    // log_info(kernel_log, "El valor de IP_MEMORIA es: %s", IP_MEMORIA);
 
-   //Iniciar server de Kernel (sockets pasivos) !!OJO capaz deberiamos hacer lo del listener en todos nuestros servers para no marearnos
-  fd_cpu_dispatch_listener = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_log, "CPU: Dispatch");
-  fd_cpu_interrupt_listener = iniciar_servidor(PUERTO_ESCUCHA_INTERRUPT, kernel_log, "CPU: Interrupt");
-  fd_io_listener = iniciar_servidor(PUERTO_ESCUCHA_IO, kernel_log, "IO");
+    //Iniciar server de Kernel (sockets pasivos) !!OJO capaz deberiamos hacer lo del listener en todos nuestros servers para no marearnos
+    fd_cpu_dispatch_listener = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_log, "CPU: Dispatch");
+    fd_cpu_interrupt_listener = iniciar_servidor(PUERTO_ESCUCHA_INTERRUPT, kernel_log, "CPU: Interrupt");
+    fd_io_listener = iniciar_servidor(PUERTO_ESCUCHA_IO, kernel_log, "IO");
 
   
-  //Conectarse con memoria
-  fd_memoria = crear_conexion(IP_MEMORIA,PUERTO_MEMORIA);
-  log_info(kernel_log,"Conexión a Memoria exitosa.");
+    //Conectarse con memoria
+    fd_memoria = crear_conexion(IP_MEMORIA,PUERTO_MEMORIA);
+    log_info(kernel_log,"Conexión a Memoria exitosa.");
 
+    //Esperar conexiones (sockets activos)
+    log_info(kernel_log, "Esperando a IO");
+    fd_io = esperar_cliente(fd_io_listener, kernel_log, "IO");
 
+    log_info(kernel_log, "Esperando a CPU: Dispatch");
+    fd_cpu_dispatch = esperar_cliente(fd_cpu_dispatch_listener, kernel_log, "DISPATCH");
+    
+    log_info(kernel_log, "Esperando a CPU: Interrupt");
+    fd_cpu_interrupt = esperar_cliente(fd_cpu_interrupt_listener, kernel_log, "INTERRUPT");
 
-  //Esperar conexiones (sockets activos)
-  log_info(kernel_log, "Esperando a IO");
-  fd_io = esperar_cliente(fd_io_listener, kernel_log, "IO");
+    //Atender los mensajes de CPU - Dispatch
+    pthread_t hilo_cpu_dispatch;
+    pthread_create(&hilo_cpu_dispatch, NULL, (void*)atender_kernel_cpu_dispatch, NULL);
+    pthread_join(hilo_cpu_dispatch, NULL);
+    
+    //Atender los mensajes de CPU - Interrupt
+    pthread_t hilo_cpu_interrupt;
+    pthread_create(&hilo_cpu_interrupt, NULL, (void*)atender_kernel_cpu_interrupt, NULL);
+    pthread_join(hilo_cpu_interrupt, NULL);
 
-  log_info(kernel_log, "Esperando a CPU: Dispatch");
-  fd_cpu_dispatch = esperar_cliente(fd_cpu_dispatch_listener, kernel_log, "DISPATCH");
-  
-  log_info(kernel_log, "Esperando a CPU: Interrupt");
-  fd_cpu_interrupt = esperar_cliente(fd_cpu_interrupt_listener, kernel_log, "INTERRUPT");
+    //Atender los mensajes de IO 
+    pthread_t hilo_io;
+    pthread_create(&hilo_io, NULL, (void*)atender_kernel_io, NULL);
+    pthread_join(hilo_io, NULL);
+    
+    //Atender los mensajes de Memoria 
+    pthread_t hilo_memoria;
+    pthread_create(&hilo_memoria, NULL, (void*)atender_kernel_memoria, NULL);
+    pthread_join(hilo_memoria, NULL);
 
-
-
-
-  //Atender los mensajes de CPU - Dispatch
-  pthread_t hilo_cpu_dispatch;
-  pthread_create(&hilo_cpu_dispatch, NULL, (void*)atender_kernel_cpu_dispatch, NULL);
-  pthread_join(hilo_cpu_dispatch, NULL);
-  
-
-  //Atender los mensajes de CPU - Interrupt
-  pthread_t hilo_cpu_interrupt;
-  pthread_create(&hilo_cpu_interrupt, NULL, (void*)atender_kernel_cpu_interrupt, NULL);
-  pthread_join(hilo_cpu_interrupt, NULL);
-  
-
- //Atender los mensajes de IO 
-  pthread_t hilo_io;
-  pthread_create(&hilo_io, NULL, (void*)atender_kernel_io, NULL);
-  pthread_join(hilo_io, NULL);
-  
-  
-  
-  
-  //Atender los mensajes de Memoria 
-  pthread_t hilo_memoria;
-  pthread_create(&hilo_memoria, NULL, (void*)atender_kernel_memoria, NULL);
-  pthread_join(hilo_memoria, NULL);
+    //-------------------------
+    cola_new = queue_create();
+    cola_ready = queue_create();
   
 }
+
+
 
 
 

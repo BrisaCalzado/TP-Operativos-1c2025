@@ -10,6 +10,7 @@
 #include<string.h>
 #include<commons/log.h>
 #include<commons/config.h>
+#include <commons/collections/queue.h>
 #include <time.h>
 #include <pthread.h>
 #include <stdint.h>
