@@ -40,5 +40,12 @@ extern int ESTIMACION_INICIAL;
 extern int TIEMPO_SUSPENSION;
 extern char* LOG_LEVEL;
 
+extern t_list* dispositivos_io;
 
+typedef struct {
+    char* nombre;
+    int fd;
+    t_queue* cola_bloqueados; // procesos esperando este IO
+    bool ocupado;
+} dispositivo_io;
 #endif

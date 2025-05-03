@@ -17,10 +17,11 @@ void* atender_io_kernel() {
 
         log_info(io_log, "Recibida solicitud de IO por %d microsegundos", duracion);
         usleep(duracion);
+        log_info(io_log, "IO %s completó operación de %d microsegundos", nombre_dispositivo, duracion);
 
         // Avisar al Kernel que terminó la operación de IO
         t_buffer* buffer_fin = crear_buffer();
-        cargar_string_buffer(buffer_fin, nombre_dispositivo); // O algún identificador
+        cargar_string_buffer(buffer_fin, nombre_dispositivo);
 
         t_paquete* fin_io = crear_paquete(FIN_IO, buffer_fin);
         enviar_paquete(fin_io, fd_kernel);

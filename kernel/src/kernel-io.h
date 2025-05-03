@@ -5,5 +5,7 @@
 
 
 void* atender_kernel_io();
+void manejar_fin_io(char* nombre_io);
+dispositivo_io* buscar_dispositivo_io(char* nombre);
 
 #endif

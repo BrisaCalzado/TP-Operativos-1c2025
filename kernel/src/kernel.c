@@ -9,6 +9,9 @@ int main(int argc, char* argv[]) {
 
     kernel_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/kernel/kernel_config.config"); 
 
+    dispositivos_io = list_create();
+
+
     IP_MEMORIA = config_get_string_value(kernel_config, "IP_MEMORIA");
     PUERTO_MEMORIA = config_get_string_value(kernel_config, "PUERTO_MEMORIA");
     PUERTO_ESCUCHA_DISPATCH = config_get_string_value(kernel_config, "PUERTO_ESCUCHA_DISPATCH");
@@ -66,7 +69,8 @@ int main(int argc, char* argv[]) {
     //-------------------------
     cola_new = queue_create();
     cola_ready = queue_create();
-  
+    
+
 }
 
 
