@@ -3,27 +3,30 @@
 
 #include <gestor-kernel.h>
 
+typedef enum {
+    NEW,
+    READY,
+    EXEC,
+    BLOCKED,
+    SUSP_READY,
+    SUSP_BLOCKED,
+    EXIT
+} t_estado;
+
 typedef struct {
-    int pid;                   // Identificador único del proceso
-    int program_counter;      // PC: número de instrucción actual
-    t_list* metricas_estado;  // ME: lista de conteos por estado
-    t_list* metricas_tiempo;   // MT: lista de tiempos por estado
+    uint32_t pid;                   // Identificador único del proceso
+    uint32_t program_counter;      // PC: número de instrucción actual
+    t_estado estado_actual;
+    uint32_t contador_estados[7]; // Lleva la cuenta de cuántas veces el proceso entró en cada estado. NEW, READY, EXEC, etc.
+    uint32_t tiempo_estados[7];   // Acumula el tiempo total (en milisegundos) que el proceso estuvo en cada estado.
+    clock_t tiempo_inicio_estado; // Para calcular tiempo en estado actual
 } t_pcb;
 
-typedef struct {
-    char* estado;  // "NEW", "READY", etc.
-    int veces;     // cuántas veces pasó por este estado
-} t_met_estado;
 
-typedef struct {
-    char* estado;
-    double tiempo_total;  // acumulado en milisegundos o segundos
-} t_tiempo_estado; 
+t_pcb* crear_pcb(uint32_t pid);
 
-// Función para crear un PCB nuevo
-t_pcb* crear_pcb(int pid);
+void destruir_pcb(t_pcb* pcb);
 
-// Función para destruirlo cuando termina
-//void destruir_pcb(t_pcb* pcb); 
+void pcb_cambio_estado(t_pcb* pcb, t_estado nuevo_estado);
 
 #endif
