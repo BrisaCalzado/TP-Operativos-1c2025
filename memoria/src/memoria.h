@@ -26,7 +26,7 @@ char* PATH_SWAPFILE;
 int RETARDO_SWAP;
 char* LOG_LEVEL;
 char* DUMP_PATH;
-
+char* PATH_INSTRUCCIONES;
 
 
 #endif 

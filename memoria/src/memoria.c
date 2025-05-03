@@ -19,8 +19,9 @@ int main(int argc, char* argv[]) {
     RETARDO_MEMORIA = config_get_int_value(memoria_config, "RETARDO_MEMORIA");
     PATH_SWAPFILE = config_get_string_value(memoria_config, "PATH_SWAPFILE");
     RETARDO_SWAP = config_get_int_value(memoria_config, "RETARDO_SWAP");
-    LOG_LEVEL = config_get_string_value(memoria_config, "LOG_LEVEL");
+    LOG_LEVEL = config_get_string_value(memoria_config, "LOG_LEVEL");           // no se si esta bien
     DUMP_PATH = config_get_string_value(memoria_config, "DUMP_PATH");
+    PATH_INSTRUCCIONES = config_get_string_value(memoria_config, "PATH_INSTRUCCIONES");
 
     log_info(memoria_log, "El valor de PUERTO_ESCUCHA es: %s", PUERTO_ESCUCHA);
 
