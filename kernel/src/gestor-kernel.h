@@ -20,6 +20,9 @@ extern t_config* kernel_config;
 extern t_log* kernel_log_debug;
 extern t_config* kernel_config;
 
+extern char* archivo_pseudocodigo;
+extern int tamanio_proceso;
+
 extern int fd_io;
 extern int fd_memoria;
 extern int fd_cpu_dispatch;
@@ -41,6 +44,9 @@ extern int TIEMPO_SUSPENSION;
 extern char* LOG_LEVEL;
 
 extern t_list* dispositivos_io;
+
+extern t_queue* cola_new;
+extern t_queue* cola_ready;
 
 typedef struct {
     char* nombre;

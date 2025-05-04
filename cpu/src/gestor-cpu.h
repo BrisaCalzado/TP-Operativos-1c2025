@@ -11,12 +11,11 @@
 #include <commons/log.h>
 #include <commons/config.h>
 
-
-//Variables Globales
-
 extern int fd_memoria;
 extern int fd_kernel_dispatch;
 extern int fd_kernel_interrupt;
+
+extern char* identificador_cpu;
 
 extern t_log* cpu_log;
 extern t_log* cpu_log_debug;

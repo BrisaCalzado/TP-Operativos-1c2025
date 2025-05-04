@@ -18,6 +18,9 @@ t_config* kernel_config;
 t_queue* cola_new;
 t_queue* cola_ready;
 
+char* archivo_pseudocodigo;
+int tamanio_proceso;
+
 int fd_io;
 int fd_memoria;
 int fd_cpu_dispatch;

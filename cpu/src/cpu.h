@@ -13,6 +13,8 @@ int fd_memoria;
 int fd_kernel_dispatch;
 int fd_kernel_interrupt;
 
+char* identificador_cpu;
+
 t_log* cpu_log;
 t_log* cpu_log_debug;
 t_config* cpu_config;

@@ -1,14 +1,21 @@
 #include <cpu.h>
 
 
-int main(int argc, char* argv[]) {
+int main(int argc, char* argv[]){
     
+    if (argc < 2){
+    printf("Introducir identificador de la interfaz CPU. Uso: ./bin/io [identificador]\n");
+    exit(EXIT_FAILURE);
+    }
+    
+    identificador_cpu = argv[1];
+
     cpu_log = iniciar_logger("cpu.log", "CPU_LOG", 1, LOG_LEVEL_INFO);
 
     cpu_log_debug = iniciar_logger("cpu-debugging.log", "CPU_LOG", 0, LOG_LEVEL_DEBUG);
 
     cpu_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/cpu/cpu_config.config"); 
-
+    
     IP_MEMORIA = config_get_string_value(cpu_config, "IP_MEMORIA");
     PUERTO_MEMORIA = config_get_string_value(cpu_config, "PUERTO_MEMORIA");
     IP_KERNEL = config_get_string_value(cpu_config, "IP_KERNEL");

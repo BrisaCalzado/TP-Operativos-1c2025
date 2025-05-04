@@ -3,6 +3,15 @@
 
 int main(int argc, char* argv[]) {
 
+    if (argc < 3) {
+    fprintf(stderr, "Uso: %s [archivo_pseudocodigo] [tamanio_proceso]\n", argv[0]);
+    return EXIT_FAILURE;
+    }
+
+    archivo_pseudocodigo = argv[1];
+    tamanio_proceso = atoi(argv[2]);
+    
+    
     kernel_log = iniciar_logger("kernel.log", "KERNEL_LOG", 1, LOG_LEVEL_INFO);
 
     kernel_log_debug = iniciar_logger("kernel-debugging.log", "KERNEL_LOG", 0, LOG_LEVEL_DEBUG);
