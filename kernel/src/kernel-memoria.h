@@ -6,5 +6,7 @@
 
 
 void* atender_kernel_memoria();
+int conectar_a_memoria();
+void desconectar_de_memoria(int socket);
 
 #endif

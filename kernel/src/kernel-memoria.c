@@ -1,4 +1,3 @@
-
 #include <kernel-memoria.h>
 
 
@@ -24,4 +23,19 @@ void* atender_kernel_memoria() {
       }
     }
     return NULL;
+}
+
+int conectar_a_memoria() {
+    int socket = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
+    if(socket == -1) {
+        log_error(kernel_log, "Error al conectar con Memoria");
+        return -1;
+    }
+    log_info(kernel_log, "Conexión efímera con Memoria establecida");
+    return socket;
+}
+
+void desconectar_de_memoria(int socket) {
+    close(socket);
+    log_info(kernel_log, "Conexión efímera con Memoria cerrada");
 }

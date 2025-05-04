@@ -1,27 +1,35 @@
 #include <kernel-pcb.h>
 
-t_pcb* crear_pcb(uint32_t pid) {
+t_pcb* crear_pcb(uint32_t pid, char* archivo_pseudocodigo, size_t tamanio_proceso) {
     t_pcb* pcb = malloc(sizeof(t_pcb));
 
     pcb->pid = pid;
     pcb->program_counter = 0;
     pcb->estado_actual = NEW;
-    
-    for (int i = 0; i < 7; i++) {
+    pcb->archivo_pseudocodigo = strdup(archivo_pseudocodigo);
+    pcb->tamanio_proceso = tamanio_proceso;
+
+    // Inicializar métricas
+    for(int i = 0; i < 7; i++) {
         pcb->contador_estados[i] = 0;
         pcb->tiempo_estados[i] = 0;
     }
-    
+
     pcb->tiempo_inicio_estado = clock();
     return pcb;
 }
 
 void destruir_pcb(t_pcb* pcb) {
+    if(pcb == NULL) return;
+
+    free(pcb->archivo_pseudocodigo);
     free(pcb);
 }
 
 // actualizamos el estado del proceso y sus metricas
 void pcb_cambio_estado(t_pcb* pcb, t_estado nuevo_estado) {
+    if(pcb == NULL) return;
+    
     // Calcula el tiempo que estuvo en el estado anterior
     clock_t ahora = clock();
     double tiempo_transcurrido = (double)(ahora - pcb->tiempo_inicio_estado) / CLOCKS_PER_SEC * 1000; // ms
@@ -35,4 +43,8 @@ void pcb_cambio_estado(t_pcb* pcb, t_estado nuevo_estado) {
     
     // Reinicia tiempo_inicio_estado con el tiempo actual.
     pcb->tiempo_inicio_estado = clock();
+
+    // Log obligatorio según consigna
+    log_info(kernel_log, "## (%d) Pasa del estado %d al estado %d", 
+             pcb->pid, pcb->estado_actual, nuevo_estado);
 }

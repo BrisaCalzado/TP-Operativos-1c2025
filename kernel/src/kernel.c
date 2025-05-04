@@ -11,16 +11,14 @@ int main(int argc, char* argv[]) {
     archivo_pseudocodigo = argv[1];
     tamanio_proceso = atoi(argv[2]);
     
+    //Configuración
+    kernel_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/kernel/kernel_config.config"); 
     
+    //Logs
     kernel_log = iniciar_logger("kernel.log", "KERNEL_LOG", 1, LOG_LEVEL_INFO);
-
     kernel_log_debug = iniciar_logger("kernel-debugging.log", "KERNEL_LOG", 0, LOG_LEVEL_DEBUG);
 
-    kernel_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/kernel/kernel_config.config"); 
-
-    dispositivos_io = list_create();
-
-
+    //Valores de configuración
     IP_MEMORIA = config_get_string_value(kernel_config, "IP_MEMORIA");
     PUERTO_MEMORIA = config_get_string_value(kernel_config, "PUERTO_MEMORIA");
     PUERTO_ESCUCHA_DISPATCH = config_get_string_value(kernel_config, "PUERTO_ESCUCHA_DISPATCH");
@@ -33,17 +31,27 @@ int main(int argc, char* argv[]) {
     TIEMPO_SUSPENSION = config_get_int_value(kernel_config, "TIEMPO_SUSPENSION");
     ESTIMACION_INICIAL = config_get_int_value(kernel_config, "ESTIMACION_INICIAL");
 
-    // log_info(kernel_log, "El valor de IP_MEMORIA es: %s", IP_MEMORIA);
+    //Crear colas de planificación
+    dispositivos_io = list_create();
+    cola_new = queue_create();
+    cola_ready = queue_create();
+
+    //Crear proceso inicial 
+    t_pcb* proceso_inicial = crear_pcb(0, archivo_pseudocodigo, tamanio_proceso);    
+    queue_push(cola_new, proceso_inicial); // Agregar a la cola NEW (requerido por el diagrama de estados)
+    log_info(kernel_log, "## (%d) Se crea el proceso - Estado: NEW", proceso_inicial->pid); // Log obligatorio de creación de proceso
+
+    // Conexión efímera con Memoria para iniciar el proceso
+    fd_memoria = conectar_a_memoria();
+    if (fd_memoria != -1) {
+        //enviar_inicio_proceso_a_memoria(socket_memoria, tamanio_proceso);
+        desconectar_de_memoria(fd_memoria);
+    }
 
     //Iniciar server de Kernel (sockets pasivos) !!OJO capaz deberiamos hacer lo del listener en todos nuestros servers para no marearnos
     fd_cpu_dispatch_listener = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_log, "CPU: Dispatch");
     fd_cpu_interrupt_listener = iniciar_servidor(PUERTO_ESCUCHA_INTERRUPT, kernel_log, "CPU: Interrupt");
     fd_io_listener = iniciar_servidor(PUERTO_ESCUCHA_IO, kernel_log, "IO");
-
-  
-    //Conectarse con memoria
-    fd_memoria = crear_conexion(IP_MEMORIA,PUERTO_MEMORIA);
-    log_info(kernel_log,"Conexión a Memoria exitosa.");
 
     //Esperar conexiones (sockets activos)
     log_info(kernel_log, "Esperando a IO");
@@ -55,31 +63,19 @@ int main(int argc, char* argv[]) {
     log_info(kernel_log, "Esperando a CPU: Interrupt");
     fd_cpu_interrupt = esperar_cliente(fd_cpu_interrupt_listener, kernel_log, "INTERRUPT");
 
-    //Atender los mensajes de CPU - Dispatch
-    pthread_t hilo_cpu_dispatch;
+    //Atender los mensajes 
+    pthread_t hilo_cpu_dispatch, hilo_cpu_interrupt, hilo_io;
+
     pthread_create(&hilo_cpu_dispatch, NULL, (void*)atender_kernel_cpu_dispatch, NULL);
-    pthread_join(hilo_cpu_dispatch, NULL);
-    
-    //Atender los mensajes de CPU - Interrupt
-    pthread_t hilo_cpu_interrupt;
     pthread_create(&hilo_cpu_interrupt, NULL, (void*)atender_kernel_cpu_interrupt, NULL);
-    pthread_join(hilo_cpu_interrupt, NULL);
-
-    //Atender los mensajes de IO 
-    pthread_t hilo_io;
     pthread_create(&hilo_io, NULL, (void*)atender_kernel_io, NULL);
+
+    // Esperar a que terminen (cuando decidan finalizar)
+    pthread_join(hilo_cpu_dispatch, NULL);
+    pthread_join(hilo_cpu_interrupt, NULL);
     pthread_join(hilo_io, NULL);
-    
-    //Atender los mensajes de Memoria 
-    pthread_t hilo_memoria;
-    pthread_create(&hilo_memoria, NULL, (void*)atender_kernel_memoria, NULL);
-    pthread_join(hilo_memoria, NULL);
 
-    //-------------------------
-    cola_new = queue_create();
-    cola_ready = queue_create();
-    
-
+    return EXIT_SUCCESS;
 }
 
 
