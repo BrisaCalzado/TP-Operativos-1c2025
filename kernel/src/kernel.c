@@ -135,15 +135,10 @@ void *planificador_largo_plazo_fifo() {
 
 
 
-
-
 bool solicitar_inicio_a_memoria(uint32_t pid, size_t tamanio) {
     //HACERRR --> OJO
+    // tmb tiene que funcionar para los suspendidos
 }
-
-
-
-
 
 
 /*
