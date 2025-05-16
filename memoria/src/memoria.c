@@ -29,13 +29,13 @@ int main(int argc, char* argv[]) {
     //Iniciar servidor de memoria
     fd_memoria = iniciar_servidor(PUERTO_ESCUCHA, memoria_log, "Memoria Iniciada");
 
-   //Esperar conexion de Kernel
-    log_info(memoria_log, "Esperando a Kernel");
-    fd_kernel = esperar_cliente(fd_memoria, memoria_log, "MEMORIA");
-
     //Esperar conexion de Cpu
     log_info(memoria_log, "Esperando a la CPU");
     fd_cpu = esperar_cliente(fd_memoria, memoria_log, "CPU");
+
+    //Esperar conexion de Kernel   ---> NO SE SI ESTA BIEN QUE ESTE
+    log_info(memoria_log, "Esperando a Kernel");
+    fd_kernel = esperar_cliente(fd_memoria, memoria_log, "KERNEL");
 
     //Atender los mensajes de CPU 
     pthread_t hilo_cpu;

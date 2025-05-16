@@ -8,7 +8,7 @@ int main(int argc, char* argv[]){
     exit(EXIT_FAILURE);
     }
     
-    identificador_cpu = argv[1];
+    identificador_cpu = atoi(argv[1]);
 
     cpu_log = iniciar_logger("cpu.log", "CPU_LOG", 1, LOG_LEVEL_INFO);
 

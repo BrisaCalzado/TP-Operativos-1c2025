@@ -14,6 +14,7 @@
 #include <time.h>
 #include <pthread.h>
 #include <stdint.h>
+#include <semaphore.h>
 
 /**
 * @brief Imprime un saludo por consola
