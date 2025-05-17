@@ -333,8 +333,7 @@ t_respuesta_cpu recibir_respuesta_cpu() {
 void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
     // Verificar que el PID coincida
     if (pcb->pid != respuesta.pid) {
-        log_error(kernel_log, "Error: PID de respuesta no coincide (%d != %d)", 
-                 pcb->pid, respuesta.pid);
+        log_error(kernel_log, "Error: PID de respuesta no coincide (%d != %d)",  pcb->pid, respuesta.pid);
         return;
     }
     
@@ -361,8 +360,7 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
             break;
             
         default:
-            log_warning(kernel_log, "## (%d) - Motivo de devolución desconocido: %d", 
-                       pcb->pid, respuesta.motivo);
+            log_info(kernel_log, "## (%d) - Motivo de devolución desconocido: %d", pcb->pid, respuesta.motivo);
             pcb_cambio_estado(pcb, READY);
             queue_push(cola_ready, pcb);
             break;
