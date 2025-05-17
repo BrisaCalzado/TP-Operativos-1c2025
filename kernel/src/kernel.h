@@ -8,6 +8,7 @@
 #include <kernel-cpu-dispatch.h>
 #include <kernel-cpu-interrupt.h>
 #include <kernel-pcb.h>
+#include <kernel-planificacion.h>
 
 //Variables Globales
 
@@ -17,6 +18,7 @@ t_config* kernel_config;
 
 t_queue* cola_new;
 t_queue* cola_ready;
+t_queue *cola_susp_ready;
 
 char* archivo_pseudocodigo;
 int tamanio_proceso;
@@ -44,20 +46,8 @@ char* LOG_LEVEL;
 
 t_list* dispositivos_io;
 
-typedef enum {
-    FIN_INSTRUCCION,     // Terminó su tiempo de CPU
-    INTERRUPCION_IO,     // Solicitó operación I/O
-    INTERRUPCION_SRT,    // Desalojo por SRT (aunque no aplica para FIFO)
-    FIN_PROCESO,         // Ejecutó EXIT
-    ERROR_PROCESO        // Ocurrió un error
-} t_motivo_devolucion;
-
-//estructura de la respuesta de CPU
-typedef struct {
-    uint32_t pid;
-    uint32_t pc_actualizado;
-    t_motivo_devolucion motivo;
-} t_respuesta_cpu;
-// no se si tambien tengo que ponerlos en el gestor
+sem_t sem_nuevo_proceso;    // Semáforo para notificar llegada de procesos a NEW
+sem_t sem_espacio_memoria;  // Semáforo para notificar liberación de memoria
+sem_t sem_procesos_en_ready;  // Semáforo para notificar procesos en READY
 
 #endif 
