@@ -188,15 +188,45 @@ Cada vez que se finaliza un proceso (libero memoria), se debería hacer: sem_pos
 */
 // ========== FINALIZACIÓN DE PROCESOS ==========
 void finalizar_proceso(t_pcb* pcb) {
-    // 1. Liberar memoria (comunicación con Memoria)
+    if (pcb == NULL) return;
+
+    // 1. Calcular tiempo en el estado actual antes de finalizar
+    pcb_cambio_estado(pcb, EXIT);  // Esto actualizará las métricas del estado anterior
+
+    // 2. Liberar memoria (comunicación con Memoria)
     enviar_finalizacion_a_memoria(pcb->pid);
     
-    // 2. Liberar PCB y recursos
+    // 3. Log de métricas
+    log_info(kernel_log, "============================================");
+    log_info(kernel_log, "MÉTRICAS DEL PROCESO PID: %d", pcb->pid);
+    log_info(kernel_log, "Archivo: %s", pcb->archivo_pseudocodigo);
+    log_info(kernel_log, "Tamaño: %u bytes", pcb->tamanio_proceso);
+    log_info(kernel_log, "--------------------------------------------");
+    
+    // Log de cada estado
+    const char* nombres_estados[] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSP_READY", "SUSP_BLOCKED", "EXIT"};
+    
+    for (int i = 0; i < 7; i++) {
+        log_info(kernel_log, "Estado %s:", nombres_estados[i]);
+        log_info(kernel_log, "  - Veces ingresado: %u", pcb->contador_estados[i]);
+        log_info(kernel_log, "  - Tiempo acumulado: %u ms", pcb->tiempo_estados[i]);
+    }
+    
+    // Calcular tiempo total de vida del proceso
+    uint32_t tiempo_total = 0;
+    for (int i = 0; i < 7; i++) {
+        tiempo_total += pcb->tiempo_estados[i];
+    }
+    log_info(kernel_log, "--------------------------------------------");
+    log_info(kernel_log, "TIEMPO TOTAL DE VIDA: %u ms", tiempo_total);
+    log_info(kernel_log, "============================================");
+
+    // 4. Liberar PCB y recursos
     destruir_pcb(pcb);
     log_info(kernel_log, "Proceso PID %d finalizado. Recursos liberados.", pcb->pid);
 
-    // 3. Notificar al planificador para reintentar cargar procesos
-    sem_post(&sem_espacio_memoria);  // Importante: Avisa que hay espacio libre
+    // 5. Notificar al planificador para reintentar cargar procesos
+    sem_post(&sem_espacio_memoria);
 }
 
 
@@ -217,7 +247,7 @@ void enviar_finalizacion_a_memoria(uint32_t pid) {
     enviar_paquete(paquete, socket_memoria);
     destruir_paquete(paquete);  // Liberamos el paquete después de enviar
 
-    // 2. Esperar respuesta (opcional, pero recomendado para confirmar)
+    // 2. Esperar respuesta 
     t_paquete* respuesta = recibir_paquete(socket_memoria);
     if (respuesta == NULL) {
         log_error(kernel_log, "No se recibió respuesta de Memoria para PID: %d", pid);
@@ -225,8 +255,7 @@ void enviar_finalizacion_a_memoria(uint32_t pid) {
         // Podemos verificar el código de operación si queremos
         if (respuesta->codigo_operacion == RESPUESTA_FIN_PROCESO) {
             int resultado = extraer_int_buffer(respuesta->buffer);
-            log_info(kernel_log, "Memoria %s la liberación de PID: %d", 
-                    resultado ? "confirmó" : "rechazó", pid);
+            log_info(kernel_log, "Memoria %s la liberación de PID: %d", resultado ? "confirmó" : "rechazó", pid);
         }
         destruir_paquete(respuesta);
     }
@@ -236,3 +265,7 @@ void enviar_finalizacion_a_memoria(uint32_t pid) {
 
 
 // hacer mutex para las coleas
+/*
+5. Multiprocesamiento y concurrencia
+Si vas a tener múltiples procesos accediendo a cola_new, cola_ready y cola_susp_ready, deberías considerar usar mutexes para evitar condiciones de carrera.
+*/

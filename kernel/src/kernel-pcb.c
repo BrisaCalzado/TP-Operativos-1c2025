@@ -30,6 +30,8 @@ void destruir_pcb(t_pcb* pcb) {
 void pcb_cambio_estado(t_pcb* pcb, t_estado nuevo_estado) {
     if(pcb == NULL) return;
     
+    t_estado estado_anterior = pcb->estado_actual;  // Guardar estado anterior
+
     // Calcula el tiempo que estuvo en el estado anterior
     clock_t ahora = clock();
     double tiempo_transcurrido = (double)(ahora - pcb->tiempo_inicio_estado) / CLOCKS_PER_SEC * 1000; // ms
@@ -46,5 +48,5 @@ void pcb_cambio_estado(t_pcb* pcb, t_estado nuevo_estado) {
 
     // Log obligatorio según consigna
     log_info(kernel_log, "## (%d) Pasa del estado %d al estado %d", 
-             pcb->pid, pcb->estado_actual, nuevo_estado);
+             pcb->pid, estado_anterior, nuevo_estado);
 }
