@@ -27,7 +27,11 @@ typedef enum
 	MENSAJE,
 	PAQUETE,
     HANDSHAKE_IO,
-    FIN_IO
+    FIN_IO,
+    INICIAR_PROCESO, // Kernel -> Memoria: Solicitud para iniciar proceso
+    RESPUESTA_INICIO_PROCESO,  // Kernel -> Memoria: Notificar fin de proceso
+    FINALIZAR_PROCESO,
+    RESPUESTA_FIN_PROCESO
     /*HANDSHAKE, 
     RTA_HANDSHAKE, 
     //kernel-memoria

@@ -1,6 +1,6 @@
 #include <kernel-pcb.h>
 
-t_pcb* crear_pcb(uint32_t pid, char* archivo_pseudocodigo, size_t tamanio_proceso) {
+t_pcb* crear_pcb(uint32_t pid, char* archivo_pseudocodigo, uint32_t tamanio_proceso) {
     t_pcb* pcb = malloc(sizeof(t_pcb));
 
     pcb->pid = pid;

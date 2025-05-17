@@ -21,11 +21,11 @@ typedef struct {
     uint32_t tiempo_estados[7];   // Acumula el tiempo total (en milisegundos) que el proceso estuvo en cada estado.
     clock_t tiempo_inicio_estado; // Para calcular tiempo en estado actual
     char * archivo_pseudocodigo;
-    size_t tamanio_proceso;
+    uint32_t tamanio_proceso;
 } t_pcb;
 
 
-t_pcb* crear_pcb(uint32_t pid, char* archivo_pseudocodigo, size_t tamanio_proceso);
+t_pcb* crear_pcb(uint32_t pid, char* archivo_pseudocodigo, uint32_t tamanio_proceso);
 
 void destruir_pcb(t_pcb* pcb);
 

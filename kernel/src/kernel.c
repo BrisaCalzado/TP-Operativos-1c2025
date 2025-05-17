@@ -6,6 +6,10 @@ sem_t sem_espacio_memoria;  // Semáforo para notificar liberación de memoria
 t_queue *cola_susp_ready;
 
 void *planificador_largo_plazo_fifo();
+bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso);
+void finalizar_proceso(t_pcb* pcb);
+void enviar_finalizacion_a_memoria(uint32_t pid);
+
 
 int main(int argc, char* argv[]) {
 
@@ -112,14 +116,14 @@ void *planificador_largo_plazo_fifo() {
                 queue_pop(cola_susp_ready);
                 pcb_cambio_estado(pcb, READY);
                 queue_push(cola_ready, pcb);
-                continue;  // Volver a verificar SUSP_READY
+                continue;  // Volver a verificar SUSP_READY --> lo pusimos para priorizar reintentar procesos de cola_susp_ready antes que mirar cola_new --> para que no vaya directo al if de la cola de new
             }
         }
 
         // --- PRIORIDAD 2: Procesar NEW (FIFO) ---
        if (!queue_is_empty(cola_new)) {
             t_pcb* pcb = queue_peek(cola_new);
-            log_info(kernel_log, "Intentando inicializar proceso PID: %d (tamaño: %zu)", pcb->pid, pcb->tamanio_proceso);
+            log_info(kernel_log, "Intentando inicializar proceso PID: %d (tamaño: %u)", pcb->pid, pcb->tamanio_proceso);
             if (solicitar_inicio_a_memoria(pcb->pid, pcb->tamanio_proceso)) {
                 queue_pop(cola_new);
                 pcb_cambio_estado(pcb, READY);
@@ -133,20 +137,57 @@ void *planificador_largo_plazo_fifo() {
     return NULL;    
 }
 
+bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
+    int socket_memoria = conectar_a_memoria();
+    if (socket_memoria == -1) {
+        log_error(kernel_log, "Error al conectar con Memoria para iniciar proceso PID: %d", pid);
+        return false;
+    }
 
+    // Crear y enviar la solicitud de inicio de proceso
+    t_buffer* buffer = crear_buffer();
+    cargar_uint32_buffer(buffer, pid);             // PID del proceso
+    cargar_uint32_buffer(buffer, tamanio_proceso); // Tamaño del proceso
 
-bool solicitar_inicio_a_memoria(uint32_t pid, size_t tamanio) {
-    //HACERRR --> OJO
-    // tmb tiene que funcionar para los suspendidos
+    t_paquete* paquete = crear_paquete(INICIAR_PROCESO, buffer);
+    enviar_paquete(paquete, socket_memoria);
+    destruir_paquete(paquete);  
+
+    // Esperar respuesta de la memoria
+    t_paquete* respuesta = recibir_paquete(socket_memoria);
+    if (respuesta == NULL) {
+        log_error(kernel_log, "Error al recibir respuesta de Memoria para PID: %d", pid);
+        desconectar_de_memoria(socket_memoria);
+        return false;
+    }
+
+    bool resultado = false;
+    if (respuesta->codigo_operacion == RESPUESTA_INICIO_PROCESO) {
+        resultado = extraer_int_buffer(respuesta->buffer);
+        if (resultado) {
+            log_info(kernel_log, "Memoria aceptó iniciar proceso PID: %d", pid);
+        } else {
+            log_info(kernel_log, "Memoria rechazó iniciar proceso PID: %d (sin espacio suficiente)", pid);
+        }
+    } else {
+        log_error(kernel_log, "Respuesta inesperada de Memoria para PID: %d. Código: %d", 
+                 pid, respuesta->codigo_operacion);
+    }
+
+    destruir_paquete(respuesta);
+    desconectar_de_memoria(socket_memoria);
+    return resultado;
 }
+    
+    // tmb tiene que funcionar para los suspendidos
+
 
 
 /*
 Cada vez que se finaliza un proceso (libero memoria), se debería hacer: sem_post(&sem_espacio_memoria);  // Notificar al planificador
-REVISAR TMB LA FUNCION FINALIZACIÓN DE PROCESOS XQ TMB ES LO QUE NOS TIRO DEEP SEEK
 */
 // ========== FINALIZACIÓN DE PROCESOS ==========
-/*void finalizar_proceso(t_pcb* pcb) {
+void finalizar_proceso(t_pcb* pcb) {
     // 1. Liberar memoria (comunicación con Memoria)
     enviar_finalizacion_a_memoria(pcb->pid);
     
@@ -156,41 +197,42 @@ REVISAR TMB LA FUNCION FINALIZACIÓN DE PROCESOS XQ TMB ES LO QUE NOS TIRO DEEP 
 
     // 3. Notificar al planificador para reintentar cargar procesos
     sem_post(&sem_espacio_memoria);  // Importante: Avisa que hay espacio libre
-}*/
+}
 
-/* REVISAR --> ESTO ES LO QUE TIRO DEEPSEEK PERO NI LO LEI
+
 
 // ========== FUNCIÓN: ENVIAR FINALIZACIÓN A MEMORIA ==========
 void enviar_finalizacion_a_memoria(uint32_t pid) {
-    // 1. Conectar a Memoria (usando tu función existente)
     int socket_memoria = conectar_a_memoria();
     if (socket_memoria == -1) {
         log_error(kernel_log, "Error al conectar con Memoria para finalizar PID: %d", pid);
         return;
     }
 
-    // 2. Crear paquete con el PID (usando tus utils)
+    // 1. Crear y enviar paquete de finalización (igual que solicitar_inicio_a_memoria)
     t_buffer* buffer = crear_buffer();
-    cargar_uint32_buffer(buffer, pid);  // Serializar PID como uint32_t
+    cargar_uint32_buffer(buffer, pid);  // Solo necesitamos enviar el PID
 
-    t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO, buffer);  // Op_code definido en shared.h
-
-    // 3. Enviar paquete (usando tu función existente)
+    t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO, buffer);
     enviar_paquete(paquete, socket_memoria);
+    destruir_paquete(paquete);  // Liberamos el paquete después de enviar
 
-    // 4. Esperar ACK de Memoria (usando tu función recibir_paquete)
+    // 2. Esperar respuesta (opcional, pero recomendado para confirmar)
     t_paquete* respuesta = recibir_paquete(socket_memoria);
-    
-    if (respuesta != NULL && respuesta->codigo_operacion == ACK) {
-        log_info(kernel_log, "Memoria confirmó liberación de PID: %d", pid);
+    if (respuesta == NULL) {
+        log_error(kernel_log, "No se recibió respuesta de Memoria para PID: %d", pid);
     } else {
-        log_error(kernel_log, "Fallo en liberar PID %d (sin ACK de Memoria)", pid);
+        // Podemos verificar el código de operación si queremos
+        if (respuesta->codigo_operacion == RESPUESTA_FIN_PROCESO) {
+            int resultado = extraer_int_buffer(respuesta->buffer);
+            log_info(kernel_log, "Memoria %s la liberación de PID: %d", 
+                    resultado ? "confirmó" : "rechazó", pid);
+        }
+        destruir_paquete(respuesta);
     }
 
-    // 5. Liberar recursos (usando tus funciones existentes)
-    if (respuesta != NULL) destruir_paquete(respuesta);
-    destruir_paquete(paquete);
     desconectar_de_memoria(socket_memoria);
-}*/
+}
 
 
+// hacer mutex para las coleas
