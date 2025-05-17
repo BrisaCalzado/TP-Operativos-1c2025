@@ -10,6 +10,10 @@ bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso);
 void finalizar_proceso(t_pcb* pcb);
 void enviar_finalizacion_a_memoria(uint32_t pid);
 
+void *planificador_corto_plazo_fifo();
+void enviar_proceso_a_cpu(t_pcb* pcb);
+t_respuesta_cpu recibir_respuesta_cpu();
+void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta);
 
 int main(int argc, char* argv[]) {
 
@@ -60,6 +64,10 @@ int main(int argc, char* argv[]) {
     //Lanzar hilo planificador de largo plazo
     pthread_t hilo_planificador_largo_plazo;
     pthread_create(&hilo_planificador_largo_plazo, NULL, (void*)planificador_largo_plazo_fifo, NULL);
+
+    //Lanzar hilo planificador de corto plazo
+    pthread_t hilo_planificador_corto_plazo;
+    pthread_create(&hilo_planificador_corto_plazo, NULL, (void*)planificador_corto_plazo_fifo, NULL);
 
     // Conexión efímera con Memoria para iniciar el proceso
     /*fd_memoria = conectar_a_memoria();
@@ -264,8 +272,108 @@ void enviar_finalizacion_a_memoria(uint32_t pid) {
 }
 
 
+// -------------------CORTO PLAZO
+void *planificador_corto_plazo_fifo() {
+    log_info(kernel_log, "Iniciando planificador de corto plazo FIFO");
+
+    while (1) {
+        if (!queue_is_empty(cola_ready)) {
+            t_pcb* pcb = queue_peek(cola_ready);
+            pcb_cambio_estado(pcb, EXEC);
+            log_info(kernel_log, "- (%d) - Proceso seleccionado para ejecución", pcb->pid);
+            
+            // Enviar proceso a CPU
+            enviar_proceso_a_cpu(pcb);
+            
+            // Esperar respuesta de la CPU 
+            t_respuesta_cpu respuesta = recibir_respuesta_cpu();
+
+            // Procesar la respuesta
+            procesar_respuesta_cpu(pcb, respuesta);
+        } else {
+            // Si no hay procesos en READY, esperar un poco para no consumir CPU innecesariamente
+            usleep(100000); // 100ms
+        }
+    }
+    
+    return NULL;
+}
+
+void enviar_proceso_a_cpu(t_pcb* pcb) {
+    log_info(kernel_log, "Enviando proceso PID %d a CPU (PC: %d)", pcb->pid, pcb->program_counter);
+    
+    // Crear y enviar paquete a CPU
+    t_buffer* buffer = crear_buffer();
+    cargar_uint32_buffer(buffer, pcb->pid);
+    cargar_uint32_buffer(buffer, pcb->program_counter);
+    
+    t_paquete* paquete = crear_paquete(DISPATCH_PROCESO, buffer);
+    enviar_paquete(paquete, fd_cpu_dispatch);
+    destruir_paquete(paquete);
+}
+
+t_respuesta_cpu recibir_respuesta_cpu() {
+    t_respuesta_cpu respuesta;
+    t_paquete* paquete = recibir_paquete(fd_cpu_dispatch);
+    
+    if (paquete == NULL || paquete->codigo_operacion != RESPUESTA_DISPATCH) {
+        log_error(kernel_log, "Error al recibir respuesta de CPU");
+        respuesta.motivo = ERROR_PROCESO;
+        return respuesta;
+    }
+    
+    respuesta.pid = extraer_uint32_buffer(paquete->buffer);
+    respuesta.pc_actualizado = extraer_uint32_buffer(paquete->buffer);
+    respuesta.motivo = extraer_uint32_buffer(paquete->buffer);
+    
+    destruir_paquete(paquete);
+    return respuesta;
+}
+
+void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
+    // Verificar que el PID coincida
+    if (pcb->pid != respuesta.pid) {
+        log_error(kernel_log, "Error: PID de respuesta no coincide (%d != %d)", 
+                 pcb->pid, respuesta.pid);
+        return;
+    }
+    
+    // Actualizar PC del proceso
+    pcb->program_counter = respuesta.pc_actualizado;
+    
+    // Manejar según el motivo de devolución
+    switch (respuesta.motivo) {
+        case FIN_INSTRUCCION:
+            log_info(kernel_log, "## (%d) - Proceso devuelto por FIN_INSTRUCCION", pcb->pid);
+            pcb_cambio_estado(pcb, READY);
+            queue_push(cola_ready, pcb); // FIFO: vuelve al final de la cola
+            break;
+            
+        case INTERRUPCION_IO:
+            log_info(kernel_log, "## (%d) - Proceso devuelto por INTERRUPCION_IO", pcb->pid);
+            pcb_cambio_estado(pcb, BLOCKED);
+            // Aquí deberías agregarlo a la cola de I/O correspondiente
+            break;
+            
+        case FIN_PROCESO:
+            log_info(kernel_log, "## (%d) - Proceso devuelto por FIN_PROCESO", pcb->pid);
+            finalizar_proceso(pcb);
+            break;
+            
+        default:
+            log_warning(kernel_log, "## (%d) - Motivo de devolución desconocido: %d", 
+                       pcb->pid, respuesta.motivo);
+            pcb_cambio_estado(pcb, READY);
+            queue_push(cola_ready, pcb);
+            break;
+    }
+}
+
+
 // hacer mutex para las coleas
 /*
 5. Multiprocesamiento y concurrencia
 Si vas a tener múltiples procesos accediendo a cola_new, cola_ready y cola_susp_ready, deberías considerar usar mutexes para evitar condiciones de carrera.
 */
+
+

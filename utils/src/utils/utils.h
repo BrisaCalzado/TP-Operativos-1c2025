@@ -31,7 +31,9 @@ typedef enum
     INICIAR_PROCESO, // Kernel -> Memoria: Solicitud para iniciar proceso
     RESPUESTA_INICIO_PROCESO,  // Kernel -> Memoria: Notificar fin de proceso
     FINALIZAR_PROCESO,
-    RESPUESTA_FIN_PROCESO
+    RESPUESTA_FIN_PROCESO,
+    DISPATCH_PROCESO,
+    RESPUESTA_DISPATCH
     /*HANDSHAKE, 
     RTA_HANDSHAKE, 
     //kernel-memoria
