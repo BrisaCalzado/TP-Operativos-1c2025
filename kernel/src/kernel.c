@@ -2,6 +2,7 @@
 
 sem_t sem_nuevo_proceso;    // Semáforo para notificar llegada de procesos a NEW
 sem_t sem_espacio_memoria;  // Semáforo para notificar liberación de memoria
+sem_t sem_procesos_en_ready;  // Semáforo para notificar procesos en READY
 
 t_queue *cola_susp_ready;
 
@@ -54,6 +55,8 @@ int main(int argc, char* argv[]) {
     //Inicializar semáforo para planificador de largo plazo
     sem_init(&sem_nuevo_proceso, 0, 0);
     sem_init(&sem_espacio_memoria, 0, 0);
+    //Inicializar semáforo para planificador de corto plazo
+    sem_init(&sem_procesos_en_ready, 0, 0);
 
     //Crear proceso inicial 
     t_pcb* proceso_inicial = crear_pcb(0, archivo_pseudocodigo, tamanio_proceso);    
@@ -124,6 +127,7 @@ void *planificador_largo_plazo_fifo() {
                 queue_pop(cola_susp_ready);
                 pcb_cambio_estado(pcb, READY);
                 queue_push(cola_ready, pcb);
+                sem_post(&sem_procesos_en_ready);
                 continue;  // Volver a verificar SUSP_READY --> lo pusimos para priorizar reintentar procesos de cola_susp_ready antes que mirar cola_new --> para que no vaya directo al if de la cola de new
             }
         }
@@ -136,6 +140,7 @@ void *planificador_largo_plazo_fifo() {
                 queue_pop(cola_new);
                 pcb_cambio_estado(pcb, READY);
                 queue_push(cola_ready, pcb);
+                sem_post(&sem_procesos_en_ready);
             } else {
                 log_info(kernel_log, "No hay espacio para PID %d. Esperando liberación...", pcb->pid);
                 sem_wait(&sem_espacio_memoria);  // Esperar a que se libere memoria
@@ -277,25 +282,21 @@ void *planificador_corto_plazo_fifo() {
     log_info(kernel_log, "Iniciando planificador de corto plazo FIFO");
 
     while (1) {
-        if (!queue_is_empty(cola_ready)) {
-            t_pcb* pcb = queue_peek(cola_ready);
-            pcb_cambio_estado(pcb, EXEC);
-            log_info(kernel_log, "- (%d) - Proceso seleccionado para ejecución", pcb->pid);
+        sem_wait(&sem_procesos_en_ready);  // Espera bloqueante hasta que haya procesos
+        
+        t_pcb* pcb = queue_peek(cola_ready);
+        pcb_cambio_estado(pcb, EXEC);
+        log_info(kernel_log, "## (%d) - Proceso seleccionado para ejecución", pcb->pid);
             
-            // Enviar proceso a CPU
-            enviar_proceso_a_cpu(pcb);
+        // Enviar proceso a CPU
+        enviar_proceso_a_cpu(pcb);
             
-            // Esperar respuesta de la CPU 
-            t_respuesta_cpu respuesta = recibir_respuesta_cpu();
+        // Esperar respuesta de la CPU 
+        t_respuesta_cpu respuesta = recibir_respuesta_cpu();
 
-            // Procesar la respuesta
-            procesar_respuesta_cpu(pcb, respuesta);
-        } else {
-            // Si no hay procesos en READY, esperar un poco para no consumir CPU innecesariamente
-            usleep(100000); // 100ms
-        }
+        // Procesar la respuesta
+        procesar_respuesta_cpu(pcb, respuesta);
     }
-    
     return NULL;
 }
 
@@ -346,6 +347,7 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
             log_info(kernel_log, "## (%d) - Proceso devuelto por FIN_INSTRUCCION", pcb->pid);
             pcb_cambio_estado(pcb, READY);
             queue_push(cola_ready, pcb); // FIFO: vuelve al final de la cola
+            sem_post(&sem_procesos_en_ready);
             break;
             
         case INTERRUPCION_IO:
@@ -363,6 +365,7 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
             log_info(kernel_log, "## (%d) - Motivo de devolución desconocido: %d", pcb->pid, respuesta.motivo);
             pcb_cambio_estado(pcb, READY);
             queue_push(cola_ready, pcb);
+            sem_post(&sem_procesos_en_ready);
             break;
     }
 }
