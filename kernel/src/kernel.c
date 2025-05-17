@@ -56,12 +56,6 @@ int main(int argc, char* argv[]) {
     pthread_t hilo_planificador_corto_plazo;
     pthread_create(&hilo_planificador_corto_plazo, NULL, (void*)planificador_corto_plazo_fifo, NULL);
 
-    // Conexión efímera con Memoria para iniciar el proceso
-    /*fd_memoria = conectar_a_memoria();
-    if (fd_memoria != -1) {
-        //enviar_inicio_proceso_a_memoria(socket_memoria, tamanio_proceso);
-        desconectar_de_memoria(fd_memoria);
-    }*/
 
     //Iniciar server de Kernel (sockets pasivos) !!OJO capaz deberiamos hacer lo del listener en todos nuestros servers para no marearnos
     fd_cpu_dispatch_listener = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_log, "CPU: Dispatch");
@@ -102,5 +96,12 @@ int main(int argc, char* argv[]) {
 5. Multiprocesamiento y concurrencia
 Si vas a tener múltiples procesos accediendo a cola_new, cola_ready y cola_susp_ready, deberías considerar usar mutexes para evitar condiciones de carrera.
 */
+
+// Conexión efímera con Memoria para iniciar el proceso
+    /*fd_memoria = conectar_a_memoria();
+    if (fd_memoria != -1) {
+        //enviar_inicio_proceso_a_memoria(socket_memoria, tamanio_proceso);
+        desconectar_de_memoria(fd_memoria);
+    }*/
 
 

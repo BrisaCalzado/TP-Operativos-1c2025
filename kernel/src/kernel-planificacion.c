@@ -123,7 +123,7 @@ void finalizar_proceso(t_pcb* pcb) {
 
     // 4. Liberar PCB y recursos
     destruir_pcb(pcb);
-    log_info(kernel_log, "Proceso PID %d finalizado. Recursos liberados.", pcb->pid);
+    log_info(kernel_log, "## PID %d - Finalliza el proceso.", pcb->pid);  // log obligatorio 
 
     // 5. Notificar al planificador para reintentar cargar procesos
     sem_post(&sem_espacio_memoria);
