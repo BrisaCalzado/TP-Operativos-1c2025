@@ -10,9 +10,14 @@ int main(int argc, char* argv[]){
     
     identificador_cpu = atoi(argv[1]);
 
-    cpu_log = iniciar_logger("cpu.log", "CPU_LOG", 1, LOG_LEVEL_INFO);
+    //Archivo .log distinto para cada CPU 
+    char log_file[50];
+    sprintf(log_file, "loggs/cpu%d.log", identificador_cpu); 
+    cpu_log = iniciar_logger(log_file, "CPU", true, LOG_LEVEL_INFO);
+    log_info(cpu_log, "CPU %d iniciada", identificador_cpu);
 
-    cpu_log_debug = iniciar_logger("cpu-debugging.log", "CPU_LOG", 0, LOG_LEVEL_DEBUG);
+    //cpu_log_debug = iniciar_logger("cpu-debugging.log", "CPU_LOG", 0, LOG_LEVEL_DEBUG);
+    //nunca lo usamos asi q no se si vale la pena tenerlo
 
     cpu_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/cpu/cpu_config.config"); 
     
@@ -33,7 +38,6 @@ int main(int argc, char* argv[]){
     fd_memoria = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
     log_info(cpu_log, "Conexión a Memoria exitosa");
 
-
     //Conectarse con kernel
     fd_kernel_dispatch = crear_conexion(IP_KERNEL, PUERTO_KERNEL_DISPATCH);
     log_info(cpu_log, "Conexión a Kernel Dispatch exitosa");
@@ -41,21 +45,19 @@ int main(int argc, char* argv[]){
     fd_kernel_interrupt = crear_conexion(IP_KERNEL, PUERTO_KERNEL_INTERRUPT);
     log_info(cpu_log, "Conexión a Kernel Interrupt exitosa");
 
+    enviar_handshake_cpu(fd_kernel_dispatch, identificador_cpu);
+    log_info(cpu_log, "CPU %d: Handshake enviado al Kernel", identificador_cpu);
 
-
-    // Atender los mensajes de Kernel - Dispatch
-    pthread_t hilo_kernel_dispatch;
+    // Atender los mensajes
+    pthread_t hilo_kernel_dispatch, hilo_kernel_interrupt, hilo_memoria; 
+   
     pthread_create(&hilo_kernel_dispatch, NULL, (void*)atender_cpu_kernel_dispatch, NULL);
-    pthread_join(hilo_kernel_dispatch, NULL);
-
-    // Atender los mensajes de Kernel - Interrupt
-    pthread_t hilo_kernel_interrupt;
     pthread_create(&hilo_kernel_interrupt, NULL, (void*)atender_cpu_kernel_interrupt, NULL);
-    pthread_join(hilo_kernel_interrupt, NULL);
-
-    // Atender los mensajes de Kernel - Dispatch
-    pthread_t hilo_memoria;
     pthread_create(&hilo_memoria, NULL, (void*)atender_cpu_memoria, NULL);
+
+    //Esperar a que terminen
+    pthread_join(hilo_kernel_dispatch, NULL);
+    pthread_join(hilo_kernel_interrupt, NULL);
     pthread_join(hilo_memoria, NULL);
 }
 

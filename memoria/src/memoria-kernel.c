@@ -14,11 +14,11 @@ void* atender_memoria_kernel() {
         //
         break;
       case -1:
-        log_error(memoria_log, "Desconexion de Memoria");
+        log_error(memoria_log, "Desconexion de Kernel");
         control_key = 0;
         break;
       default:
-        log_warning(memoria_log,"Operacion desconocida de Memoria");
+        log_warning(memoria_log,"Operacion desconocida de Kernel");
         break;
       }
     }

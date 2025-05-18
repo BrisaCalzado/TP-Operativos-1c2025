@@ -1,11 +1,10 @@
 #ifndef MEMORIA_H_
 #define MEMORIA_H_
 
-
 #include <gestor-memoria.h>
-
 #include <memoria-kernel.h>
 #include <memoria-cpu.h>
+
 //Variables Globales
 
 t_log* memoria_log;

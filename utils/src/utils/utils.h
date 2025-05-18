@@ -34,7 +34,8 @@ typedef enum
     FINALIZAR_PROCESO,
     RESPUESTA_FIN_PROCESO,
     DISPATCH_PROCESO,
-    RESPUESTA_DISPATCH
+    RESPUESTA_DISPATCH,
+    HANDSHAKE_CPU
     /*HANDSHAKE, 
     RTA_HANDSHAKE, 
     //kernel-memoria
@@ -79,6 +80,8 @@ void* serializar_paquete(t_paquete* un_paquete);
 void enviar_paquete(t_paquete* paquete, int conexion);
 t_paquete* recibir_paquete(int socket_cliente);
 
+
+void enviar_handshake_cpu(int conexion, int id_cpu);
 void enviar_handshake_io(int conexion, char* nombre_io);
 
 

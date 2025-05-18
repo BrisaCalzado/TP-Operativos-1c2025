@@ -283,7 +283,7 @@ t_paquete* recibir_paquete(int socket_cliente) {
     return paquete;
 }
 
-
+// Handshakes
 void enviar_handshake_io(int conexion, char* nombre_io) {
     t_buffer* buffer_handshake = crear_buffer();
     cargar_string_buffer(buffer_handshake, nombre_io);
@@ -294,6 +294,20 @@ void enviar_handshake_io(int conexion, char* nombre_io) {
     destruir_paquete(paquete);
 }
 
+
+void enviar_handshake_cpu(int conexion, int id_cpu) {
+    t_buffer* buffer_handshake = crear_buffer();
+    
+    //Cargar el ID de la CPU en el buffer 
+    cargar_uint32_buffer(buffer_handshake, id_cpu);  // Usamos uint32 como en el enunciado
+    
+    //Crear y enviar el paquete 
+    t_paquete* paquete = crear_paquete(HANDSHAKE_CPU, buffer_handshake);
+    enviar_paquete(paquete, conexion);
+    
+    // Liberar recursos 
+    destruir_paquete(paquete);
+}
 
 // Monitores --------------------------
 t_squeue* squeue_create(void) {
