@@ -9,25 +9,25 @@ void *planificador_largo_plazo_fifo() {
         sem_wait(&sem_nuevo_proceso); // Espera hasta que haya un proceso en NEW
         
         // --- PRIORIDAD 1: Reintentar SUSP_READY antes que NEW ---
-        if (!queue_is_empty(cola_susp_ready)) {
-            t_pcb* pcb = queue_peek(cola_susp_ready);
+        if (!squeue_is_empty(cola_susp_ready)) {
+            t_pcb* pcb = squeue_peek(cola_susp_ready);
             if (solicitar_inicio_a_memoria(pcb->pid, pcb->tamanio_proceso)) {
-                queue_pop(cola_susp_ready);
+                squeue_pop(cola_susp_ready);
                 pcb_cambio_estado(pcb, READY);
-                queue_push(cola_ready, pcb);
+                squeue_push(cola_ready, pcb);
                 sem_post(&sem_procesos_en_ready);
                 continue;  // Volver a verificar SUSP_READY --> lo pusimos para priorizar reintentar procesos de cola_susp_ready antes que mirar cola_new --> para que no vaya directo al if de la cola de new
             }
         }
 
         // --- PRIORIDAD 2: Procesar NEW (FIFO) ---
-       if (!queue_is_empty(cola_new)) {
-            t_pcb* pcb = queue_peek(cola_new);
+       if (!squeue_is_empty(cola_new)) {
+            t_pcb* pcb = squeue_peek(cola_new);
             log_info(kernel_log, "Intentando inicializar proceso PID: %d (tamaño: %u)", pcb->pid, pcb->tamanio_proceso);
             if (solicitar_inicio_a_memoria(pcb->pid, pcb->tamanio_proceso)) {
-                queue_pop(cola_new);
+                squeue_pop(cola_new);
                 pcb_cambio_estado(pcb, READY);
-                queue_push(cola_ready, pcb);
+                squeue_push(cola_ready, pcb);
                 sem_post(&sem_procesos_en_ready);
             } else {
                 log_info(kernel_log, "No hay espacio para PID %d. Esperando liberación...", pcb->pid);
@@ -168,7 +168,7 @@ void *planificador_corto_plazo_fifo() {
     while (1) {
         sem_wait(&sem_procesos_en_ready);  // Espera bloqueante hasta que haya procesos
         
-        t_pcb* pcb = queue_peek(cola_ready);
+        t_pcb* pcb = squeue_peek(cola_ready);
         pcb_cambio_estado(pcb, EXEC);
         log_info(kernel_log, "## (%d) - Proceso seleccionado para ejecución", pcb->pid);
             
@@ -230,7 +230,7 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
         case FIN_INSTRUCCION:
             log_info(kernel_log, "## (%d) - Proceso devuelto por FIN_INSTRUCCION", pcb->pid);
             pcb_cambio_estado(pcb, READY);
-            queue_push(cola_ready, pcb); // FIFO: vuelve al final de la cola
+            squeue_push(cola_ready, pcb); // FIFO: vuelve al final de la cola
             sem_post(&sem_procesos_en_ready);
             break;
             
@@ -248,14 +248,8 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
         default:
             log_info(kernel_log, "## (%d) - Motivo de devolución desconocido: %d", pcb->pid, respuesta.motivo);
             pcb_cambio_estado(pcb, READY);
-            queue_push(cola_ready, pcb);
+            squeue_push(cola_ready, pcb);
             sem_post(&sem_procesos_en_ready);
             break;
     }
 }
-
-// hacer mutex para las coleas
-/*
-5. Multiprocesamiento y concurrencia
-Si vas a tener múltiples procesos accediendo a cola_new, cola_ready y cola_susp_ready, deberías considerar usar mutexes para evitar condiciones de carrera.
-*/

@@ -32,9 +32,9 @@ int main(int argc, char* argv[]) {
 
     //Crear colas de planificación
     dispositivos_io = list_create();
-    cola_new = queue_create();
-    cola_ready = queue_create();
-    cola_susp_ready = queue_create();
+    cola_new = squeue_create();
+    cola_ready = squeue_create();
+    cola_susp_ready = squeue_create();
 
     //Inicializar semáforo para planificador de largo plazo
     sem_init(&sem_nuevo_proceso, 0, 0);
@@ -44,7 +44,7 @@ int main(int argc, char* argv[]) {
 
     //Crear proceso inicial 
     t_pcb* proceso_inicial = crear_pcb(0, archivo_pseudocodigo, tamanio_proceso);    
-    queue_push(cola_new, proceso_inicial); // Agregar a la cola NEW (requerido por el diagrama de estados)
+    squeue_push(cola_new, proceso_inicial); // Agregar a la cola NEW (requerido por el diagrama de estados)
     sem_post(&sem_nuevo_proceso);  // Notificar al planificador
     log_info(kernel_log, "## (%d) Se crea el proceso - Estado: NEW", proceso_inicial->pid); // Log obligatorio de creación de proceso
 
@@ -90,12 +90,6 @@ int main(int argc, char* argv[]) {
     return EXIT_SUCCESS;
 }
 
-
-// hacer mutex para las coleas
-/*
-5. Multiprocesamiento y concurrencia
-Si vas a tener múltiples procesos accediendo a cola_new, cola_ready y cola_susp_ready, deberías considerar usar mutexes para evitar condiciones de carrera.
-*/
 
 // Conexión efímera con Memoria para iniciar el proceso
     /*fd_memoria = conectar_a_memoria();

@@ -16,9 +16,9 @@ t_log* kernel_log;
 t_log* kernel_log_debug;
 t_config* kernel_config;
 
-t_queue* cola_new;
-t_queue* cola_ready;
-t_queue *cola_susp_ready;
+t_squeue* cola_new;
+t_squeue* cola_ready;
+t_squeue *cola_susp_ready;
 
 char* archivo_pseudocodigo;
 int tamanio_proceso;

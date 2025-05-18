@@ -45,9 +45,9 @@ extern char* LOG_LEVEL;
 
 extern t_list* dispositivos_io;
 
-extern t_queue* cola_new;
-extern t_queue* cola_ready;
-extern t_queue *cola_susp_ready;
+extern t_squeue* cola_new;
+extern t_squeue* cola_ready;
+extern t_squeue *cola_susp_ready;
 
 typedef struct {
     char* nombre;

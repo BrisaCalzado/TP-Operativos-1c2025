@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include<signal.h>
+#include <stdbool.h>
 #include<unistd.h>
 #include<sys/socket.h>
 #include<netdb.h>
@@ -80,4 +81,17 @@ t_paquete* recibir_paquete(int socket_cliente);
 
 void enviar_handshake_io(int conexion, char* nombre_io);
 
+
+// Monitores ----------------
+typedef struct {
+    t_queue* cola;
+    pthread_mutex_t* mutex;
+} t_squeue;
+
+t_squeue* squeue_create(void);
+void squeue_destroy(t_squeue* queue);
+void squeue_push(t_squeue* queue, void* element);
+void* squeue_peek(t_squeue* queue);
+void* squeue_pop(t_squeue* queue);
+bool squeue_is_empty(t_squeue* queue);
 #endif
