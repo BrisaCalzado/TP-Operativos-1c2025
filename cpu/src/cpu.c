@@ -13,6 +13,10 @@ t_squeue* cola_instrucciones;  // Para comunicación entre hilos
 pthread_mutex_t mutex_interrupcion;
 bool interrupcion_recibida;
 
+void ciclo_de_instruccion();
+char* fetch(uint32_t pid, uint32_t pc);
+void enviar_interrupcion_al_kernel();
+
 int main(int argc, char* argv[]){
     
     if (argc < 2){
@@ -45,6 +49,12 @@ int main(int argc, char* argv[]){
     RETARDO_CACHE = config_get_int_value(cpu_config, "RETARDO_CACHE");
     LOG_LEVEL = config_get_string_value(cpu_config, "LOG_LEVEL");
 
+    //Inicializar contexto
+    contexto_actual.pid = 0;
+    contexto_actual.pc = 0;
+    contexto_actual.ejecutando = false;
+    pthread_mutex_init(&contexto_actual.mutex, NULL);
+    pthread_mutex_init(&mutex_interrupcion, NULL);
 
     //Conectarse con memoria
     fd_memoria = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
@@ -61,8 +71,10 @@ int main(int argc, char* argv[]){
     log_info(cpu_log, "CPU %d: Handshake enviado al Kernel", identificador_cpu);
 
     // Atender los mensajes
-    pthread_t hilo_kernel_dispatch, hilo_kernel_interrupt, hilo_memoria; 
+    pthread_t hilo_kernel_dispatch, hilo_kernel_interrupt, hilo_memoria, hilo_ciclo; 
    
+    pthread_create(&hilo_ciclo, NULL, (void*)ciclo_de_instruccion, NULL);
+
     pthread_create(&hilo_kernel_dispatch, NULL, (void*)atender_cpu_kernel_dispatch, NULL);
     pthread_create(&hilo_kernel_interrupt, NULL, (void*)atender_cpu_kernel_interrupt, NULL);
     pthread_create(&hilo_memoria, NULL, (void*)atender_cpu_memoria, NULL);
@@ -71,6 +83,11 @@ int main(int argc, char* argv[]){
     pthread_join(hilo_kernel_dispatch, NULL);
     pthread_join(hilo_kernel_interrupt, NULL);
     pthread_join(hilo_memoria, NULL);
+    pthread_join(hilo_ciclo, NULL);
+
+    // Liberar recursos --> no se si hay que hacerlo
+
+    return EXIT_SUCCESS;
 }
 
 void ciclo_de_instruccion() {
@@ -103,7 +120,7 @@ void ciclo_de_instruccion() {
 
         log_info(cpu_log, "## PID: %d - FETCH - Program Counter: %d", pid, pc);
 
-        // 2. DECODE
+        // 2. DECODE  -- EN EL PROX CHECKPOINT HAY QUE AGREGAR LO DE TRADUCCION (MMU Y TLB)
         char** partes = string_split(instruccion, " "); //Divide la instrucción (ej. "WRITE 8 Hola") en partes: ["WRITE", "8", "Hola", NULL]
         if(partes == NULL || partes[0] == NULL) {
             log_error(cpu_log, "PID: %d - Instrucción inválida: %s", pid, instruccion);
@@ -162,4 +179,19 @@ char* fetch(uint32_t pid, uint32_t pc) {
     log_info(cpu_log, "### PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
 
     return instruccion;
+}
+
+void enviar_interrupcion_al_kernel() {
+    t_buffer* buffer = crear_buffer();
+    
+    // Cargar los datos necesarios para la respuesta
+    cargar_uint32_buffer(buffer, contexto_actual.pid);      // PID del proceso
+    cargar_uint32_buffer(buffer, contexto_actual.pc);       // PC actualizado
+    cargar_uint32_buffer(buffer, INTERRUPCION_SRT);         // Motivo (para SJF con desalojo)
+    
+    t_paquete* paquete = crear_paquete(RESPUESTA_DISPATCH, buffer);
+    enviar_paquete(paquete, fd_kernel_interrupt);
+    destruir_paquete(paquete);
+    
+    log_info(cpu_log, "## PID: %d - Desalojado por interrupción - PC: %d - Motivo: %d", contexto_actual.pid, contexto_actual.pc, INTERRUPCION_SRT);
 }
