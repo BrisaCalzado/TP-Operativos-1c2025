@@ -35,7 +35,9 @@ typedef enum
     RESPUESTA_FIN_PROCESO,
     DISPATCH_PROCESO,
     RESPUESTA_DISPATCH,
-    HANDSHAKE_CPU
+    HANDSHAKE_CPU,
+    OPCODE_OBTENER_INSTRUCCION,
+    OPCODE_INSTRUCCION
     /*HANDSHAKE, 
     RTA_HANDSHAKE, 
     //kernel-memoria
@@ -43,7 +45,7 @@ typedef enum
     RTA_CREAR_PROCESO_MK
     //cpu memoria
     y asi con todo
-    */
+*/
 }op_code;
 
 typedef struct

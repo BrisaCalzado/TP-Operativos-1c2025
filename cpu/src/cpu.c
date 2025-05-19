@@ -1,6 +1,18 @@
 #include <cpu.h>
 
 
+typedef struct {
+    uint32_t pid;
+    uint32_t pc;
+    bool ejecutando;
+    pthread_mutex_t mutex;
+} contexto_ejecucion_t;
+
+contexto_ejecucion_t contexto_actual;
+t_squeue* cola_instrucciones;  // Para comunicación entre hilos
+pthread_mutex_t mutex_interrupcion;
+bool interrupcion_recibida;
+
 int main(int argc, char* argv[]){
     
     if (argc < 2){
@@ -61,6 +73,93 @@ int main(int argc, char* argv[]){
     pthread_join(hilo_memoria, NULL);
 }
 
+void ciclo_de_instruccion() {
+    while(1) {
+        // Verificar si hay proceso en ejecución
+        pthread_mutex_lock(&contexto_actual.mutex);
+        bool ejecutando = contexto_actual.ejecutando;
+        pthread_mutex_unlock(&contexto_actual.mutex);
 
+        if(!ejecutando) {
+            usleep(1000);
+            continue;
+        }
 
+        // 1. FETCH
+        uint32_t pid, pc;
+        pthread_mutex_lock(&contexto_actual.mutex);
+        pid = contexto_actual.pid;
+        pc = contexto_actual.pc;
+        pthread_mutex_unlock(&contexto_actual.mutex);
 
+        char* instruccion = fetch(pid, pc);
+        if(instruccion == NULL) {
+            log_error(cpu_log, "PID: %d - Error al obtener instrucción en PC: %d", pid, pc);
+            pthread_mutex_lock(&contexto_actual.mutex);
+            contexto_actual.ejecutando = false;
+            pthread_mutex_unlock(&contexto_actual.mutex);
+            continue;
+        }
+
+        log_info(cpu_log, "## PID: %d - FETCH - Program Counter: %d", pid, pc);
+
+        // 2. DECODE
+        char** partes = string_split(instruccion, " "); //Divide la instrucción (ej. "WRITE 8 Hola") en partes: ["WRITE", "8", "Hola", NULL]
+        if(partes == NULL || partes[0] == NULL) {
+            log_error(cpu_log, "PID: %d - Instrucción inválida: %s", pid, instruccion);
+            free(instruccion);
+            pthread_mutex_lock(&contexto_actual.mutex);
+            contexto_actual.ejecutando = false;
+            pthread_mutex_unlock(&contexto_actual.mutex);
+            continue;
+        }
+
+        // 3. EXECUTE
+        execute(partes);
+
+        // Liberar recursos
+        free(instruccion);
+        string_array_free(partes);
+
+        // 4. CHECK INTERRUPT
+        pthread_mutex_lock(&mutex_interrupcion);
+        if(interrupcion_recibida) {
+            log_info(cpu_log, "## Llega interrupción al puerto Interrupt");
+            enviar_interrupcion_al_kernel();
+            interrupcion_recibida = false;
+            pthread_mutex_lock(&contexto_actual.mutex);
+            contexto_actual.ejecutando = false;
+            pthread_mutex_unlock(&contexto_actual.mutex);
+        }
+        pthread_mutex_unlock(&mutex_interrupcion);
+    }
+}
+
+char* fetch(uint32_t pid, uint32_t pc) {
+    // Crear y enviar solicitud a memoria
+    t_buffer* buffer = crear_buffer();
+    cargar_uint32_buffer(buffer, pid);
+    cargar_uint32_buffer(buffer, pc);
+    
+    t_paquete* paquete = crear_paquete(OPCODE_OBTENER_INSTRUCCION, buffer);
+    enviar_paquete(paquete, fd_memoria);
+    destruir_paquete(paquete);
+
+    // Esperar respuesta de memoria
+    t_paquete* respuesta = recibir_paquete(fd_memoria);
+    if (respuesta == NULL) {
+        return NULL;
+    }
+
+    if (respuesta->codigo_operacion != OPCODE_INSTRUCCION) {
+        destruir_paquete(respuesta);
+        return NULL;
+    }
+
+    char* instruccion = extraer_string_buffer(respuesta->buffer);
+    destruir_paquete(respuesta);
+
+    log_info(cpu_log, "### PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
+
+    return instruccion;
+}
