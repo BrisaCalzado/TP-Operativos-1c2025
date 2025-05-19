@@ -33,4 +33,16 @@ extern char* LOG_LEVEL;
 extern char* DUMP_PATH;
 extern char* PATH_INSTRUCCIONES;
 
+typedef struct {
+    int pid;
+    char** instrucciones;
+    int cantidad_instrucciones;
+} t_proceso;
+
+typedef struct {
+    int espacio_libre;
+    t_proceso* procesos;
+    int cantidad_procesos;
+} t_memoria;
+
 #endif 
