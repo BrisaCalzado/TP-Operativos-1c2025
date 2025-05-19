@@ -1,27 +1,22 @@
 #ifndef UTILS_H_
 #define UTILS_H_
 
-#include <stdlib.h>
-#include <stdio.h>
+#include<stdlib.h>
+#include<stdio.h>
 #include<signal.h>
-#include <stdbool.h>
+#include<stdbool.h>
 #include<unistd.h>
 #include<sys/socket.h>
 #include<netdb.h>
 #include<string.h>
 #include<commons/log.h>
 #include<commons/config.h>
-#include <commons/collections/queue.h>
-#include <time.h>
-#include <pthread.h>
-#include <stdint.h>
-#include <semaphore.h>
-
-/**
-* @brief Imprime un saludo por consola
-* @param quien Módulo desde donde se llama a la función
-* @return No devuelve nada
-*/
+#include<commons/collections/queue.h>
+#include<time.h>
+#include<pthread.h>
+#include<stdint.h>
+#include<semaphore.h>
+#include <math.h>
 
 typedef enum
 {
@@ -37,7 +32,9 @@ typedef enum
     RESPUESTA_DISPATCH,
     HANDSHAKE_CPU,
     OPCODE_OBTENER_INSTRUCCION,
-    OPCODE_INSTRUCCION
+    OPCODE_INSTRUCCION,
+    OPCODE_OBTENER_CONFIG_PAG,
+    OPCODE_OBTENER_MARCO
     /*HANDSHAKE, 
     RTA_HANDSHAKE, 
     //kernel-memoria
@@ -90,6 +87,7 @@ void* extraer_info_buffer(t_buffer* un_buffer);
 int extraer_int_buffer(t_buffer* un_buffer);
 uint32_t extraer_uint32_buffer(t_buffer* un_buffer);
 char* extraer_string_buffer(t_buffer* un_buffer);
+
 t_paquete* crear_paquete(op_code code_op, t_buffer* un_buffer);
 void destruir_paquete(t_paquete* un_paquete);
 void* serializar_paquete(t_paquete* un_paquete);
@@ -101,16 +99,4 @@ void enviar_handshake_cpu(int conexion, int id_cpu);
 void enviar_handshake_io(int conexion, char* nombre_io);
 
 
-// Monitores ----------------
-typedef struct {
-    t_queue* cola;
-    pthread_mutex_t* mutex;
-} t_squeue;
-
-t_squeue* squeue_create(void);
-void squeue_destroy(t_squeue* queue);
-void squeue_push(t_squeue* queue, void* element);
-void* squeue_peek(t_squeue* queue);
-void* squeue_pop(t_squeue* queue);
-bool squeue_is_empty(t_squeue* queue);
 #endif

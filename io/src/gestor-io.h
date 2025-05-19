@@ -7,6 +7,7 @@
 #include <utils/utils.h>
 #include <utils/logging.h>
 #include <utils/modulo_config.h>
+#include <utils/monitores.h>
 
 #include <commons/log.h>
 #include <commons/config.h>

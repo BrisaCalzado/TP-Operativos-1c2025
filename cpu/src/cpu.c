@@ -195,3 +195,31 @@ void enviar_interrupcion_al_kernel() {
     
     log_info(cpu_log, "## PID: %d - Desalojado por interrupción - PC: %d - Motivo: %d", contexto_actual.pid, contexto_actual.pc, INTERRUPCION_SRT);
 }
+
+
+void execute(char** partes_instruccion) {
+    char* operacion = partes_instruccion[0];
+    uint32_t pid = contexto_actual.pid;
+
+    // NOOP
+    if (strcmp(operacion, "NOOP") == 0) {
+        // 1. Loggear la ejecución
+        log_info(cpu_log, "## PID: %d - Ejecutando: NOOP", pid);
+
+        // 2. Simular tiempo de ciclo (usando retardo de configuración)
+        usleep(RETARDO_CACHE * 1000); // Convertir ms a microsegundos
+
+        // 3. Incrementar el PC (contador de programa)
+        pthread_mutex_lock(&contexto_actual.mutex);
+        contexto_actual.pc++;
+        pthread_mutex_unlock(&contexto_actual.mutex);
+    }
+
+    //Falta el restooo
+
+    //WRITE
+    //READ
+    //GOTO
+
+    //ver como hacer lo de las syscalls
+}
