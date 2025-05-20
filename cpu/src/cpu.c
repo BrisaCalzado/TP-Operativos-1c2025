@@ -112,9 +112,7 @@ void ciclo_de_instruccion() {
         char* instruccion = fetch(pid, pc);
         if(instruccion == NULL) {
             log_error(cpu_log, "PID: %d - Error al obtener instrucción en PC: %d", pid, pc);
-            pthread_mutex_lock(&contexto_actual.mutex);
-            contexto_actual.ejecutando = false;
-            pthread_mutex_unlock(&contexto_actual.mutex);
+            ejecutando_cambia_FALSE();
             continue;
         }
 
@@ -125,9 +123,7 @@ void ciclo_de_instruccion() {
         if(partes == NULL || partes[0] == NULL) {
             log_error(cpu_log, "PID: %d - Instrucción inválida: %s", pid, instruccion);
             free(instruccion);
-            pthread_mutex_lock(&contexto_actual.mutex);
-            contexto_actual.ejecutando = false;
-            pthread_mutex_unlock(&contexto_actual.mutex);
+            ejecutando_cambia_FALSE();
             continue;
         }
 
@@ -144,9 +140,7 @@ void ciclo_de_instruccion() {
             log_info(cpu_log, "## Llega interrupción al puerto Interrupt");
             enviar_interrupcion_al_kernel();
             interrupcion_recibida = false;
-            pthread_mutex_lock(&contexto_actual.mutex);
-            contexto_actual.ejecutando = false;
-            pthread_mutex_unlock(&contexto_actual.mutex);
+            ejecutando_cambia_FALSE();
         }
         pthread_mutex_unlock(&mutex_interrupcion);
     }
@@ -203,23 +197,90 @@ void execute(char** partes_instruccion) {
 
     // NOOP
     if (strcmp(operacion, "NOOP") == 0) {
-        // 1. Loggear la ejecución
-        log_info(cpu_log, "## PID: %d - Ejecutando: NOOP", pid);
-
-        // 2. Simular tiempo de ciclo (usando retardo de configuración)
-        usleep(RETARDO_CACHE * 1000); // Convertir ms a microsegundos
-
-        // 3. Incrementar el PC (contador de programa)
-        pthread_mutex_lock(&contexto_actual.mutex);
-        contexto_actual.pc++;
-        pthread_mutex_unlock(&contexto_actual.mutex);
+        ejecutar_NOOP(pid);   
+    }
+    else if (strcmp(operacion, "WRITE") == 0) {
+        ejecutar_WRITE(pid, partes_instruccion);
+    }
+    else if (strcmp(operacion, "READ") == 0) {
+        ejecutar_READ(pid, partes_instruccion);
+    }
+    else if (strcmp(operacion, "GOTO") == 0) {
+        ejecutar_GOTO(pid, partes_instruccion);
+    }
+    else if (es_syscall(operacion)) {
+        manejar_syscall(pid, partes_instruccion);
+    }
+    else {
+        log_error(cpu_log, "PID: %d - Instrucción desconocida: %s", pid, operacion);
     }
 
-    //Falta el restooo
+}
 
-    //WRITE
-    //READ
-    //GOTO
+void ejecutar_WRITE(uint32_t pid, char** partes_instruccion){
 
-    //ver como hacer lo de las syscalls
+    // Parsear parámetros (convertirlos a tipo de dato que necesito)
+    uint32_t dir_logica = strtol(partes_instruccion[1], NULL, 16); // Hexadecimal
+    char* dato = partes_instruccion[2]; // "HolaMundo"
+
+    // Traducción de dirección (MMU/TLB)
+    uint32_t dir_fisica = traducir_direccion(dir_logica, pid);
+    
+    if (dir_fisica == -1) {
+        log_error(cpu_log, "PID: %d - Error en traducción de dirección: %d", pid, dir_logica);
+        return;
+    } //manejo de errores con la direccion
+    
+    //acá creo que va algo del caché pero lo miro después
+
+
+    // 3. Preparar paquete para memoria
+    t_buffer* buffer = crear_buffer();
+    cargar_uint32_buffer(buffer, dir_fisica);  // Dirección física
+    cargar_string_buffer(buffer, dato);         // Dato a escribir
+
+    // 4. Enviar a memoria
+    t_paquete* paquete = crear_paquete(OPCODE_WRITE, buffer);
+    enviar_paquete(paquete, fd_memoria);
+    destruir_paquete(paquete);
+
+    // 5. Log obligatorio
+    log_info(cpu_log, "## PID: %d - Ejecutando: WRITE - Dirección Física: %d - Valor: %s", 
+            pid, dir_fisica, dato);
+
+    incrementar_PC(); //Incrementar Program Counter
+}
+
+
+
+
+
+
+void ejecutar_NOOP(uint32_t pid){
+    log_info(cpu_log, "## PID: %d - Ejecutando: NOOP", pid); //Log obligatorio
+    simular_retardo(); // Simular tiempo de ciclo (usando retardo de configuración)
+    incrementar_PC(); // Incrementar el PC (program counter)
+}
+
+void simular_retardo(){
+    usleep(RETARDO_CACHE * 1000); // Convertir ms a microsegundos
+}
+
+// creo que estas deberian ir en monitores
+void incrementar_PC(){
+    pthread_mutex_lock(&contexto_actual.mutex);
+    contexto_actual.pc++;
+    pthread_mutex_unlock(&contexto_actual.mutex);
+}
+
+void actualizar_PC(uint32_t nuevo_pc) {
+    pthread_mutex_lock(&contexto_actual.mutex);
+    contexto_actual.pc = nuevo_pc;
+    pthread_mutex_unlock(&contexto_actual.mutex);
+}
+
+void ejecutando_cambia_FALSE(){
+    pthread_mutex_lock(&contexto_actual.mutex);
+    contexto_actual.ejecutando = false;
+    pthread_mutex_unlock(&contexto_actual.mutex);
 }

@@ -17,7 +17,7 @@ void obtener_config_paginacion_memoria() {
              config_paginacion.tam_pagina, config_paginacion.niveles, config_paginacion.entradas_por_tabla);
 }
 
-//
+//creo que falta agregar algo de la TLB pero es entrega siguiente :)
 
 uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
     // 1. Calcular número de página y desplazamiento
