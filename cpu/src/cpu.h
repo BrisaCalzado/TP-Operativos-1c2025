@@ -9,6 +9,18 @@
 
 //Variables Globales
 
+typedef struct {
+    uint32_t pid;
+    uint32_t pc;
+    bool ejecutando;
+    pthread_mutex_t mutex;
+} contexto_ejecucion_t;
+
+contexto_ejecucion_t contexto_actual;
+t_squeue* cola_instrucciones;  // Para comunicación entre hilos
+pthread_mutex_t mutex_interrupcion;
+bool interrupcion_recibida;
+
 int fd_memoria;
 int fd_kernel_dispatch;
 int fd_kernel_interrupt;
