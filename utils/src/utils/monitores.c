@@ -1,5 +1,4 @@
-#include <monitores.h>
-
+#include<utils/monitores.h>
 
 t_squeue* squeue_create(void) {
     t_squeue* squeue = malloc(sizeof(t_squeue));

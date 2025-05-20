@@ -6,15 +6,10 @@
 #include <cpu-kernel-dispatch.h>
 #include <cpu-kernel-interrupt.h>
 #include <cpu-memoria.h>
+#include <cpu-ciclo-instruccion.h>
+#include <cpu-MMU.h>
 
 //Variables Globales
-
-typedef struct {
-    uint32_t pid;
-    uint32_t pc;
-    bool ejecutando;
-    pthread_mutex_t mutex;
-} contexto_ejecucion_t;
 
 contexto_ejecucion_t contexto_actual;
 t_squeue* cola_instrucciones;  // Para comunicación entre hilos
@@ -42,5 +37,6 @@ int ENTRADAS_CACHE;
 char* REEMPLAZO_CACHE;
 int RETARDO_CACHE;
 char* LOG_LEVEL;
+
 
 #endif 

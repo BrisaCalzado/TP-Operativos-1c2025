@@ -42,7 +42,7 @@ void ciclo_de_instruccion() {
 
         // Liberar recursos
         free(instruccion);
-        string_array_free(partes);
+        //string_array_free(partes);  REVISAR XQ TIRA UN WARNING
 
         // 4. CHECK INTERRUPT
         pthread_mutex_lock(&mutex_interrupcion);
@@ -111,7 +111,7 @@ void execute(char** partes_instruccion) {
     }
     else if (strcmp(operacion, "WRITE") == 0) {
         ejecutar_WRITE(pid, partes_instruccion);
-    }
+    }/*
     else if (strcmp(operacion, "READ") == 0) {
         ejecutar_READ(pid, partes_instruccion);
     }
@@ -120,7 +120,7 @@ void execute(char** partes_instruccion) {
     }
     else if (es_syscall(operacion)) {
         manejar_syscall(pid, partes_instruccion);
-    }
+    }*/
     else {
         log_error(cpu_log, "PID: %d - Instrucción desconocida: %s", pid, operacion);
     }

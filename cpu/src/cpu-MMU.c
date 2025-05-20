@@ -30,7 +30,7 @@ uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
     
     // Calcular entradas para cada nivel
     for (uint32_t nivel_actual = 1; nivel_actual <= config_paginacion.niveles; nivel_actual++) {
-        uint32_t exponente = (uint32_t)pow(config_paginacion.entradas_por_tabla, config_paginacion.niveles - nivel);
+        uint32_t exponente = (uint32_t)pow(config_paginacion.entradas_por_tabla, config_paginacion.niveles - nivel_actual);
         uint32_t divisor = (nro_pagina / exponente) % config_paginacion.entradas_por_tabla;
         cargar_uint32_buffer(buffer, divisor);
     }
