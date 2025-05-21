@@ -1,5 +1,13 @@
 #include<cpu-MMU.h>
 
+typedef struct {
+    uint32_t tam_pagina;
+    uint32_t niveles;
+    uint32_t entradas_por_tabla;
+} t_config_paginacion;
+
+t_config_paginacion config_paginacion;
+
 //Obtengo los datos del config de memoria para la paginación
 void obtener_config_paginacion_memoria() {
     t_buffer* buffer = crear_buffer();

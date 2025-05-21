@@ -1,4 +1,5 @@
 #include <cpu-ciclo-instruccion.h>
+#include <cpu-MMU.h>
 
 void ciclo_de_instruccion() {
     while(1) {
