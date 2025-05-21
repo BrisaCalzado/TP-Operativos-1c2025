@@ -252,4 +252,6 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
             sem_post(&sem_procesos_en_ready);
             break;
     }
+// CREO QUE VA A HABER QUE AGREGAR LOS CASOS DE SYSCALLS (CPU)
+
 }

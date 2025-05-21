@@ -38,6 +38,7 @@ int main(int argc, char* argv[]){
     contexto_actual.ejecutando = false;
     pthread_mutex_init(&contexto_actual.mutex, NULL);
     pthread_mutex_init(&mutex_interrupcion, NULL);
+    interrupcion_recibida = false;
 
     //Conectarse con memoria
     fd_memoria = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
@@ -57,18 +58,37 @@ int main(int argc, char* argv[]){
     pthread_t hilo_kernel_dispatch, hilo_kernel_interrupt, hilo_memoria, hilo_ciclo; 
    
     pthread_create(&hilo_ciclo, NULL, (void*)ciclo_de_instruccion, NULL);
-
     pthread_create(&hilo_kernel_dispatch, NULL, (void*)atender_cpu_kernel_dispatch, NULL);
-    pthread_create(&hilo_kernel_interrupt, NULL, (void*)atender_cpu_kernel_interrupt, NULL);
+    pthread_create(&hilo_kernel_interrupt, NULL, (void*)atender_cpu_kernel_interrupt, NULL); 
     pthread_create(&hilo_memoria, NULL, (void*)atender_cpu_memoria, NULL);
 
     //Esperar a que terminen
     pthread_join(hilo_kernel_dispatch, NULL);
-    pthread_join(hilo_kernel_interrupt, NULL);
+    pthread_join(hilo_kernel_interrupt, NULL); 
     pthread_join(hilo_memoria, NULL);
     pthread_join(hilo_ciclo, NULL);
 
-    // Liberar recursos --> no se si hay que hacerlo
+    // Liberar recursos 
+    
+    // Cerrar conexiones
+    close(fd_memoria);
+    close(fd_kernel_dispatch);
+    close(fd_kernel_interrupt);
+
+    // Liberar config
+    config_destroy(cpu_config);
+
+    // Liberar logs
+    log_destroy(cpu_log);
+    if (cpu_log_debug != NULL) log_destroy(cpu_log_debug);
+
+    // Liberar cola de instrucciones si la usas
+    if (cola_instrucciones != NULL) squeue_destroy(cola_instrucciones);
+
+    // Destruir mutex
+    pthread_mutex_destroy(&contexto_actual.mutex);
+    pthread_mutex_destroy(&mutex_interrupcion);
+    
 
     return EXIT_SUCCESS;
 }

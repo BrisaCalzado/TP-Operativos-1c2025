@@ -42,7 +42,7 @@ void ciclo_de_instruccion() {
 
         // Liberar recursos
         free(instruccion);
-        //string_array_free(partes);  REVISAR XQ TIRA UN WARNING
+        string_array_free(partes);  //REVISAR XQ TIRA UN WARNING 
 
         // 4. CHECK INTERRUPT
         pthread_mutex_lock(&mutex_interrupcion);
@@ -53,6 +53,7 @@ void ciclo_de_instruccion() {
             ejecutando_cambia_FALSE();
         }
         pthread_mutex_unlock(&mutex_interrupcion);
+        // NOTA: LO DE interrupcion_recibida SE MANEJA BIEN EN EL CHECKPOINT 3
     }
 }
 
@@ -83,6 +84,15 @@ char* fetch(uint32_t pid, uint32_t pc) {
     log_info(cpu_log, "### PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
 
     return instruccion;
+}
+
+void string_array_free(char** array) {
+    if (array == NULL) return;
+    
+    for(int i = 0; array[i] != NULL; i++) {
+        free(array[i]);
+    }
+    free(array);
 }
 
 void enviar_interrupcion_al_kernel() {
