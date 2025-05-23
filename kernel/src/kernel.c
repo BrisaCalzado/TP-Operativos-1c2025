@@ -10,6 +10,9 @@ int main(int argc, char* argv[]) {
     archivo_pseudocodigo = argv[1];
     tamanio_proceso = atoi(argv[2]);
     
+    //IGNORAR
+    pthread_mutex_t mutex_dispositivos_io;
+
     //Configuración
     kernel_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/kernel/kernel_config.config"); 
     
@@ -30,8 +33,13 @@ int main(int argc, char* argv[]) {
     TIEMPO_SUSPENSION = config_get_int_value(kernel_config, "TIEMPO_SUSPENSION");
     ESTIMACION_INICIAL = config_get_int_value(kernel_config, "ESTIMACION_INICIAL");
 
-    //Crear colas de planificación
+   
     dispositivos_io = list_create();
+    pthread_mutex_init(&mutex_dispositivos_io, NULL);
+    pthread_t hilo_aceptador_io;
+    pthread_create(&hilo_aceptador_io, NULL, aceptar_conexiones_io, NULL);
+
+    //Crear colas de planificación
     cola_new = squeue_create();
     cola_ready = squeue_create();
     cola_susp_ready = squeue_create();
@@ -56,7 +64,7 @@ int main(int argc, char* argv[]) {
     pthread_t hilo_planificador_corto_plazo;
     pthread_create(&hilo_planificador_corto_plazo, NULL, (void*)planificador_corto_plazo_fifo, NULL);
 
-    //Iniciar server de Kernel (sockets pasivos) !!OJO capaz deberiamos hacer lo del listener en todos nuestros servers para no marearnos
+    //Iniciar server de Kernel (sockets pasivos)
     fd_cpu_dispatch_listener = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_log, "CPU: Dispatch");
     fd_cpu_interrupt_listener = iniciar_servidor(PUERTO_ESCUCHA_INTERRUPT, kernel_log, "CPU: Interrupt");
     fd_io_listener = iniciar_servidor(PUERTO_ESCUCHA_IO, kernel_log, "IO");
@@ -87,6 +95,8 @@ int main(int argc, char* argv[]) {
     pthread_join(hilo_planificador_largo_plazo, NULL);
 
     return EXIT_SUCCESS;
+
+    
 }
 
 

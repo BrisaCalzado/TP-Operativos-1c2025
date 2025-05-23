@@ -1,80 +1,150 @@
 #include <kernel-io.h>
 
-void* atender_kernel_io() {
-  bool control_key = 1;
-  
-  while (control_key) {
-      int cod_op = recibir_operacion(fd_io);  
-      switch (cod_op) {
-      case MENSAJE:
-        //
-        break;
-      case PAQUETE:
-        t_paquete* paquete = recibir_paquete(fd_io);
-        if (paquete->codigo_operacion == HANDSHAKE_IO) {
-            char* nombre_io = extraer_string_buffer(paquete->buffer);
+t_list* dispositivos_io;
+pthread_mutex_t mutex_dispositivos_io;
 
-            dispositivo_io* nuevo = malloc(sizeof(dispositivo_io));
-            nuevo->nombre = nombre_io;
-            nuevo->fd = fd_io;
-            nuevo->cola_bloqueados = queue_create();
-            nuevo->ocupado = false;
+void* atender_kernel_io(void* fd_io_ptr) {
+    int fd_io = *(int*)fd_io_ptr;
+    free(fd_io_ptr);
 
-            list_add(dispositivos_io, nuevo);
-            log_info(kernel_log, "Se conectó IO: %s", nombre_io);
-          } else if (paquete->codigo_operacion == FIN_IO) {
-            char* nombre_io = extraer_string_buffer(paquete->buffer);
-            manejar_fin_io(nombre_io); // función que crearemos ahora
-          }
-        destruir_paquete(paquete);
-        break;
-      case -1:
-        log_error(kernel_log, "Desconexion de IO");
-        control_key = 0;
-        break;
-      default:
-        log_warning(kernel_log,"Operacion desconocida de IO");
-        break;
-      }
+    // Handshake inicial: recibe nombre del IO
+    t_paquete* paquete = recibir_paquete(fd_io);
+    if (!paquete || paquete->codigo_operacion != HANDSHAKE_IO) {
+      log_error(kernel_log, "Error en handshake IO");
+        if (paquete) destruir_paquete(paquete);
+        close(fd_io);
+        return NULL;
     }
+
+    
+    char* nombre_io = extraer_string_buffer(paquete->buffer);
+
+    // Crear dispositivo IO y agregar a la lista global
+    dispositivo_io* nuevo = malloc(sizeof(dispositivo_io));
+    nuevo->nombre = strdup(nombre_io);
+    nuevo->fd = fd_io;
+    nuevo->cola_bloqueados = queue_create();
+    nuevo->ocupado = false;
+    pthread_mutex_init(&nuevo->mutex, NULL);
+
+    //aseguro la adicion a la lista global
+    pthread_mutex_lock(&mutex_dispositivos_io);
+    list_add(dispositivos_io, nuevo);
+    pthread_mutex_unlock(&mutex_dispositivos_io);
+
+    log_info(kernel_log, "Se conectó IO: %s", nombre_io);
+    destruir_paquete(paquete);
+
+    // Ciclo de atención de ese IO
+   bool control_key = true;
+    while (control_key) {
+        int cod_op = recibir_operacion(fd_io);
+        switch (cod_op) {
+        case FIN_IO: {
+            t_paquete* fin = recibir_paquete(fd_io);
+            char* nombre = extraer_string_buffer(fin->buffer);
+            manejar_fin_io(nombre); // Libera y atiende próximos
+            free(nombre);
+            destruir_paquete(fin);
+            break;
+        }
+        case -1:
+            log_error(kernel_log, "Desconexion de IO: %s", nombre_io);
+            // Elimina de lista y desbloquea procesos esperando
+            eliminar_dispositivo_io(nombre_io);
+            control_key = false;
+            break;
+        default:
+            log_warning(kernel_log, "Operacion desconocida de IO");
+            break;
+        }
+    }
+    close(fd_io);
+    free(nombre_io);
     return NULL;
+
+}
+
+//kernel acepta muchas io, no una sola.
+void* aceptar_conexiones_io(void* _) {
+    while (1) {
+        int fd_io = esperar_cliente(fd_io_listener, kernel_log, "IO");
+        pthread_t hilo_io;
+        int* fd_io_ptr = malloc(sizeof(int));
+        *fd_io_ptr = fd_io;
+        pthread_create(&hilo_io, NULL, atender_kernel_io, fd_io_ptr);
+        pthread_detach(hilo_io);
+    }
 }
 
 void manejar_fin_io(char* nombre_io) {
     dispositivo_io* io = buscar_dispositivo_io(nombre_io);
     if (!io) return;
 
-    io->ocupado = false;
-    log_info(kernel_log, "IO %s finalizó operación", nombre_io);
-
-/*     if (!queue_is_empty(io->cola_bloqueados)) {
-        // Desencolar próximo proceso bloqueado y enviarlo a la IO
-        pcb* siguiente = queue_pop(io->cola_bloqueados);
-        enviar_proceso_a_io(io, siguiente);
-    } */
+    pthread_mutex_lock(&io->mutex);
+    if (!queue_is_empty(io->cola_bloqueados)) {
+        t_bloqueado_io* siguiente = (t_bloqueado_io*) queue_pop(io->cola_bloqueados);
+        enviar_pedido_a_io(io, siguiente->pcb->pid, siguiente->duracion_io);
+        io->ocupado = true;
+        log_info(kernel_log, "Proceso %d enviado a IO %s", siguiente->pcb->pid, io->nombre);
+        // Cambiar estado PCB a BLOCKED, si corresponde
+        free(siguiente);
+    } else {
+        io->ocupado = false;
+        log_info(kernel_log, "IO %s quedó libre", io->nombre);
+    }
+    pthread_mutex_unlock(&io->mutex);
 }
 
 
 dispositivo_io* buscar_dispositivo_io(char* nombre) {
+    dispositivo_io* encontrado = NULL;
+    pthread_mutex_lock(&mutex_dispositivos_io);
     for (int i = 0; i < list_size(dispositivos_io); i++) {
         dispositivo_io* io = list_get(dispositivos_io, i);
         if (strcmp(io->nombre, nombre) == 0) {
-            return io;
+            encontrado = io;
+            break;
         }
     }
-    return NULL;
+    pthread_mutex_unlock(&mutex_dispositivos_io);
+    return encontrado;
 }
 
-
-/* void enviar_proceso_a_io(dispositivo_io* io, pcb* proceso) {
+void enviar_pedido_a_io(dispositivo_io* io, int pid, int duracion) {
     t_buffer* buffer = crear_buffer();
-    cargar_int_buffer(buffer, proceso->pid);
-    cargar_int_buffer(buffer, proceso->tiempo_bloqueo); // o duración de IO
-
+    cargar_int_buffer(buffer, pid);
+    cargar_int_buffer(buffer, duracion);
     t_paquete* paquete = crear_paquete(PAQUETE, buffer);
     enviar_paquete(paquete, io->fd);
     destruir_paquete(paquete);
-
     io->ocupado = true;
-    log_info(kernel_log, "Proceso %d enviado a IO %s", proceso->pid, io->nombre);
-} */
+}
+
+void eliminar_dispositivo_io(char* nombre) {
+    pthread_mutex_lock(&mutex_dispositivos_io);
+    int idx = -1;
+    for (int i = 0; i < list_size(dispositivos_io); i++) {
+        dispositivo_io* io = list_get(dispositivos_io, i);
+        if (strcmp(io->nombre, nombre) == 0) {
+            idx = i;
+            break;
+        }
+    }
+    if (idx != -1) {
+        dispositivo_io* io = list_remove(dispositivos_io, idx);
+        pthread_mutex_lock(&io->mutex);
+        // Poner todos los procesos en EXIT o como corresponda
+        while (!queue_is_empty(io->cola_bloqueados)) {
+            t_pcb* pcb = queue_pop(io->cola_bloqueados);
+            // Cambiar pcb a EXIT
+            log_warning(kernel_log, "Proceso %d a EXIT por desconexión IO: %s", pcb->pid, nombre);
+        }
+        pthread_mutex_unlock(&io->mutex);
+        pthread_mutex_destroy(&io->mutex);
+        queue_destroy(io->cola_bloqueados);
+        free(io->nombre);
+        free(io);
+    }
+    pthread_mutex_unlock(&mutex_dispositivos_io);
+}

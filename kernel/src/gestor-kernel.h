@@ -50,13 +50,6 @@ extern t_squeue* cola_new;
 extern t_squeue* cola_ready;
 extern t_squeue *cola_susp_ready;
 
-typedef struct {
-    char* nombre;
-    int fd;
-    t_queue* cola_bloqueados; // procesos esperando este IO
-    bool ocupado;
-} dispositivo_io;
-
 extern sem_t sem_nuevo_proceso;    
 extern sem_t sem_espacio_memoria;  
 extern sem_t sem_procesos_en_ready;  

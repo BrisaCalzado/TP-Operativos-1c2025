@@ -2,10 +2,32 @@
 #define KERNEL_IO_H_
 
 #include <gestor-kernel.h>
+#include <kernel-pcb.h>
+
+typedef struct {
+    char* nombre;
+    int fd;
+    t_queue* cola_bloqueados;
+    bool ocupado;
+    pthread_mutex_t mutex;
+} dispositivo_io;
 
 
-void* atender_kernel_io();
+typedef struct {
+    t_pcb* pcb;
+    int duracion_io;
+} t_bloqueado_io;
+
+extern t_list* dispositivos_io;
+extern pthread_mutex_t mutex_dispositivos_io;
+
+void* atender_kernel_io(void* fd_io_ptr);
+void* aceptar_conexiones_io(void* _);
 void manejar_fin_io(char* nombre_io);
 dispositivo_io* buscar_dispositivo_io(char* nombre);
+
+
+void enviar_pedido_a_io(dispositivo_io* io, int pid, int duracion);
+void eliminar_dispositivo_io(char* nombre);
 
 #endif

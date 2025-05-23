@@ -6,18 +6,17 @@ void* atender_io_kernel() {
   while (control_key) {
       int cod_op = recibir_operacion(fd_kernel);  
       switch (cod_op) {
-      case MENSAJE:
-        //
-        break;
       case PAQUETE:
         t_paquete* paquete = recibir_paquete(fd_kernel);
         t_buffer* buffer = paquete->buffer;
-        int duracion = extraer_int_buffer(buffer);
+        int pid = extraer_int_buffer(buffer);      // primer int cargado
+        int duracion = extraer_int_buffer(buffer); // segundo int cargado
         destruir_buffer(buffer);
 
-        log_info(io_log, "Recibida solicitud de IO por %d microsegundos", duracion);
-        usleep(duracion);
-        log_info(io_log, "IO %s completó operación de %d microsegundos", nombre_dispositivo, duracion);
+        log_info(io_log, "## PID: %d - Inicio de IO - Tiempo: %d", pid, duracion);
+        usleep(duracion * 1000); // microsegundos, mandan milisegundos
+        log_info(io_log, "## PID: %d - Fin de IO", pid);
+    
 
         // Avisar al Kernel que terminó la operación de IO
         t_buffer* buffer_fin = crear_buffer();
