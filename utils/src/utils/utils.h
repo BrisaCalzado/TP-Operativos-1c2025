@@ -18,8 +18,7 @@
 #include<semaphore.h>
 #include <math.h>
 
-typedef enum
-{
+typedef enum {
 	MENSAJE,
 	PAQUETE,
     HANDSHAKE_IO,
@@ -49,14 +48,12 @@ typedef enum
 */
 }op_code;
 
-typedef struct
-{
+typedef struct {
 	int size;
 	void* stream; //puntero al bloque de memoria donde están los datos serializados (pid, duración, etc.).
 } t_buffer;
 
-typedef struct
-{
+typedef struct {
 	op_code codigo_operacion;
 	t_buffer* buffer;
 } t_paquete;
