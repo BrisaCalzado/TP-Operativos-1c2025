@@ -1,7 +1,8 @@
 #ifndef MONITORES_H_
 #define MONITORES_H_
 
-#include <stdlib.h>
+//#include <stdlib.h>
+#include <stdint.h>
 #include <pthread.h>
 #include <stdbool.h>
 #include <commons/collections/queue.h> 
@@ -17,4 +18,6 @@ void squeue_push(t_squeue* queue, void* element);
 void* squeue_peek(t_squeue* queue);
 void* squeue_pop(t_squeue* queue);
 bool squeue_is_empty(t_squeue* queue);
+uint32_t squeue_size(t_squeue* queue);
+void* squeue_get(t_squeue* queue, int index);
 #endif

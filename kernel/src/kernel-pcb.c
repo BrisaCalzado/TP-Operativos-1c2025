@@ -16,6 +16,9 @@ t_pcb* crear_pcb(uint32_t pid, char* archivo_pseudocodigo, uint32_t tamanio_proc
     }
 
     pcb->tiempo_inicio_estado = clock();
+
+    log_info(kernel_log, "## (%d) Se crea el proceso - Estado: NEW", pcb->pid); // Log obligatorio de creación de proceso
+
     return pcb;
 }
 

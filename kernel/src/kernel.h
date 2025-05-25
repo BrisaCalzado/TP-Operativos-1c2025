@@ -9,6 +9,7 @@
 #include <kernel-cpu-interrupt.h>
 #include <kernel-pcb.h>
 #include <kernel-planificacion.h>
+#include <kernel-syscalls.h>
 
 //Variables Globales
 

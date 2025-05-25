@@ -54,7 +54,6 @@ int main(int argc, char* argv[]) {
     t_pcb* proceso_inicial = crear_pcb(0, archivo_pseudocodigo, tamanio_proceso);    
     squeue_push(cola_new, proceso_inicial); // Agregar a la cola NEW (requerido por el diagrama de estados)
     sem_post(&sem_nuevo_proceso);  // Notificar al planificador
-    log_info(kernel_log, "## (%d) Se crea el proceso - Estado: NEW", proceso_inicial->pid); // Log obligatorio de creación de proceso
 
     //Lanzar hilo planificador de largo plazo
     pthread_t hilo_planificador_largo_plazo;

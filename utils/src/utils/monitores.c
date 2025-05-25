@@ -44,3 +44,21 @@ bool squeue_is_empty(t_squeue* queue) {
     return empty;
 }
 
+uint32_t squeue_size(t_squeue* queue) {
+    if (queue == NULL) return 0;
+    
+    pthread_mutex_lock(queue->mutex);
+    uint32_t size = queue_size(queue->cola);
+    pthread_mutex_unlock(queue->mutex);
+    
+    return size;
+}
+
+void* squeue_get(t_squeue* queue, int index) {
+    if (queue == NULL || index < 0) return NULL;
+    
+    pthread_mutex_lock(queue->mutex);
+    void* element = list_get(queue->cola->elements, index);
+    pthread_mutex_unlock(queue->mutex);
+    return element;
+}

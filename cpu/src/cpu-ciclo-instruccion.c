@@ -119,7 +119,6 @@ void execute(char** partes_instruccion) {
     uint32_t pid = contexto_actual.pid;
     bool pc_fue_modificado = false;
 
-    // NOOP
     if (strcmp(operacion, "NOOP") == 0) {
         ejecutar_NOOP(pid);   
     }
