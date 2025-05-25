@@ -155,11 +155,8 @@ void ejecutar_NOOP(uint32_t pid){
 
 void ejecutar_WRITE(uint32_t pid, char** partes_instruccion){
 
-      // Validar parámetros
-    if (partes_instruccion[1] == NULL || partes_instruccion[2] == NULL) {
-    log_error(cpu_log, "PID: %d - WRITE requiere 2 parámetros", pid);
-    return;
-    }
+    // Validar parámetros
+    if (!validar_parametros("WRITE", partes_instruccion, 2, pid)) return;
 
     // Parsear parámetros (convertirlos a tipo de dato que necesito)
     uint32_t dir_logica = strtol(partes_instruccion[1], NULL, 16); // Hexadecimal
@@ -194,10 +191,7 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion){
 void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
     
     // Validar parámetros
-    if (partes_instruccion[1] == NULL || partes_instruccion[2] == NULL) {
-        log_error(cpu_log, "PID: %d - READ requiere 2 parámetros", pid);
-        return;
-    }
+    if (!validar_parametros("READ", partes_instruccion, 2, pid)) return;
 
     // Parsear parámetros
     uint32_t dir_logica = strtol(partes_instruccion[1], NULL, 16); // Hexadecimal
@@ -246,10 +240,7 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
 void ejecutar_GOTO(uint32_t pid, char** partes_instruccion) {
     
       // Validar parámetros
-    if (partes_instruccion[1] == NULL) {
-        log_error(cpu_log, "PID: %d - GOTO requiere 1 parámetro", pid);
-        return;
-    }
+    if (!validar_parametros("GOTO", partes_instruccion, 1, pid)) return; 
 
     // Parsear el nuevo PC como entero
     uint32_t nuevo_pc = atoi(partes_instruccion[1]);
@@ -257,13 +248,107 @@ void ejecutar_GOTO(uint32_t pid, char** partes_instruccion) {
     // Log obligatorio
     log_info(cpu_log, "## PID: %d - Ejecutando: GOTO - Nuevo PC: %d", pid, nuevo_pc);
 
-    // Actualizar el PC directamente
+    // Actualizar el PC 
     actualizar_PC(nuevo_pc);
 }
 
 // Syscalls 
 
+bool es_syscall(char* instruccion) {
+    
+    return strcmp(instruccion, "IO") == 0 || 
+        strcmp(instruccion, "INIT_PROC") == 0 ||
+        strcmp(instruccion, "DUMP_MEMORY") == 0 ||
+        strcmp(instruccion, "EXIT") == 0;
+}
 
+void manejar_syscall(uint32_t pid, char** partes_instruccion) {
+    
+    char* syscall = partes_instruccion[0];
+
+    t_buffer* buffer = crear_buffer();
+
+    if (strcmp(syscall, "IO") == 0) {
+        manejar_syscall_IO(buffer, pid, partes_instruccion);
+    }
+    else if (strcmp(syscall, "INIT_PROC") == 0) {
+        manejar_syscall_INIT_PROC(buffer, pid, partes_instruccion);
+    }
+    else if (strcmp(syscall, "DUMP_MEMORY") == 0) {
+        manejar_syscall_DUMP_MEMORY(buffer, pid);
+    }
+    else if (strcmp(syscall, "EXIT") == 0) {
+        manejar_syscall_EXIT(buffer, pid);
+    }
+
+    // Enviar al Kernel (por fd_kernel_dispatch)
+    t_paquete* paquete = crear_paquete(OPCODE_SYSCALL, buffer);
+    enviar_paquete(paquete, fd_kernel_dispatch);
+    destruir_paquete(paquete);
+
+    // Marcar CPU como libre
+    ejecutando_cambia_FALSE();
+}
+
+void manejar_syscall_IO(t_buffer* buffer, uint32_t pid, char** partes_instruccion) {
+
+    if (!validar_parametros("IO", partes_instruccion, 2, pid)) return;
+
+    char* dispositivo = partes_instruccion[1];
+    uint32_t tiempo = atoi(partes_instruccion[2]);
+
+    cargar_uint32_buffer(buffer, pid);
+    cargar_string_buffer(buffer, "IO");
+    cargar_string_buffer(buffer, dispositivo);
+    cargar_uint32_buffer(buffer, tiempo);
+}
+
+void manejar_syscall_INIT_PROC(t_buffer* buffer, uint32_t pid, char** partes_instruccion) {
+    
+    if (!validar_parametros("INIT_PROC", partes_instruccion, 2, pid)) return;
+
+    char* archivo = partes_instruccion[1];
+    uint32_t tamanio = atoi(partes_instruccion[2]);
+
+    cargar_uint32_buffer(buffer, pid);
+    cargar_string_buffer(buffer, "INIT_PROC");
+    cargar_string_buffer(buffer, archivo);
+    cargar_uint32_buffer(buffer, tamanio);
+}
+
+void manejar_syscall_DUMP_MEMORY(t_buffer* buffer, uint32_t pid){
+    cargar_uint32_buffer(buffer, pid);
+    cargar_string_buffer(buffer, "DUMP_MEMORY")
+}
+
+void manejar_syscall_EXIT(t_buffer* buffer, uint32_t pid){
+    cargar_uint32_buffer(buffer, pid);
+    cargar_string_buffer(buffer, "EXIT")
+}
+
+// Funciones Generales
+bool validar_parametros(const char* nombre_instruccion, char** partes_instruccion, 
+                       int parametros_esperados, uint32_t pid) {
+    
+    int parametros_recibidos = contar_parametros(partes_instruccion) - 1; // Restamos la instrucción misma
+    
+    if (parametros_recibidos < parametros_requeridos) {
+        log_error(logger, "PID: %d - %s requiere %d parámetros (recibió %d)", 
+                 pid, nombre_instruccion, parametros_requeridos, parametros_recibidos);
+        return false;
+    }
+    return true;
+}
+
+int contar_parametros(char** partes_instruccion) {
+    if (partes_instruccion == NULL) return 0;
+    int contador = 0;
+    //cuando sea NULL va a ser el \0 y no lo voy a contar
+    while (partes_instruccion[contador] != NULL) { 
+        contador++;
+    }
+    return contador;
+}
 
 // Monitores
 void incrementar_PC(){

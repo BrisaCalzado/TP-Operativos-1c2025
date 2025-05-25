@@ -17,6 +17,18 @@ void ejecutar_GOTO(uint32_t pid, char** partes_instruccion);
 
 //Syscalls
 
+bool es_syscall(char* instruccion);
+void manejar_syscall(uint32_t pid, char** partes_instruccion);
+void manejar_syscall_IO(t_buffer* buffer, uint32_t pid, char** partes_instruccion);
+void manejar_syscall_INIT_PROC(t_buffer* buffer, uint32_t pid, char** partes_instruccion);
+void manejar_syscall_DUMP_MEMORY(t_buffer* buffer, uint32_t pid);
+void manejar_syscall_EXIT(t_buffer* buffer, uint32_t pid);
+
+//Funciones Generales
+bool validar_parametros(const char* nombre_instruccion, char** partes_instruccion, 
+                       int parametros_esperados, uint32_t pid);
+int contar_parametros(char** partes_instruccion);
+
 //Monitores 
 void incrementar_PC();
 void actualizar_PC(uint32_t nuevo_pc);
