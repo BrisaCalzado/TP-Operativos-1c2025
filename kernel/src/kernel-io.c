@@ -81,13 +81,25 @@ void manejar_fin_io(char* nombre_io) {
     dispositivo_io* io = buscar_dispositivo_io(nombre_io);
     if (!io) return;
 
-    pthread_mutex_lock(&io->mutex);
+pthread_mutex_lock(&io->mutex);
+
+    // 1. Desbloquear el proceso que terminó la IO
+    if (io->proceso_actual != NULL) {
+        t_pcb* pcb = io->proceso_actual;
+        pcb_cambio_estado(pcb, READY);
+        squeue_push(cola_ready, pcb);
+        sem_post(&sem_procesos_en_ready);
+        log_info(kernel_log, "## PID: %d - Fin de IO %s, pasa a READY", pcb->pid, io->nombre);
+        io->proceso_actual = NULL;
+    }
+
+    // 2. Atender el siguiente proceso en la cola, si existe
     if (!queue_is_empty(io->cola_bloqueados)) {
         t_bloqueado_io* siguiente = (t_bloqueado_io*) queue_pop(io->cola_bloqueados);
         enviar_pedido_a_io(io, siguiente->pcb->pid, siguiente->duracion_io);
+        io->proceso_actual = siguiente->pcb;
         io->ocupado = true;
         log_info(kernel_log, "Proceso %d enviado a IO %s", siguiente->pcb->pid, io->nombre);
-        // Cambiar estado PCB a BLOCKED, si corresponde
         free(siguiente);
     } else {
         io->ocupado = false;

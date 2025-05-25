@@ -57,7 +57,7 @@ void syscall_exit(t_pcb* pcb) {
     log_info(kernel_log, "PID %d bloqueado por DUMP_MEMORY", pcb->pid);
 }*/
 
-/*void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
+void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     log_info(kernel_log, "## (%d) - Bloqueado por IO: %s", pcb->pid, dispositivo);
     
     // 1. Cambiar estado a BLOCKED
@@ -81,4 +81,4 @@ void syscall_exit(t_pcb* pcb) {
         enviar_operacion_io(disp, pcb->pid, tiempo);
     }
     pthread_mutex_unlock(&disp->mutex);
-}*/
+}
