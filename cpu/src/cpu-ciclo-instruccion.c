@@ -318,12 +318,12 @@ void manejar_syscall_INIT_PROC(t_buffer* buffer, uint32_t pid, char** partes_ins
 
 void manejar_syscall_DUMP_MEMORY(t_buffer* buffer, uint32_t pid){
     cargar_uint32_buffer(buffer, pid);
-    cargar_string_buffer(buffer, "DUMP_MEMORY")
+    cargar_string_buffer(buffer, "DUMP_MEMORY");
 }
 
 void manejar_syscall_EXIT(t_buffer* buffer, uint32_t pid){
     cargar_uint32_buffer(buffer, pid);
-    cargar_string_buffer(buffer, "EXIT")
+    cargar_string_buffer(buffer, "EXIT");
 }
 
 // Funciones Generales
@@ -332,9 +332,9 @@ bool validar_parametros(const char* nombre_instruccion, char** partes_instruccio
     
     int parametros_recibidos = contar_parametros(partes_instruccion) - 1; // Restamos la instrucción misma
     
-    if (parametros_recibidos < parametros_requeridos) {
-        log_error(logger, "PID: %d - %s requiere %d parámetros (recibió %d)", 
-                 pid, nombre_instruccion, parametros_requeridos, parametros_recibidos);
+    if (parametros_recibidos < parametros_esperados) {
+        log_error(cpu_log, "PID: %d - %s requiere %d parámetros (recibió %d)", 
+                 pid, nombre_instruccion, parametros_esperados, parametros_recibidos);
         return false;
     }
     return true;
