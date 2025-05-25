@@ -12,6 +12,10 @@ void enviar_interrupcion_al_kernel();
 void execute(char** partes_instruccion);
 void ejecutar_NOOP(uint32_t pid);
 void ejecutar_WRITE(uint32_t pid, char** partes_instruccion); 
+void ejecutar_READ(uint32_t pid, char** partes_instruccion);
+void ejecutar_GOTO(uint32_t pid, char** partes_instruccion);
+
+//Syscalls
 
 //Monitores 
 void incrementar_PC();

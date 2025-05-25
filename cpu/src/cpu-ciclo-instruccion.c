@@ -7,8 +7,10 @@ void ciclo_de_instruccion() {
         pthread_mutex_lock(&contexto_actual.mutex);
         bool ejecutando = contexto_actual.ejecutando;
         pthread_mutex_unlock(&contexto_actual.mutex);
-
-        if(!ejecutando) {
+ 
+        //si no hay nada ejecutando duerme 1 milisegundo antes de volver a preguntar
+        //vuelve al inicio del loop
+        if(!ejecutando) { 
             usleep(1000);
             continue;
         }
@@ -43,7 +45,7 @@ void ciclo_de_instruccion() {
 
         // Liberar recursos
         free(instruccion);
-        string_array_free(partes);  //REVISAR XQ TIRA UN WARNING 
+        string_array_free(partes); 
 
         // 4. CHECK INTERRUPT
         pthread_mutex_lock(&mutex_interrupcion);
@@ -115,6 +117,7 @@ void enviar_interrupcion_al_kernel() {
 void execute(char** partes_instruccion) {
     char* operacion = partes_instruccion[0];
     uint32_t pid = contexto_actual.pid;
+    bool pc_fue_modificado = false;
 
     // NOOP
     if (strcmp(operacion, "NOOP") == 0) {
@@ -122,18 +125,23 @@ void execute(char** partes_instruccion) {
     }
     else if (strcmp(operacion, "WRITE") == 0) {
         ejecutar_WRITE(pid, partes_instruccion);
-    }/*
+    }
     else if (strcmp(operacion, "READ") == 0) {
         ejecutar_READ(pid, partes_instruccion);
     }
     else if (strcmp(operacion, "GOTO") == 0) {
         ejecutar_GOTO(pid, partes_instruccion);
+        pc_fue_modificado = true;
     }
     else if (es_syscall(operacion)) {
         manejar_syscall(pid, partes_instruccion);
-    }*/
+    }
     else {
         log_error(cpu_log, "PID: %d - Instrucción desconocida: %s", pid, operacion);
+    }
+
+    if(!pc_fue_modificado){
+        incrementar_PC(); //Incrementar Program Counter
     }
 
 }
@@ -142,10 +150,16 @@ void ejecutar_NOOP(uint32_t pid){
     log_info(cpu_log, "## PID: %d - Ejecutando: NOOP", pid); //Log obligatorio
     // Simular tiempo de ciclo (usando retardo de configuración)
     usleep(RETARDO_CACHE * 1000);  // Convertir ms a microsegundos
-    incrementar_PC(); // Incrementar el PC (program counter)
+   
 }
 
 void ejecutar_WRITE(uint32_t pid, char** partes_instruccion){
+
+      // Validar parámetros
+    if (partes_instruccion[1] == NULL || partes_instruccion[2] == NULL) {
+    log_error(cpu_log, "PID: %d - WRITE requiere 2 parámetros", pid);
+    return;
+    }
 
     // Parsear parámetros (convertirlos a tipo de dato que necesito)
     uint32_t dir_logica = strtol(partes_instruccion[1], NULL, 16); // Hexadecimal
@@ -171,15 +185,87 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion){
     enviar_paquete(paquete, fd_memoria);
     destruir_paquete(paquete);
 
-    // 5. Log obligatorio
+    // Log obligatorio
     log_info(cpu_log, "## PID: %d - Ejecutando: WRITE - Dirección Física: %d - Valor: %s", 
             pid, dir_fisica, dato);
 
-    incrementar_PC(); //Incrementar Program Counter
 }
 
+void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
+    
+    // Validar parámetros
+    if (partes_instruccion[1] == NULL || partes_instruccion[2] == NULL) {
+        log_error(cpu_log, "PID: %d - READ requiere 2 parámetros", pid);
+        return;
+    }
 
-//Monitores
+    // Parsear parámetros
+    uint32_t dir_logica = strtol(partes_instruccion[1], NULL, 16); // Hexadecimal
+    uint32_t tamanio = atoi(partes_instruccion[2]); // Tamaño a leer
+
+    // Traducir dirección (MMU/TLB)
+    uint32_t dir_fisica = traducir_direccion(dir_logica, pid);
+    
+    if (dir_fisica == -1) {
+        log_error(cpu_log, "PID: %d - Error en traducción de dirección: %x", pid, dir_logica);
+        return;
+    }
+
+    // Leer de memoria
+    t_buffer* buffer = crear_buffer();
+    cargar_uint32_buffer(buffer, pid);
+    cargar_uint32_buffer(buffer, dir_fisica);
+    cargar_uint32_buffer(buffer, tamanio);
+
+    t_paquete* paquete = crear_paquete(OPCODE_LEER_MEMORIA, buffer);
+    enviar_paquete(paquete, fd_memoria);
+    destruir_paquete(paquete);
+
+    // Recibir respuesta
+    t_paquete* respuesta = recibir_paquete(fd_memoria);
+    if (respuesta == NULL || respuesta->codigo_operacion != OPCODE_VALOR_MEMORIA) {
+        if (respuesta) destruir_paquete(respuesta);
+        log_error(cpu_log, "PID: %d - Error al leer de memoria", pid);
+        return;
+    }
+
+    char* valor_leido = extraer_string_buffer(respuesta->buffer);
+    destruir_paquete(respuesta);
+
+    // Log obligatorio 
+    log_info(cpu_log, "## PID: %d - Ejecutando: READ - Dirección Física: %x - Tamaño: %d - Valor: %s",
+            pid, dir_fisica, tamanio, valor_leido);
+    
+    //dice q tmb lo imprime por pantalla así q por las dudas lo pongo
+    printf("PID %d - Valor leído: %s\n", pid, valor_leido);
+
+    // Liberar recursos y actualizar estado
+    free(valor_leido);
+}
+
+void ejecutar_GOTO(uint32_t pid, char** partes_instruccion) {
+    
+      // Validar parámetros
+    if (partes_instruccion[1] == NULL) {
+        log_error(cpu_log, "PID: %d - GOTO requiere 1 parámetro", pid);
+        return;
+    }
+
+    // Parsear el nuevo PC como entero
+    uint32_t nuevo_pc = atoi(partes_instruccion[1]);
+
+    // Log obligatorio
+    log_info(cpu_log, "## PID: %d - Ejecutando: GOTO - Nuevo PC: %d", pid, nuevo_pc);
+
+    // Actualizar el PC directamente
+    actualizar_PC(nuevo_pc);
+}
+
+// Syscalls 
+
+
+
+// Monitores
 void incrementar_PC(){
     pthread_mutex_lock(&contexto_actual.mutex);
     contexto_actual.pc++;
