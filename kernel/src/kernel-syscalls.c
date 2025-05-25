@@ -1,21 +1,21 @@
 # include <kernel-syscalls.h>
 
 void manejar_syscall(t_pcb* pcb, char* tipo_syscall, t_buffer* buffer) {
-    if (strcmp(tipo_syscall, "IO") == 0) {
-        char* dispositivo = extraer_string_buffer(buffer);
-        uint32_t tiempo = extraer_uint32_buffer(buffer);
-        syscall_io(pcb, dispositivo, tiempo);
-        free(dispositivo);
-    }
-    else if (strcmp(tipo_syscall, "INIT_PROC") == 0) {
+    if (strcmp(tipo_syscall, "INIT_PROC") == 0) {
         char* archivo = extraer_string_buffer(buffer);
         uint32_t tamanio = extraer_uint32_buffer(buffer);
         syscall_init_proc(archivo, tamanio);
         free(archivo);
     }
+    /*else if (strcmp(tipo_syscall, "IO") == 0) {
+        char* dispositivo = extraer_string_buffer(buffer);
+        uint32_t tiempo = extraer_uint32_buffer(buffer);
+        syscall_io(pcb, dispositivo, tiempo);
+        free(dispositivo);
+    }
     else if (strcmp(tipo_syscall, "DUMP_MEMORY") == 0) {
         syscall_dump_memory(pcb);
-    }
+    }*/
     else if (strcmp(tipo_syscall, "EXIT") == 0) {
         syscall_exit(pcb);
     }

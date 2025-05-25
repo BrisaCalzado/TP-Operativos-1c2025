@@ -11,7 +11,7 @@ int main(int argc, char* argv[]){
 
     //Archivo .log distinto para cada CPU 
     char log_file[50];
-    sprintf(log_file, "loggs/cpu%d.log", identificador_cpu); 
+    sprintf(log_file, "logs/cpu%d.log", identificador_cpu); 
     cpu_log = iniciar_logger(log_file, "CPU", true, LOG_LEVEL_INFO);
     log_info(cpu_log, "CPU %d iniciada", identificador_cpu);
 

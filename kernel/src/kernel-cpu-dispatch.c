@@ -1,5 +1,4 @@
 #include <kernel-cpu-dispatch.h>
-#include <kernel-pcb.h>
 
 void* atender_kernel_cpu_dispatch() { 
     while (1) {

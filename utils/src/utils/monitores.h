@@ -1,7 +1,7 @@
 #ifndef MONITORES_H_
 #define MONITORES_H_
 
-//#include <stdlib.h>
+#include <stdlib.h>
 #include <stdint.h>
 #include <pthread.h>
 #include <stdbool.h>
