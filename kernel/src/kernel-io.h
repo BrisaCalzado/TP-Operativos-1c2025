@@ -10,7 +10,8 @@ typedef struct {
     t_queue* cola_bloqueados;
     bool ocupado;
     pthread_mutex_t mutex;
-} dispositivo_io;
+    t_pcb* proceso_actual;
+} t_dispositivo_io;
 
 
 typedef struct {
@@ -24,10 +25,10 @@ extern pthread_mutex_t mutex_dispositivos_io;
 void* atender_kernel_io(void* fd_io_ptr);
 void* aceptar_conexiones_io(void* _);
 void manejar_fin_io(char* nombre_io);
-dispositivo_io* buscar_dispositivo_io(char* nombre);
+t_dispositivo_io* buscar_dispositivo_io(char* nombre);
 
 
-void enviar_pedido_a_io(dispositivo_io* io, int pid, int duracion);
+void enviar_pedido_a_io(t_dispositivo_io* io, int pid, int duracion);
 void eliminar_dispositivo_io(char* nombre);
 
 #endif

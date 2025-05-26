@@ -1,4 +1,5 @@
 # include <kernel-syscalls.h>
+# include <kernel-io.h>
 
 void manejar_syscall(t_pcb* pcb, char* tipo_syscall, t_buffer* buffer) {
     if (strcmp(tipo_syscall, "INIT_PROC") == 0) {
@@ -74,11 +75,11 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     // 3. Manejar cola de IO
     pthread_mutex_lock(&disp->mutex);
     if (disp->ocupado) {
-        queue_push(disp->cola_espera, pcb);
+        queue_push(disp->cola_bloqueados, pcb);
         log_info(kernel_log, "PID %d en cola de %s", pcb->pid, dispositivo);
     } else {
         disp->ocupado = true;
-        enviar_operacion_io(disp, pcb->pid, tiempo);
+        enviar_pedido_a_io(disp, pcb->pid, tiempo);
     }
     pthread_mutex_unlock(&disp->mutex);
 }

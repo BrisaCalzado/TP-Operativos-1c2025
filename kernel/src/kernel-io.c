@@ -20,7 +20,7 @@ void* atender_kernel_io(void* fd_io_ptr) {
     char* nombre_io = extraer_string_buffer(paquete->buffer);
 
     // Crear dispositivo IO y agregar a la lista global
-    dispositivo_io* nuevo = malloc(sizeof(dispositivo_io));
+    t_dispositivo_io* nuevo = malloc(sizeof(t_dispositivo_io));
     nuevo->nombre = strdup(nombre_io);
     nuevo->fd = fd_io;
     nuevo->cola_bloqueados = queue_create();
@@ -78,7 +78,7 @@ void* aceptar_conexiones_io(void* _) {
 }
 
 void manejar_fin_io(char* nombre_io) {
-    dispositivo_io* io = buscar_dispositivo_io(nombre_io);
+    t_dispositivo_io* io = buscar_dispositivo_io(nombre_io);
     if (!io) return;
 
 pthread_mutex_lock(&io->mutex);
@@ -109,11 +109,11 @@ pthread_mutex_lock(&io->mutex);
 }
 
 
-dispositivo_io* buscar_dispositivo_io(char* nombre) {
-    dispositivo_io* encontrado = NULL;
+t_dispositivo_io* buscar_dispositivo_io(char* nombre) {
+    t_dispositivo_io* encontrado = NULL;
     pthread_mutex_lock(&mutex_dispositivos_io);
     for (int i = 0; i < list_size(dispositivos_io); i++) {
-        dispositivo_io* io = list_get(dispositivos_io, i);
+        t_dispositivo_io* io = list_get(dispositivos_io, i);
         if (strcmp(io->nombre, nombre) == 0) {
             encontrado = io;
             break;
@@ -123,7 +123,7 @@ dispositivo_io* buscar_dispositivo_io(char* nombre) {
     return encontrado;
 }
 
-void enviar_pedido_a_io(dispositivo_io* io, int pid, int duracion) {
+void enviar_pedido_a_io(t_dispositivo_io* io, int pid, int duracion) {
     t_buffer* buffer = crear_buffer();
     cargar_int_buffer(buffer, pid);
     cargar_int_buffer(buffer, duracion);
@@ -137,14 +137,14 @@ void eliminar_dispositivo_io(char* nombre) {
     pthread_mutex_lock(&mutex_dispositivos_io);
     int idx = -1;
     for (int i = 0; i < list_size(dispositivos_io); i++) {
-        dispositivo_io* io = list_get(dispositivos_io, i);
+        t_dispositivo_io* io = list_get(dispositivos_io, i);
         if (strcmp(io->nombre, nombre) == 0) {
             idx = i;
             break;
         }
     }
     if (idx != -1) {
-        dispositivo_io* io = list_remove(dispositivos_io, idx);
+        t_dispositivo_io* io = list_remove(dispositivos_io, idx);
         pthread_mutex_lock(&io->mutex);
         // Poner todos los procesos en EXIT o como corresponda
         while (!queue_is_empty(io->cola_bloqueados)) {
