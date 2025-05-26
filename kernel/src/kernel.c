@@ -70,7 +70,7 @@ int main(int argc, char* argv[]) {
 
     //Esperar conexiones (sockets activos)
     log_info(kernel_log, "Esperando a IO");
-    fd_io = esperar_cliente(fd_io_listener, kernel_log, "IO");
+    
 
     log_info(kernel_log, "Esperando a CPU: Dispatch");
     fd_cpu_dispatch = esperar_cliente(fd_cpu_dispatch_listener, kernel_log, "DISPATCH");
@@ -83,12 +83,12 @@ int main(int argc, char* argv[]) {
 
     pthread_create(&hilo_cpu_dispatch, NULL, (void*)atender_kernel_cpu_dispatch, NULL);
     pthread_create(&hilo_cpu_interrupt, NULL, (void*)atender_kernel_cpu_interrupt, NULL);
-    pthread_create(&hilo_io, NULL, (void*)atender_kernel_io, NULL);
+ 
 
     // Esperar a que terminen (cuando decidan finalizar)
     pthread_join(hilo_cpu_dispatch, NULL);
     pthread_join(hilo_cpu_interrupt, NULL);
-    pthread_join(hilo_io, NULL);
+ 
 
     //Esperar al planificador de largo plazo (opcional si nunca termina)
     pthread_join(hilo_planificador_largo_plazo, NULL);
