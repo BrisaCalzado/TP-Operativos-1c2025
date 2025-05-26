@@ -33,7 +33,7 @@ int main(int argc, char* argv[]) {
     TIEMPO_SUSPENSION = config_get_int_value(kernel_config, "TIEMPO_SUSPENSION");
     ESTIMACION_INICIAL = config_get_int_value(kernel_config, "ESTIMACION_INICIAL");
 
-   
+    conexiones_cpu = list_create();
     dispositivos_io = list_create();
     pthread_mutex_init(&mutex_dispositivos_io, NULL);
     pthread_t hilo_aceptador_io;
@@ -79,16 +79,11 @@ int main(int argc, char* argv[]) {
     fd_cpu_interrupt = esperar_cliente(fd_cpu_interrupt_listener, kernel_log, "INTERRUPT");
 
     //Atender los mensajes 
-    pthread_t hilo_cpu_dispatch, hilo_cpu_interrupt, hilo_io;
+    pthread_t hilo_aceptador_dispatch, hilo_aceptador_interrupt;
+    pthread_create(&hilo_aceptador_dispatch, NULL, aceptar_conexiones_dispatch, NULL);
+    pthread_create(&hilo_aceptador_interrupt, NULL, aceptar_conexiones_interrupt, NULL);
 
-    pthread_create(&hilo_cpu_dispatch, NULL, (void*)atender_kernel_cpu_dispatch, NULL);
-    pthread_create(&hilo_cpu_interrupt, NULL, (void*)atender_kernel_cpu_interrupt, NULL);
- 
-
-    // Esperar a que terminen (cuando decidan finalizar)
-    pthread_join(hilo_cpu_dispatch, NULL);
-    pthread_join(hilo_cpu_interrupt, NULL);
- 
+    
 
     //Esperar al planificador de largo plazo (opcional si nunca termina)
     pthread_join(hilo_planificador_largo_plazo, NULL);
