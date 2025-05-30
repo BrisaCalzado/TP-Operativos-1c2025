@@ -7,7 +7,7 @@
 typedef struct {
     char* nombre;
     int fd;
-    t_queue* cola_bloqueados;
+    t_squeue* cola_bloqueados;
     bool ocupado;
     pthread_mutex_t mutex;
     t_pcb* proceso_actual;

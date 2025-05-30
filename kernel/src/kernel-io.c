@@ -23,7 +23,7 @@ void* atender_kernel_io(void* fd_io_ptr) {
     t_dispositivo_io* nuevo = malloc(sizeof(t_dispositivo_io));
     nuevo->nombre = strdup(nombre_io);
     nuevo->fd = fd_io;
-    nuevo->cola_bloqueados = queue_create();
+    nuevo->cola_bloqueados = squeue_create();
     nuevo->ocupado = false;
     pthread_mutex_init(&nuevo->mutex, NULL);
 
