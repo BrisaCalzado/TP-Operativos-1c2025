@@ -36,8 +36,7 @@ int main(int argc, char* argv[]) {
     conexiones_cpu = list_create();
     dispositivos_io = list_create();
     pthread_mutex_init(&mutex_dispositivos_io, NULL);
-    pthread_t hilo_aceptador_io;
-    pthread_create(&hilo_aceptador_io, NULL, aceptar_conexiones_io, NULL);
+    
 
     //Crear colas de planificación
     cola_new = squeue_create();
@@ -70,7 +69,8 @@ int main(int argc, char* argv[]) {
 
     //Esperar conexiones (sockets activos)
     log_info(kernel_log, "Esperando a IO");
-    
+    pthread_t hilo_aceptador_io;
+    pthread_create(&hilo_aceptador_io, NULL, aceptar_conexiones_io, NULL);
 
     log_info(kernel_log, "Esperando a CPU: Dispatch");
     fd_cpu_dispatch = esperar_cliente(fd_cpu_dispatch_listener, kernel_log, "DISPATCH");
@@ -83,10 +83,14 @@ int main(int argc, char* argv[]) {
     pthread_create(&hilo_aceptador_dispatch, NULL, aceptar_conexiones_dispatch, NULL);
     pthread_create(&hilo_aceptador_interrupt, NULL, aceptar_conexiones_interrupt, NULL);
 
-    
+    // Esperar a que terminen (cuando decidan finalizar)More actions
+    pthread_join(hilo_aceptador_dispatch, NULL);
+    pthread_join(hilo_aceptador_interrupt, NULL);
+    pthread_join(hilo_aceptador_io, NULL);
 
     //Esperar al planificador de largo plazo (opcional si nunca termina)
     pthread_join(hilo_planificador_largo_plazo, NULL);
+    pthread_join(hilo_planificador_corto_plazo, NULL);
 
     return EXIT_SUCCESS;
 
