@@ -75,7 +75,7 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     // 3. Manejar cola de IO
     pthread_mutex_lock(&disp->mutex);
     if (disp->ocupado) {
-        queue_push(disp->cola_bloqueados, pcb);
+        squeue_push(disp->cola_bloqueados, pcb);
         log_info(kernel_log, "PID %d en cola de %s", pcb->pid, dispositivo);
     } else {
         disp->ocupado = true;

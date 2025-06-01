@@ -54,10 +54,6 @@ extern sem_t sem_nuevo_proceso;
 extern sem_t sem_espacio_memoria;  
 extern sem_t sem_procesos_en_ready;
 
-typedef struct {
-    int id_cpu;
-    int fd_dispatch;
-    int fd_interrupt;
-} t_cpu_conexion;
-
+extern t_list* conexiones_cpu; // lista global, protegida con mutex
+extern pthread_mutex_t mutex_conexiones_cpu;
 #endif

@@ -52,9 +52,9 @@ sem_t sem_espacio_memoria;  // Semáforo para notificar liberación de memoria
 sem_t sem_procesos_en_ready;  // Semáforo para notificar procesos en READY
 
 // estructura de multiples conexiones de cpu 
-
-
 t_list* conexiones_cpu; // lista global, protegida con mutex
 pthread_mutex_t mutex_conexiones_cpu;
+
+
 
 #endif 

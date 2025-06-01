@@ -1,5 +1,5 @@
 #include <kernel-cpu-dispatch.h>
-
+#include <kernel-cpu-utils.h>
 
 extern t_list* conexiones_cpu; 
 extern pthread_mutex_t mutex_conexiones_cpu;
@@ -60,14 +60,6 @@ void* aceptar_conexiones_dispatch(void* _) {
 }
 
 
-/* t_cpu_conexion* buscar_conexion_por_id(int id_cpu) {
-    for (int i = 0; i < list_size(conexiones_cpu); i++) {
-        t_cpu_conexion* cpu = list_get(conexiones_cpu, i);
-        if (cpu->id_cpu == id_cpu) return cpu;
-    }
-    return NULL;
-}
-
 void registrar_dispatch_fd(int id_cpu, int fd_dispatch) {
     pthread_mutex_lock(&mutex_conexiones_cpu);
     t_cpu_conexion* cpu = buscar_conexion_por_id(id_cpu);
@@ -82,7 +74,7 @@ void registrar_dispatch_fd(int id_cpu, int fd_dispatch) {
     }
     pthread_mutex_unlock(&mutex_conexiones_cpu);
 }
- */
+
 
 t_pcb* buscar_pcb_por_pid(uint32_t pid) {
     // Buscar en todas las colas

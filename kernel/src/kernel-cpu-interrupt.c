@@ -1,4 +1,5 @@
 #include <kernel-cpu-interrupt.h>
+#include <kernel-cpu-utils.h>
 
 void* atender_kernel_cpu_interrupt(void* fd_ptr) {
     int fd_cpu_interrupt = *(int*)fd_ptr;
@@ -17,7 +18,7 @@ void* atender_kernel_cpu_interrupt(void* fd_ptr) {
     destruir_paquete(handshake);
 
     // Registrar la relación id_cpu <-> fd_cpu_interrupt en tu estructura compartida
-    //registrar_interrupt_fd(id_cpu, fd_cpu_interrupt);
+    registrar_interrupt_fd(id_cpu, fd_cpu_interrupt);
 
     // Procesar mensajes
     bool control_key = true;
@@ -44,7 +45,7 @@ void* atender_kernel_cpu_interrupt(void* fd_ptr) {
     return NULL;
 }
 
-/* void registrar_interrupt_fd(int id_cpu, int fd_interrupt) {
+void registrar_interrupt_fd(int id_cpu, int fd_interrupt) {
     pthread_mutex_lock(&mutex_conexiones_cpu);
     t_cpu_conexion* cpu = buscar_conexion_por_id(id_cpu); 
     if (cpu) {
@@ -58,14 +59,7 @@ void* atender_kernel_cpu_interrupt(void* fd_ptr) {
     }
     pthread_mutex_unlock(&mutex_conexiones_cpu);
 }
-//esta funcion es para las dos cpu asi q deberia ser una para ambas!!!!!!
-t_cpu_conexion* buscar_conexion_por_id(int id_cpu) {
-    for (int i = 0; i < list_size(conexiones_cpu); i++) {
-        t_cpu_conexion* cpu = list_get(conexiones_cpu, i);
-        if (cpu->id_cpu == id_cpu) return cpu;
-    }
-    return NULL;
-} */
+
 void* aceptar_conexiones_interrupt(void* _) {
     while (1) {
         int fd_nuevo = esperar_cliente(fd_cpu_interrupt_listener, kernel_log, "INTERRUPT");

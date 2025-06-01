@@ -96,7 +96,7 @@ void manejar_fin_io(char* nombre_io) {
     }
 
     // 2. Atender el siguiente proceso en la cola, si existe
-    if (!queue_is_empty(io->cola_bloqueados)) {
+    if (io->cola_bloqueados != NULL) {
         t_bloqueado_io* siguiente = (t_bloqueado_io*) squeue_pop(io->cola_bloqueados);
         enviar_pedido_a_io(io, siguiente->pcb->pid, siguiente->duracion_io);
         io->proceso_actual = siguiente->pcb;
@@ -149,14 +149,14 @@ void eliminar_dispositivo_io(char* nombre) {
         t_dispositivo_io* io = list_remove(dispositivos_io, idx);
         pthread_mutex_lock(&io->mutex);
         // Poner todos los procesos en EXIT o como corresponda
-        while (!queue_is_empty(io->cola_bloqueados)) {
-            t_pcb* pcb = queue_pop(io->cola_bloqueados);
+        while (io->cola_bloqueados != NULL) {
+            t_pcb* pcb = squeue_pop(io->cola_bloqueados);
             // Cambiar pcb a EXIT
             log_warning(kernel_log, "Proceso %d a EXIT por desconexión IO: %s", pcb->pid, nombre);
         }
         pthread_mutex_unlock(&io->mutex);
         pthread_mutex_destroy(&io->mutex);
-        queue_destroy(io->cola_bloqueados);
+        squeue_destroy(io->cola_bloqueados);
         free(io->nombre);
         free(io);
     }
