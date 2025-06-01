@@ -32,6 +32,9 @@ int main(int argc, char* argv[]){
     RETARDO_CACHE = config_get_int_value(cpu_config, "RETARDO_CACHE");
     LOG_LEVEL = config_get_string_value(cpu_config, "LOG_LEVEL");
 
+    //Inicializacion de TLB
+    tlb_init(ENTRADAS_TLB, REEMPLAZO_TLB);
+
     //Inicializar contexto
     contexto_actual.pid = 0;
     contexto_actual.pc = 0;
@@ -93,4 +96,9 @@ int main(int argc, char* argv[]){
     return EXIT_SUCCESS;
 }
 
-
+/*
+tlb_init(
+        config_get_int_value(cpu_config, "ENTRADAS_TLB"),
+        config_get_string_value(cpu_config, "REEMPLAZO_TLB")
+    );
+*/

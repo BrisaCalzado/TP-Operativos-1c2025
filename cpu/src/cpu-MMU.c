@@ -61,3 +61,46 @@ uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
     
     return dir_fisica;
 }
+
+/*
+uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
+    uint32_t nro_pagina = dir_logica / config_paginacion.tam_pagina;
+    uint32_t desplazamiento = dir_logica % config_paginacion.tam_pagina;
+    
+    // 1. Consultar TLB si está habilitada
+    if(tlb.cantidad_entradas > 0) {
+        uint32_t marco = tlb_obtener_marco(pid, nro_pagina);
+        if(marco != -1) {
+            return marco * config_paginacion.tam_pagina + desplazamiento;
+        }
+    }
+    
+    // 2. Consultar a memoria (tu implementación actual)
+    uint32_t dir_fisica = traducir_direccion_memoria(pid, dir_logica);
+    
+    // 3. Actualizar TLB si la traducción fue exitosa
+    if(tlb.cantidad_entradas > 0 && dir_fisica != -1) {
+        uint32_t marco = dir_fisica / config_paginacion.tam_pagina;
+        tlb_agregar_entrada(pid, nro_pagina, marco);
+    }
+    
+    return dir_fisica;
+}
+
+*/
+
+/*
+uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
+    // 1. Consultar TLB
+    uint32_t marco = tlb_obtener_marco(pid, dir_logica / tam_pagina);
+    if(marco != -1) return marco * tam_pagina + (dir_logica % tam_pagina);
+    
+    // 2. Consultar memoria
+    marco = consultar_memoria(pid, dir_logica);
+    
+    // 3. Actualizar TLB
+    if(marco != -1) tlb_agregar_entrada(pid, dir_logica / tam_pagina, marco / tam_pagina);
+    
+    return marco;
+}
+*/
