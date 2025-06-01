@@ -8,6 +8,7 @@
 #include <cpu-memoria.h>
 #include <cpu-ciclo-instruccion.h>
 #include <cpu-MMU.h>
+#include <cpu-TLB.h>
 
 //Variables Globales
 

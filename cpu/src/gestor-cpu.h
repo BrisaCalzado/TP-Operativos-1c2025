@@ -25,7 +25,6 @@ extern t_squeue* cola_instrucciones;  // Para comunicación entre hilos
 extern pthread_mutex_t mutex_interrupcion;
 extern bool interrupcion_recibida;
 
-
 extern int fd_memoria;
 extern int fd_kernel_dispatch;
 extern int fd_kernel_interrupt;

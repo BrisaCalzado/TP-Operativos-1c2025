@@ -1,0 +1,157 @@
+#include <cpu-TLB.h>
+
+t_tlb tlb; // SI O SI HAY QUE DEJARLA TMB ACA PORQUE SINO NO FUNCIONA
+
+void tlb_init(uint32_t entradas, const char* algoritmo) {
+    // Validar algoritmo
+    if(strcmp(algoritmo, "FIFO") != 0 && strcmp(algoritmo, "LRU") != 0) {
+        log_error(cpu_log, "Algoritmo de reemplazo no válido: %s", algoritmo);
+        exit(EXIT_FAILURE);
+    }
+    
+    tlb.entradas = list_create();
+    tlb.cantidad_entradas = entradas;
+    tlb.algoritmo_reemplazo = strdup(algoritmo);  // REVISAR ESTO
+    pthread_mutex_init(&tlb.mutex, NULL);
+    tlb.contador_tiempo = 0;
+    
+    log_info(cpu_log, "TLB inicializada - Entradas: %d, Algoritmo: %s", entradas, algoritmo);
+}
+
+uint32_t tlb_obtener_marco(uint32_t pid, uint32_t pagina) {
+    pthread_mutex_lock(&tlb.mutex);
+    uint32_t marco = -1;
+    
+    // Buscar entrada que coincida con PID y página
+    for(int i = 0; i < list_size(tlb.entradas); i++) {
+        t_entrada_tlb* entrada = list_get(tlb.entradas, i);
+        
+        if(entrada->pid == pid && entrada->pagina == pagina) {
+            marco = entrada->marco;
+            
+            // Actualizar información para LRU
+            if(strcmp(tlb.algoritmo_reemplazo, "LRU") == 0) {
+                entrada->ultimo_acceso = ++tlb.contador_tiempo;
+            }
+            
+            log_info(cpu_log, "PID: %d - TLB HIT - Pagina: %d", pid, pagina);
+            break;
+        }
+    }
+    
+    pthread_mutex_unlock(&tlb.mutex);
+    
+    if(marco == -1) {
+        log_info(cpu_log, "PID: %d - TLB MISS - Pagina: %d", pid, pagina);
+    }
+    
+    return marco;
+    /*PREGS SOBRE ESTA FUNCION
+    2. CON TLB MISS ALCANZA CON SOLO LOGEAR EN ESTA FUNCION O HAY QUE HACER LA CONSULTA A MEMORIA ACA
+    */
+}
+
+void tlb_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t marco) {
+    pthread_mutex_lock(&tlb.mutex);
+    
+    // 1. Verificar si ya existe la entrada
+    bool existe = false;
+    for(int i = 0; i < list_size(tlb.entradas); i++) {
+        t_entrada_tlb* entrada = list_get(tlb.entradas, i);
+        if(entrada->pid == pid && entrada->pagina == pagina) {
+            entrada->marco = marco;
+            if(strcmp(tlb.algoritmo_reemplazo, "LRU") == 0) {
+                entrada->ultimo_acceso = ++tlb.contador_tiempo;
+            }
+            existe = true;
+            break;
+        }
+    }
+    
+    if(existe) {
+        pthread_mutex_unlock(&tlb.mutex);
+        return;
+    }
+    
+    // 2. Si hay espacio, agregar nueva entrada
+    if(list_size(tlb.entradas) < tlb.cantidad_entradas) {
+        t_entrada_tlb* nueva = malloc(sizeof(t_entrada_tlb));
+        nueva->pid = pid;
+        nueva->pagina = pagina;
+        nueva->marco = marco;
+        nueva->tiempo_creacion = ++tlb.contador_tiempo;
+        nueva->ultimo_acceso = tlb.contador_tiempo;
+        nueva->referencia = true;
+        
+        list_add(tlb.entradas, nueva);
+    } 
+    // 3. Si no hay espacio, reemplazar según algoritmo
+    else {
+        int indice_victima = 0;
+        
+        if(strcmp(tlb.algoritmo_reemplazo, "FIFO") == 0) {
+            // FIFO: la entrada más antigua (menor tiempo_creacion)
+            uint64_t menor_tiempo = UINT64_MAX;
+            for(int i = 1; i < list_size(tlb.entradas); i++) {
+                t_entrada_tlb* entrada = list_get(tlb.entradas, i);
+                if(entrada->tiempo_creacion < menor_tiempo) {
+                    menor_tiempo = entrada->tiempo_creacion;
+                    indice_victima = i;
+                }
+            }
+        } 
+        else if(strcmp(tlb.algoritmo_reemplazo, "LRU") == 0) {
+            // LRU: la entrada menos recientemente usada (menor ultimo_acceso)
+            uint64_t menor_tiempo = UINT64_MAX;
+            for(int i = 1; i < list_size(tlb.entradas); i++) {
+                t_entrada_tlb* entrada = list_get(tlb.entradas, i);
+                if(entrada->ultimo_acceso < menor_tiempo) {
+                    menor_tiempo = entrada->ultimo_acceso;
+                    indice_victima = i;
+                }
+            }
+        }
+        
+        // Reemplazar la víctima
+        t_entrada_tlb* victima = list_get(tlb.entradas, indice_victima);
+        victima->pid = pid;
+        victima->pagina = pagina;
+        victima->marco = marco;
+        victima->tiempo_creacion = ++tlb.contador_tiempo;
+        victima->ultimo_acceso = tlb.contador_tiempo;
+        victima->referencia = true;
+        
+        log_debug(cpu_log, "TLB Reemplazo - Victima: P%d Pag.%d -> P%d Pag.%d", victima->pid, victima->pagina, pid, pagina);
+    }
+    
+    pthread_mutex_unlock(&tlb.mutex);
+}
+
+void tlb_destroy() {
+    pthread_mutex_lock(&tlb.mutex);
+
+    list_destroy_and_destroy_elements(tlb.entradas, free);
+    free(tlb.algoritmo_reemplazo);
+
+    pthread_mutex_unlock(&tlb.mutex);
+    pthread_mutex_destroy(&tlb.mutex);
+
+    log_info(cpu_log, "TLB destruida correctamente");
+}
+
+
+void tlb_limpiar_por_proceso(uint32_t pid) {
+    pthread_mutex_lock(&tlb.mutex);
+
+    for(int i = list_size(tlb.entradas)-1; i >= 0; i--) {
+        t_entrada_tlb* entrada = list_get(tlb.entradas, i);
+        if(entrada->pid == pid) {
+            list_remove_and_destroy_element(tlb.entradas, i, free);
+            log_debug(cpu_log, "TLB Limpieza - Eliminada entrada PID: %d, Página: %d", pid, entrada->pagina);
+        }
+    }
+
+    pthread_mutex_unlock(&tlb.mutex);
+}
+
+
