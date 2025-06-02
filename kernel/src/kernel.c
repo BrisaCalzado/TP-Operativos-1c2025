@@ -67,23 +67,25 @@ int main(int argc, char* argv[]) {
     fd_cpu_interrupt_listener = iniciar_servidor(PUERTO_ESCUCHA_INTERRUPT, kernel_log, "CPU: Interrupt");
     fd_io_listener = iniciar_servidor(PUERTO_ESCUCHA_IO, kernel_log, "IO");
 
+    //Atender los mensajes 
+    pthread_t hilo_aceptador_dispatch, hilo_aceptador_interrupt;
+    pthread_create(&hilo_aceptador_dispatch, NULL, aceptar_conexiones_dispatch, NULL);
+    pthread_create(&hilo_aceptador_interrupt, NULL, aceptar_conexiones_interrupt, NULL);
+
     //Esperar conexiones (sockets activos)
     log_info(kernel_log, "Esperando a IO");
     pthread_t hilo_aceptador_io;
     pthread_create(&hilo_aceptador_io, NULL, aceptar_conexiones_io, NULL);
 
     log_info(kernel_log, "Esperando a CPU: Dispatch");
-    fd_cpu_dispatch = esperar_cliente(fd_cpu_dispatch_listener, kernel_log, "DISPATCH");
+    //fd_cpu_dispatch = esperar_cliente(fd_cpu_dispatch_listener, kernel_log, "DISPATCH");
     
     log_info(kernel_log, "Esperando a CPU: Interrupt");
-    fd_cpu_interrupt = esperar_cliente(fd_cpu_interrupt_listener, kernel_log, "INTERRUPT");
+    //fd_cpu_interrupt = esperar_cliente(fd_cpu_interrupt_listener, kernel_log, "INTERRUPT");
+    
 
-    //Atender los mensajes 
-    pthread_t hilo_aceptador_dispatch, hilo_aceptador_interrupt;
-    pthread_create(&hilo_aceptador_dispatch, NULL, aceptar_conexiones_dispatch, NULL);
-    pthread_create(&hilo_aceptador_interrupt, NULL, aceptar_conexiones_interrupt, NULL);
 
-    // Esperar a que terminen (cuando decidan finalizar)More actions
+    // Esperar a que terminen (cuando decidan finalizar)
     pthread_join(hilo_aceptador_dispatch, NULL);
     pthread_join(hilo_aceptador_interrupt, NULL);
     pthread_join(hilo_aceptador_io, NULL);

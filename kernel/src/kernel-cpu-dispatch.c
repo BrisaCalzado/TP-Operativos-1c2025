@@ -1,9 +1,10 @@
 #include <kernel-cpu-dispatch.h>
 #include <kernel-cpu-utils.h>
 
-extern t_list* conexiones_cpu; 
-extern pthread_mutex_t mutex_conexiones_cpu;
-void* atender_kernel_cpu_dispatch() { 
+
+void* atender_kernel_cpu_dispatch(void*fd_ptr) { 
+    int fd_cpu_dispatch = *(int*)fd_ptr;
+    free(fd_ptr);
     // Esperar el handshake antes de cualquier otra cosa
     t_paquete* handshake = recibir_paquete(fd_cpu_dispatch);
     if (!handshake || handshake->codigo_operacion != HANDSHAKE_CPU) {
@@ -16,8 +17,8 @@ void* atender_kernel_cpu_dispatch() {
     log_info(kernel_log, "Handshake CPU recibido (Dispatch): id_cpu=%d", id_cpu);
     destruir_paquete(handshake);
 
-    // guardar la relación id_cpu <-> fd_cpu_dispatch 
-
+    // guardar la relación
+    registrar_fd(id_cpu, fd_cpu_dispatch,true);
 
     // Procesar el resto de mensajes
     while (1) {
@@ -57,22 +58,6 @@ void* aceptar_conexiones_dispatch(void* _) {
         pthread_create(&hilo, NULL, (void*)atender_kernel_cpu_dispatch, fd_ptr);
         pthread_detach(hilo);
     }
-}
-
-
-void registrar_dispatch_fd(int id_cpu, int fd_dispatch) {
-    pthread_mutex_lock(&mutex_conexiones_cpu);
-    t_cpu_conexion* cpu = buscar_conexion_por_id(id_cpu);
-    if (cpu) {
-        cpu->fd_dispatch = fd_dispatch;
-    } else {
-        cpu = malloc(sizeof(t_cpu_conexion));
-        cpu->id_cpu = id_cpu;
-        cpu->fd_dispatch = fd_dispatch;
-        cpu->fd_interrupt = -1;
-        list_add(conexiones_cpu, cpu);
-    }
-    pthread_mutex_unlock(&mutex_conexiones_cpu);
 }
 
 

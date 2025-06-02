@@ -9,5 +9,6 @@ typedef struct {
 } t_cpu_conexion;
 
 t_cpu_conexion* buscar_conexion_por_id(int id_cpu);
+void registrar_fd(int id_cpu, int fd, bool es_dispatch);
 
 #endif

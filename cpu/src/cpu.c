@@ -55,8 +55,10 @@ int main(int argc, char* argv[]){
     log_info(cpu_log, "Conexión a Kernel Interrupt exitosa");
 
     enviar_handshake_cpu(fd_kernel_dispatch, identificador_cpu);
+    enviar_handshake_cpu(fd_kernel_interrupt, identificador_cpu);
     log_info(cpu_log, "CPU %d: Handshake enviado al Kernel", identificador_cpu);
 
+    
     // Atender los mensajes
     pthread_t hilo_kernel_dispatch, hilo_kernel_interrupt, hilo_memoria, hilo_ciclo; 
    

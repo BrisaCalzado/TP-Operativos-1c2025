@@ -14,11 +14,11 @@ void* atender_kernel_cpu_interrupt(void* fd_ptr) {
         return NULL;
     }
     int id_cpu = extraer_int_buffer(handshake->buffer);
-    log_info(kernel_log, "Handshake CPU recibido (Interrupt): id_cpu=%d", id_cpu);
+    log_info(kernel_log, "Handshake CPU recibido (Interrupt): id_cpu =%d", id_cpu);
     destruir_paquete(handshake);
 
-    // Registrar la relación id_cpu <-> fd_cpu_interrupt en tu estructura compartida
-    registrar_interrupt_fd(id_cpu, fd_cpu_interrupt);
+    // Registrar la relación
+    registrar_fd(id_cpu, fd_cpu_interrupt,false);
 
     // Procesar mensajes
     bool control_key = true;
@@ -43,21 +43,6 @@ void* atender_kernel_cpu_interrupt(void* fd_ptr) {
 
     close(fd_cpu_interrupt);
     return NULL;
-}
-
-void registrar_interrupt_fd(int id_cpu, int fd_interrupt) {
-    pthread_mutex_lock(&mutex_conexiones_cpu);
-    t_cpu_conexion* cpu = buscar_conexion_por_id(id_cpu); 
-    if (cpu) {
-        cpu->fd_interrupt = fd_interrupt;
-    } else {
-        cpu = malloc(sizeof(t_cpu_conexion));
-        cpu->id_cpu = id_cpu;
-        cpu->fd_dispatch = -1;
-        cpu->fd_interrupt = fd_interrupt;
-        list_add(conexiones_cpu, cpu);
-    }
-    pthread_mutex_unlock(&mutex_conexiones_cpu);
 }
 
 void* aceptar_conexiones_interrupt(void* _) {
