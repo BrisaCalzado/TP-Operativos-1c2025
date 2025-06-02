@@ -47,6 +47,9 @@ int main(int argc, char* argv[]){
     fd_memoria = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
     log_info(cpu_log, "Conexión a Memoria exitosa");
 
+    //Obtener configuracion de paginacion
+    obtener_config_paginacion_memoria();
+
     //Conectarse con kernel
     fd_kernel_dispatch = crear_conexion(IP_KERNEL, PUERTO_KERNEL_DISPATCH);
     log_info(cpu_log, "Conexión a Kernel Dispatch exitosa");
@@ -98,9 +101,4 @@ int main(int argc, char* argv[]){
     return EXIT_SUCCESS;
 }
 
-/*
-tlb_init(
-        config_get_int_value(cpu_config, "ENTRADAS_TLB"),
-        config_get_string_value(cpu_config, "REEMPLAZO_TLB")
-    );
-*/
+

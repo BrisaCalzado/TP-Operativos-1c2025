@@ -11,7 +11,7 @@ void tlb_init(uint32_t entradas, const char* algoritmo) {
     
     tlb.entradas = list_create();
     tlb.cantidad_entradas = entradas;
-    tlb.algoritmo_reemplazo = strdup(algoritmo);  // REVISAR ESTO
+    tlb.algoritmo_reemplazo = strdup(algoritmo);
     pthread_mutex_init(&tlb.mutex, NULL);
     tlb.contador_tiempo = 0;
     

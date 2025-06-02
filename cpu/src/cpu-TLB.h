@@ -21,8 +21,6 @@ typedef struct {
     uint64_t contador_tiempo;           
 } t_tlb;
 
-// OJO CON LAS COSAS DE CONFIG
-
 extern t_tlb tlb;  // Variable global
 
 void tlb_init(uint32_t entradas, const char* algoritmo);
