@@ -6,6 +6,7 @@ int conectar_a_memoria() {
         log_error(kernel_log, "Error al conectar con Memoria");
         return -1;
     }
+    enviar_handshake_kernel(socket);
     log_info(kernel_log, "Conexión efímera con Memoria establecida");
     return socket;
 }

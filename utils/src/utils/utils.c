@@ -309,3 +309,10 @@ void enviar_handshake_cpu(int conexion, int id_cpu) {
     destruir_paquete(paquete);
 }
 
+void enviar_handshake_kernel(int conexion){
+
+    t_paquete* paquete = crear_paquete(HANDSHAKE_KERNEL, NULL);
+    enviar_paquete(paquete, conexion);
+
+    destruir_paquete(paquete);
+	}

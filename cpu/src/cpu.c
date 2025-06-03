@@ -3,7 +3,7 @@
 int main(int argc, char* argv[]){
     
     if (argc < 2){
-    printf("Introducir identificador de la interfaz CPU. Uso: ./bin/io [identificador]\n");
+    printf("Introducir identificador de la interfaz CPU. Uso: ./bin/cpu [identificador]\n");
     exit(EXIT_FAILURE);
     }
     
@@ -46,7 +46,8 @@ int main(int argc, char* argv[]){
     //Conectarse con memoria
     fd_memoria = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
     log_info(cpu_log, "Conexión a Memoria exitosa");
-
+    enviar_handshake_cpu(fd_memoria, identificador_cpu);
+    log_info(cpu_log, "CPU %d: Handshake enviado a Memoria", identificador_cpu);
     //Obtener configuracion de paginacion
     obtener_config_paginacion_memoria();
 

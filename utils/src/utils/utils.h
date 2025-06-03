@@ -30,6 +30,7 @@ typedef enum {
     DISPATCH_PROCESO,
     RESPUESTA_DISPATCH,
     HANDSHAKE_CPU,
+    HANDSHAKE_KERNEL,
     OPCODE_OBTENER_INSTRUCCION,
     OPCODE_INSTRUCCION,
     OPCODE_OBTENER_CONFIG_PAG,
@@ -38,8 +39,7 @@ typedef enum {
     OPCODE_WRITE,
     OPCODE_LEER_MEMORIA,
     OPCODE_VALOR_MEMORIA,
-    OPCODE_SYSCALL
-    /*HANDSHAKE, 
+    OPCODE_SYSCALL/*, 
     RTA_HANDSHAKE, 
     //kernel-memoria
     CREAR_PROCESO_KM, 
@@ -99,6 +99,7 @@ t_paquete* recibir_paquete(int socket_cliente);
 
 void enviar_handshake_cpu(int conexion, int id_cpu);
 void enviar_handshake_io(int conexion, char* nombre_io);
+void enviar_handshake_kernel(int conexion);
 
 
 #endif
