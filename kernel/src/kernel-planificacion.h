@@ -6,9 +6,7 @@
 #include <kernel-memoria.h>
 
 // Largo Plazo - FIFO
-void *planificador_largo_plazo(void* arg);
-void manejar_fifo();
-void manejar_pmcp();
+void *planificador_largo_plazo_fifo();
 bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso);
 void finalizar_proceso(t_pcb* pcb);
 void enviar_finalizacion_a_memoria(uint32_t pid);
