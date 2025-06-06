@@ -56,7 +56,7 @@ int main(int argc, char* argv[]) {
 
     //Lanzar hilo planificador de largo plazo
     pthread_t hilo_planificador_largo_plazo;
-    pthread_create(&hilo_planificador_largo_plazo, NULL, (void*)planificador_largo_plazo_fifo, NULL);
+    pthread_create(&hilo_planificador_largo_plazo, NULL, (void*)planificador_largo_plazo, (void*) ALGORITMO_INGRESO_A_READY); // pongo void para especificar que es puntero. despues en la funcion aclaro que es un char*
 
     //Lanzar hilo planificador de corto plazo
     pthread_t hilo_planificador_corto_plazo;
