@@ -1,41 +1,58 @@
 #include <kernel-planificacion.h>
 
-void *planificador_largo_plazo_fifo() {
+void *planificador_largo_plazo(void* arg) {
+    char* algoritmo = (char*)arg;
+    
     // Esperar Enter para comenzar (estado STOP)
     printf("Presioná Enter para iniciar la planificación de largo plazo...\n");
     getchar(); // bloquea hasta Enter
 
     while (1) {
-        sem_wait(&sem_nuevo_proceso); // Espera hasta que haya un proceso en NEW
+    sem_wait(&sem_nuevo_proceso); // Espera hasta que haya un proceso en NEW
         
-        // --- PRIORIDAD 1: Reintentar SUSP_READY antes que NEW ---
-        if (!squeue_is_empty(cola_susp_ready)) {
-            t_pcb* pcb = squeue_peek(cola_susp_ready);
-            if (solicitar_inicio_a_memoria(pcb->pid, pcb->tamanio_proceso)) {
-                squeue_pop(cola_susp_ready);
-                pcb_cambio_estado(pcb, READY);
-                squeue_push(cola_ready, pcb);
-                sem_post(&sem_procesos_en_ready);
-                continue;  // Volver a verificar SUSP_READY --> lo pusimos para priorizar reintentar procesos de cola_susp_ready antes que mirar cola_new --> para que no vaya directo al if de la cola de new
+    // --- PRIORIDAD 1: Reintentar SUSP_READY antes que NEW ---
+    if (!squeue_is_empty(cola_susp_ready)) {
+        t_pcb* pcb = squeue_peek(cola_susp_ready);
+        if (solicitar_inicio_a_memoria(pcb->pid, pcb->tamanio_proceso)) {
+            pcb = squeue_pop(cola_susp_ready);
+            pcb_cambio_estado(pcb, READY);
+            squeue_push(cola_ready, pcb);
+            sem_post(&sem_procesos_en_ready);
+            continue;  // Volver a verificar SUSP_READY --> lo pusimos para priorizar reintentar procesos de cola_susp_ready antes que mirar cola_new --> para que no vaya directo al if de la cola de new
+        }
+    }
+
+    // --- PRIORIDAD 2: Procesar NEW SEGUN ALGORITMO ---
+    if (!squeue_is_empty(cola_new)) {
+            if (strcmp(algoritmo, "FIFO") == 0) {
+                manejar_fifo();
+            } 
+            else if (strcmp(algoritmo, "PMCP") == 0) {
+                manejar_pmcp();
             }
         }
-
-        // --- PRIORIDAD 2: Procesar NEW (FIFO) ---
-       if (!squeue_is_empty(cola_new)) {
-            t_pcb* pcb = squeue_peek(cola_new);
-            log_info(kernel_log, "Intentando inicializar proceso PID: %d (tamaño: %u)", pcb->pid, pcb->tamanio_proceso);
-            if (solicitar_inicio_a_memoria(pcb->pid, pcb->tamanio_proceso)) {
-                squeue_pop(cola_new);
-                pcb_cambio_estado(pcb, READY);
-                squeue_push(cola_ready, pcb);
-                sem_post(&sem_procesos_en_ready);
-            } else {
-                log_info(kernel_log, "No hay espacio para PID %d. Esperando liberación...", pcb->pid);
-                sem_wait(&sem_espacio_memoria);  // Esperar a que se libere memoria
-            } // HACER EL SIGNAL CUANDO SE LIBERE EL ESPACIO EN MEMORIA!!!!!
-        } 
     }
-    return NULL;    
+    return NULL;
+}
+
+void manejar_fifo() {
+    t_pcb* pcb = squeue_peek(cola_new);
+    log_info(kernel_log, "Intentando inicializar proceso PID: %d (tamaño: %u)", pcb->pid, pcb->tamanio_proceso);
+    
+    if (solicitar_inicio_a_memoria(pcb->pid, pcb->tamanio_proceso)) {
+        pcb = squeue_pop(cola_new);
+        pcb_cambio_estado(pcb, READY);
+        squeue_push(cola_ready, pcb);
+        sem_post(&sem_procesos_en_ready);
+    } 
+    else {
+        log_info(kernel_log, "No hay espacio para PID %d. Esperando liberación...", pcb->pid);
+        sem_wait(&sem_espacio_memoria);  // NO SE SI ESTA BIEN ESTO ACA O SI DEBERIA SER UN BREAK
+    }   
+}
+
+void manejar_pmcp() {
+    //HACERR
 }
 
 bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
@@ -79,8 +96,6 @@ bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
     desconectar_de_memoria(socket_memoria);
     return resultado;
 }
-    
-    // tmb tiene que funcionar para los suspendidos
 
 
 
@@ -127,6 +142,8 @@ void finalizar_proceso(t_pcb* pcb) {
 
     // 5. Notificar al planificador para reintentar cargar procesos
     sem_post(&sem_espacio_memoria);
+    // NO SE SI VA ESE SEM_POST O SI VA sem_post(&sem_nuevo_proceso); O SI VAN LOS DOS, ETC
+    // IMPPPPPPPP ---------
 }
 
 void enviar_finalizacion_a_memoria(uint32_t pid) {
