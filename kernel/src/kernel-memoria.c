@@ -1,6 +1,8 @@
 #include <kernel-memoria.h>
 
 int conectar_a_memoria() {
+    log_info(kernel_log, "Conectando a memoria en %s:%s", IP_MEMORIA, PUERTO_MEMORIA);
+    
     int socket = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
     if(socket == -1) {
         log_error(kernel_log, "Error al conectar con Memoria");

@@ -20,4 +20,5 @@ void* squeue_pop(t_squeue* queue);
 bool squeue_is_empty(t_squeue* queue);
 uint32_t squeue_size(t_squeue* queue);
 void* squeue_get(t_squeue* queue, int index);
+void* squeue_remove_at(t_squeue* queue, int index);
 #endif

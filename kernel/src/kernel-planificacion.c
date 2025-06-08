@@ -6,9 +6,12 @@ void *planificador_largo_plazo(void* arg) {
     // Esperar Enter para comenzar (estado STOP)
     printf("Presioná Enter para iniciar la planificación de largo plazo...\n");
     getchar();
+    printf("Planificador de largo plazo iniciado.\n");
 
     while (1) {
+        log_info(kernel_log, "Esperando proceso nuevo en NEW...");
         sem_wait(&sem_nuevo_proceso); // // Espera hasta que haya un proceso en NEW
+        log_info(kernel_log, "Despertado: hay un proceso en NEW.");
 
         // Prioridad 1: Reintentar SUSP_READY antes que NEW
         if (!squeue_is_empty(cola_susp_ready)) {
@@ -43,6 +46,7 @@ void manejar_fifo() {
         pcb = squeue_pop(cola_new);
         pcb_cambio_estado(pcb, READY);
         squeue_push(cola_ready, pcb);
+        log_info(kernel_log, "Proceso PID %d encola en READY", pcb->pid);
         sem_post(&sem_procesos_en_ready);
     } 
     else {
@@ -52,15 +56,45 @@ void manejar_fifo() {
 }
 
 void manejar_pmcp() {
-    //HACERRRR
+    // Buscar el proceso más pequeño
+    t_pcb* mas_pequeno = NULL;
+    uint32_t min_tam = UINT32_MAX;
+    int index_pequeno = -1;
+    int count = squeue_size(cola_new);
+    
+    for (int i = 0; i < count; i++) {
+        t_pcb* current = squeue_get(cola_new, i);
+        if (current->tamanio_proceso < min_tam) {
+            mas_pequeno = current;
+            min_tam = current->tamanio_proceso;
+            index_pequeno = i;
+        }
+    }
+    
+    if (mas_pequeno) {
+        if (solicitar_inicio_a_memoria(mas_pequeno->pid, mas_pequeno->tamanio_proceso)) {
+            t_pcb* pcb_extraido = squeue_remove_at(cola_new, index_pequeno);
+            pcb_cambio_estado(pcb_extraido, READY);
+            squeue_push(cola_ready, pcb_extraido);
+            sem_post(&sem_procesos_en_ready);
+        } 
+        else {
+            log_info(kernel_log, "No hay espacio para PID %d. Esperando liberación...", mas_pequeno->pid); 
+            sem_wait(&sem_espacio_memoria); // NO SE SI ESTA BIEN ESTO ACA O SI DEBERIA SER UN BREAK
+        }
+    }
 }
 
 bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
+    log_info(kernel_log, "[MEM] Intentando conectar con Memoria para PID: %d", pid);
+    
     int socket_memoria = conectar_a_memoria();
     if (socket_memoria == -1) {
         log_error(kernel_log, "Error al conectar con Memoria para iniciar proceso PID: %d", pid);
         return false;
     }
+
+    log_info(kernel_log, "[MEM] Conectado con Memoria. Enviando solicitud de inicio para PID: %d", pid);
 
     // Crear y enviar la solicitud de inicio de proceso
     t_buffer* buffer = crear_buffer();
@@ -71,6 +105,8 @@ bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
     enviar_paquete(paquete, socket_memoria);
     destruir_paquete(paquete);  
 
+    log_info(kernel_log, "[MEM] Solicitud enviada. Esperando respuesta...");
+
     // Esperar respuesta de la memoria
     t_paquete* respuesta = recibir_paquete(socket_memoria);
     if (respuesta == NULL) {
@@ -78,6 +114,7 @@ bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
         desconectar_de_memoria(socket_memoria);
         return false;
     }
+    log_info(kernel_log, "[MEM] Respuesta recibida. Código de operación: %d", respuesta->codigo_operacion);
 
     bool resultado = false;
     if (respuesta->codigo_operacion == RESPUESTA_INICIO_PROCESO) {
@@ -107,17 +144,21 @@ Cada vez que se finaliza un proceso (libero memoria), se debería hacer: sem_pos
 void finalizar_proceso(t_pcb* pcb) {
     if (pcb == NULL) return;
 
+    uint32_t pid = pcb->pid; // Guardar PID antes de liberar
+    char* archivo = strdup(pcb->archivo_pseudocodigo); // Copiar nombre
+    uint32_t tamanio = pcb->tamanio_proceso; // Copiar tamaño
+
     // 1. Calcular tiempo en el estado actual antes de finalizar
     pcb_cambio_estado(pcb, EXIT);  // Esto actualizará las métricas del estado anterior
 
     // 2. Liberar memoria (comunicación con Memoria)
-    enviar_finalizacion_a_memoria(pcb->pid);
+    enviar_finalizacion_a_memoria(pid);
     
     // 3. Log de métricas
     log_info(kernel_log, "============================================");
-    log_info(kernel_log, "MÉTRICAS DEL PROCESO PID: %d", pcb->pid);
-    log_info(kernel_log, "Archivo: %s", pcb->archivo_pseudocodigo);
-    log_info(kernel_log, "Tamaño: %u bytes", pcb->tamanio_proceso);
+    log_info(kernel_log, "MÉTRICAS DEL PROCESO PID: %d", pid);
+    log_info(kernel_log, "Archivo: %s", archivo);
+    log_info(kernel_log, "Tamaño: %u bytes", tamanio);
     log_info(kernel_log, "--------------------------------------------");
     
     // Log de cada estado
@@ -140,11 +181,13 @@ void finalizar_proceso(t_pcb* pcb) {
 
     // 4. Liberar PCB y recursos
     destruir_pcb(pcb);
-    log_info(kernel_log, "## PID %d - Finalliza el proceso.", pcb->pid);  // log obligatorio 
+    free(archivo);
+    
+    log_info(kernel_log, "## PID %d - Finaliza el proceso.", pid);
 
     // 5. Notificar al planificador para reintentar cargar procesos
     sem_post(&sem_espacio_memoria);
-    // NO SE SI VA ESE SEM_POST O SI VA sem_post(&sem_nuevo_proceso); O SI VAN LOS DOS, ETCAdd commentMore actions
+    // NO SE SI VA ESE SEM_POST O SI VA sem_post(&sem_nuevo_proceso); O SI VAN LOS DOS, 
     // IMPPPPPPPP ---------
 }
 
@@ -155,7 +198,7 @@ void enviar_finalizacion_a_memoria(uint32_t pid) {
         return;
     }
 
-    // 1. Crear y enviar paquete de finalización (igual que solicitar_inicio_a_memoria)
+    // 1. Crear y enviar paquete de finalización 
     t_buffer* buffer = crear_buffer();
     cargar_uint32_buffer(buffer, pid);  // Solo necesitamos enviar el PID
 

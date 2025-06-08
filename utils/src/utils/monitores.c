@@ -62,3 +62,14 @@ void* squeue_get(t_squeue* queue, int index) {
     pthread_mutex_unlock(queue->mutex);
     return element;
 }
+
+void* squeue_remove_at(t_squeue* queue, int index) {
+    if (queue == NULL || index < 0 || index >= queue_size(queue->cola)) 
+        return NULL;
+    
+    pthread_mutex_lock(queue->mutex);
+    void* element = list_remove(queue->cola->elements, index);
+    pthread_mutex_unlock(queue->mutex);
+    
+    return element;
+}
