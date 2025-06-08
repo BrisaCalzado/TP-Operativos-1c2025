@@ -9,6 +9,8 @@
 void *planificador_largo_plazo(void* arg);
 void manejar_fifo();
 void manejar_pmcp();
+int comparar_tamanio_procesos(t_pcb* a, t_pcb* b);
+void remover_de_cola_new_por_pid(uint32_t pid);
 bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso);
 void finalizar_proceso(t_pcb* pcb);
 void enviar_finalizacion_a_memoria(uint32_t pid);

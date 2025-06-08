@@ -9,8 +9,10 @@ void *planificador_largo_plazo(void* arg) {
     printf("Planificador de largo plazo iniciado.\n");
 
     while (1) {
-        log_info(kernel_log, "Esperando proceso nuevo en NEW...");
+        log_info(kernel_log, "Buscando procesos en NEW");
         sem_wait(&sem_nuevo_proceso); // // Espera hasta que haya un proceso en NEW
+        //sem_wait(&sem_espacio_memoria); // OJO SI PONGO ESTE SEMAFORO NO AVANZA EN LA CONSOLA
+        //VER SI ESTA BIEN PONER LOS 2 SEMAFOROS (EN ESPECIAL VER SI ESTA BIEN EL 2DO SEMAFORO)
         log_info(kernel_log, "Despertado: hay un proceso en NEW.");
 
         // Prioridad 1: Reintentar SUSP_READY antes que NEW
@@ -26,7 +28,7 @@ void *planificador_largo_plazo(void* arg) {
         }
 
         // Prioridad 2: Procesar NEW según algoritmo
-        if (!squeue_is_empty(cola_new)) {
+        if (!squeue_is_empty(cola_new) && squeue_is_empty(cola_susp_ready)) {
             if (strcmp(algoritmo, "FIFO") == 0) {
                 manejar_fifo();
             } 
@@ -39,6 +41,8 @@ void *planificador_largo_plazo(void* arg) {
 }
 
 void manejar_fifo() {
+    log_info(kernel_log, "Algoritmo de largo plazo: FIFO");
+
     t_pcb* pcb = squeue_peek(cola_new);
     log_info(kernel_log, "Intentando inicializar proceso PID: %d (tamaño: %u)", pcb->pid, pcb->tamanio_proceso);
     
@@ -51,38 +55,72 @@ void manejar_fifo() {
     } 
     else {
         log_info(kernel_log, "No hay espacio para PID %d. Esperando liberación...", pcb->pid);
-        sem_wait(&sem_espacio_memoria); // NO SE SI ESTA BIEN ESTO ACA O SI DEBERIA SER UN BREAK
+        //sem_wait(&sem_espacio_memoria); // NO SE SI ESTA BIEN ESTO ACA O SI DEBERIA SER UN BREAK
+        // decidi por ahora dejarlo sin semaforo, es decir salimos y esperamos nueva notificacion
     }
 }
 
 void manejar_pmcp() {
-    // Buscar el proceso más pequeño
-    t_pcb* mas_pequeno = NULL;
-    uint32_t min_tam = UINT32_MAX;
-    int index_pequeno = -1;
+    log_info(kernel_log, "Algoritmo de largo plazo: PMCP");
+    
+    // Crear lista temporal ordenada por tamaño
+    t_list* procesos_ordenados = list_create();
     int count = squeue_size(cola_new);
     
+    // Copiar todos los procesos a la lista temporal
     for (int i = 0; i < count; i++) {
-        t_pcb* current = squeue_get(cola_new, i);
-        if (current->tamanio_proceso < min_tam) {
-            mas_pequeno = current;
-            min_tam = current->tamanio_proceso;
-            index_pequeno = i;
+        list_add(procesos_ordenados, squeue_get(cola_new, i));
+    }
+    
+    // Ordenar por tamaño ascendente
+    list_sort(procesos_ordenados, (void*)comparar_tamanio_procesos);
+    
+    // Intentar ingresar todos los posibles en orden
+    bool espacio_disponible = true;
+    while (espacio_disponible && !list_is_empty(procesos_ordenados)) {
+        t_pcb* mas_pequeno = list_remove(procesos_ordenados, 0);
+        
+        if (solicitar_inicio_a_memoria(mas_pequeno->pid, mas_pequeno->tamanio_proceso)) {
+            // Remover de cola_new (implementar esta función)
+            remover_de_cola_new_por_pid(mas_pequeno->pid);
+            pcb_cambio_estado(mas_pequeno, READY);
+            squeue_push(cola_ready, mas_pequeno);
+            sem_post(&sem_procesos_en_ready);
+            log_info(kernel_log, "Proceso PID %d (tamaño %u) encola en READY", 
+                    mas_pequeno->pid, mas_pequeno->tamanio_proceso);
+        } else {
+            espacio_disponible = false;
+            log_info(kernel_log, "No hay espacio para PID %d. Esperando liberación...", mas_pequeno->pid); 
+            // Devolver a la lista para futuros intentos
+            list_add(procesos_ordenados, mas_pequeno);
         }
     }
     
-    if (mas_pequeno) {
-        if (solicitar_inicio_a_memoria(mas_pequeno->pid, mas_pequeno->tamanio_proceso)) {
-            t_pcb* pcb_extraido = squeue_remove_at(cola_new, index_pequeno);
-            pcb_cambio_estado(pcb_extraido, READY);
-            squeue_push(cola_ready, pcb_extraido);
-            sem_post(&sem_procesos_en_ready);
-        } 
-        else {
-            log_info(kernel_log, "No hay espacio para PID %d. Esperando liberación...", mas_pequeno->pid); 
-            sem_wait(&sem_espacio_memoria); // NO SE SI ESTA BIEN ESTO ACA O SI DEBERIA SER UN BREAK
+    list_destroy(procesos_ordenados);
+}
+
+int comparar_tamanio_procesos(t_pcb* a, t_pcb* b) {
+    if (a->tamanio_proceso < b->tamanio_proceso) return -1;
+    if (a->tamanio_proceso > b->tamanio_proceso) return 1;
+    return 0;
+}
+
+void remover_de_cola_new_por_pid(uint32_t pid) {
+    //bool removido = false;
+    pthread_mutex_lock(cola_new->mutex);
+
+    for (int i = 0; i < list_size(cola_new->cola->elements); i++) {
+        t_pcb* pcb = list_get(cola_new->cola->elements, i);
+        if (pcb->pid == pid) {
+            list_remove(cola_new->cola->elements, i);
+            // destruir_pcb(pcb); // FIJARME SI TENGO QUE DESTRUIR ACA EL PCB
+            //removido = true;
+            break;
         }
     }
+
+    pthread_mutex_unlock(cola_new->mutex);
+    //return removido;  // Indica si se encontró y removió el elemento
 }
 
 bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
@@ -133,10 +171,6 @@ bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
     desconectar_de_memoria(socket_memoria);
     return resultado;
 }
-    
-    // tmb tiene que funcionar para los suspendidos
-
-
 
 /*
 Cada vez que se finaliza un proceso (libero memoria), se debería hacer: sem_post(&sem_espacio_memoria);  // Notificar al planificador
@@ -187,6 +221,8 @@ void finalizar_proceso(t_pcb* pcb) {
 
     // 5. Notificar al planificador para reintentar cargar procesos
     sem_post(&sem_espacio_memoria);
+    sem_post(&sem_nuevo_proceso);
+    // revisar si esta bien que esten los 2 semaforos
     // NO SE SI VA ESE SEM_POST O SI VA sem_post(&sem_nuevo_proceso); O SI VAN LOS DOS, 
     // IMPPPPPPPP ---------
 }
