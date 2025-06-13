@@ -37,6 +37,9 @@ int main(int argc, char* argv[]) {
     dispositivos_io = list_create();
     pthread_mutex_init(&mutex_dispositivos_io, NULL);
     
+    //Variables para planificacion corto plazo
+    //proceso_actual_en_cpu = NULL;       
+    tiempo_ejecucion_actual = 0; 
 
     //Crear colas de planificación
     cola_new = squeue_create();
@@ -60,7 +63,7 @@ int main(int argc, char* argv[]) {
 
     //Lanzar hilo planificador de corto plazo
     pthread_t hilo_planificador_corto_plazo;
-    pthread_create(&hilo_planificador_corto_plazo, NULL, (void*)planificador_corto_plazo_fifo, NULL);
+    pthread_create(&hilo_planificador_corto_plazo, NULL, (void*)planificador_corto_plazo, NULL);
 
     //Iniciar server de Kernel (sockets pasivos)
     fd_cpu_dispatch_listener = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_log, "CPU: Dispatch");

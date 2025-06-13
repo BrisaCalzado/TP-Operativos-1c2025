@@ -12,6 +12,8 @@
 #include <commons/log.h>
 #include <commons/config.h>
 
+//#include <kernel-pcb.h>
+
 //Variables Globales
 
 extern t_log* kernel_log;
@@ -56,4 +58,7 @@ extern sem_t sem_procesos_en_ready;
 
 extern t_list* conexiones_cpu; // lista global, protegida con mutex
 extern pthread_mutex_t mutex_conexiones_cpu;
+
+//extern t_pcb* proceso_actual_en_cpu;       
+extern uint32_t tiempo_ejecucion_actual; 
 #endif

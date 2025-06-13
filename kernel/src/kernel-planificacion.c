@@ -260,16 +260,43 @@ void enviar_finalizacion_a_memoria(uint32_t pid) {
 
 
 // -------------------CORTO PLAZO
-void *planificador_corto_plazo_fifo() {
-    log_info(kernel_log, "Iniciando planificador de corto plazo FIFO");
+
+// ver si le tengo que pasar las variabe¿les con lainfo del archivo de pseudocodigo como parametros !!!!
+void *planificador_corto_plazo() {
+    log_info(kernel_log, "Planificador de corto plazo iniciado - Algoritmo: %s", ALGORITMO_CORTO_PLAZO);
 
     while (1) {
         sem_wait(&sem_procesos_en_ready);  // Espera bloqueante hasta que haya procesos
         
-        t_pcb* pcb = squeue_peek(cola_ready);
+        t_pcb* pcb = NULL;
+
+        if (strcmp(ALGORITMO_CORTO_PLAZO, "FIFO") == 0) {
+            pcb = squeue_peek(cola_ready);
+            squeue_pop(cola_ready);
+            // NO SE SI VAN LOS 2 O CON SOLO POP ES SUFICIENTE
+            // o hacer squeue_remove(cola_ready, pcb); en monitors
+        }
+        else if (strcmp(ALGORITMO_CORTO_PLAZO, "SJF") == 0) {
+            pcb = obtener_proceso_sjf(cola_ready);
+        }
+        else if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
+            pcb = obtener_proceso_srt(cola_ready);
+        } else {
+            log_error(kernel_log, "Algoritmo de planificación no reconocido: %s", ALGORITMO_CORTO_PLAZO);
+            continue;
+        }
+
+        if (pcb == NULL) {
+            log_warning(kernel_log, "No hay procesos en READY");
+            continue;
+        }
+        
         pcb_cambio_estado(pcb, EXEC);
         log_info(kernel_log, "## (%d) - Proceso seleccionado para ejecución", pcb->pid);
-            
+
+        //proceso_actual_en_cpu = pcb;  // Actualizar proceso en CPU
+        tiempo_ejecucion_actual = 0;  // Resetear contador // Para la rafaga
+
         // Enviar proceso a CPU
         enviar_proceso_a_cpu(pcb);
             
@@ -280,6 +307,14 @@ void *planificador_corto_plazo_fifo() {
         procesar_respuesta_cpu(pcb, respuesta);
     }
     return NULL;
+}
+
+t_pcb* obtener_proceso_sjf(t_squeue* cola_ready) {
+    return NULL; // SACAR, LO PUSE PARA QUE NO TIRE WARNING YA QU ESTA VACIA 
+}
+
+t_pcb* obtener_proceso_srt(t_squeue* cola_ready) {
+    return NULL; // SACAR, LO PUSE PARA QUE NO TIRE WARNING YA QU ESTA VACIA 
 }
 
 void enviar_proceso_a_cpu(t_pcb* pcb) {
