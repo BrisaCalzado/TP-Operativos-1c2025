@@ -22,6 +22,9 @@ typedef struct {
     clock_t tiempo_inicio_estado; // Para calcular tiempo en estado actual
     char * archivo_pseudocodigo;
     uint32_t tamanio_proceso;
+    // Campos nuevos para planificación SJF/SRT
+    double estimacion_rafaga;      // Estimación actual de la ráfaga de CPU
+    double tiempo_ejecutado;      // Para SRT (lleva cuenta del tiempo ya ejecutado)
 } t_pcb;
 
 

@@ -45,8 +45,6 @@ int TIEMPO_SUSPENSION;
 char* LOG_LEVEL;
 // PUSIMOS TODOS LOS PUERTOS COMO CHAR, A PESAR DE SER INT para usar la funcion del tp0
 
-
-
 sem_t sem_nuevo_proceso;    // Semáforo para notificar llegada de procesos a NEW
 sem_t sem_espacio_memoria;  // Semáforo para notificar liberación de memoria
 sem_t sem_procesos_en_ready;  // Semáforo para notificar procesos en READY
@@ -55,6 +53,8 @@ sem_t sem_procesos_en_ready;  // Semáforo para notificar procesos en READY
 t_list* conexiones_cpu; // lista global, protegida con mutex
 pthread_mutex_t mutex_conexiones_cpu;
 
-
+// Variables para planificación corto plazo
+//t_pcb* proceso_actual_en_cpu;       // Puntero al PCB del proceso actualmente en ejecución
+uint32_t tiempo_ejecucion_actual;   // Tiempo acumulado de ejecución del proceso actual (en ms)
 
 #endif 

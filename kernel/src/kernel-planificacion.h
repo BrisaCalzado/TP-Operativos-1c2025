@@ -16,7 +16,9 @@ void finalizar_proceso(t_pcb* pcb);
 void enviar_finalizacion_a_memoria(uint32_t pid);
 
 //Corto Plazo - FIFO
-void *planificador_corto_plazo_fifo();
+void *planificador_corto_plazo();
+t_pcb* obtener_proceso_sjf(t_squeue* cola_ready);
+t_pcb* obtener_proceso_srt(t_squeue* cola_ready);
 void enviar_proceso_a_cpu(t_pcb* pcb);
 t_respuesta_cpu recibir_respuesta_cpu();
 void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta);
