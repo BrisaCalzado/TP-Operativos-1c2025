@@ -308,11 +308,22 @@ void enviar_handshake_cpu(int conexion, int id_cpu) {
     // Liberar recursos 
     destruir_paquete(paquete);
 }
-
+/*
 void enviar_handshake_kernel(int conexion){
 
     t_paquete* paquete = crear_paquete(HANDSHAKE_KERNEL, NULL);
     enviar_paquete(paquete, conexion);
 
     destruir_paquete(paquete);
-	}
+	}*/
+	//harcodeo el tamanio?
+void enviar_handshake_kernel(int conexion, int tamanio) {
+    t_buffer* buffer_handshake = crear_buffer();
+    //cargar_string_buffer(buffer_handshake, tamanio);
+	cargar_uint32_buffer(buffer_handshake, tamanio);
+
+    t_paquete* paquete = crear_paquete(HANDSHAKE_KERNEL, buffer_handshake);
+    enviar_paquete(paquete, conexion);
+
+    destruir_paquete(paquete);
+}

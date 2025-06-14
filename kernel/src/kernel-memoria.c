@@ -8,7 +8,7 @@ int conectar_a_memoria() {
         log_error(kernel_log, "Error al conectar con Memoria");
         return -1;
     }
-    enviar_handshake_kernel(socket);
+    enviar_handshake_kernel(socket, 126); //el tamanio 126 para probar, luego lo cambiamos
     log_info(kernel_log, "Conexión efímera con Memoria establecida");
     return socket;
 }

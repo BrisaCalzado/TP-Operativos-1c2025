@@ -46,6 +46,7 @@ int main(int argc, char* argv[]){
     //Conectarse con memoria
     fd_memoria = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
     log_info(cpu_log, "Conexión a Memoria exitosa");
+log_info(cpu_log, "FD conectado a Memoria: %d", fd_memoria);
     enviar_handshake_cpu(fd_memoria, identificador_cpu);
     log_info(cpu_log, "CPU %d: Handshake enviado a Memoria", identificador_cpu);
     //Obtener configuracion de paginacion

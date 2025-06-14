@@ -99,7 +99,7 @@ t_paquete* recibir_paquete(int socket_cliente);
 
 void enviar_handshake_cpu(int conexion, int id_cpu);
 void enviar_handshake_io(int conexion, char* nombre_io);
-void enviar_handshake_kernel(int conexion);
+void enviar_handshake_kernel(int conexion, int tamanio); // el tamanio del proceso 
 
 
 #endif

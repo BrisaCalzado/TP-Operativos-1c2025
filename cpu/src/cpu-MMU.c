@@ -15,8 +15,15 @@ void obtener_config_paginacion_memoria() {
     t_paquete* paquete = crear_paquete(OPCODE_OBTENER_CONFIG_PAG, buffer);
     enviar_paquete(paquete, fd_memoria);
     destruir_paquete(paquete);
-
+log_info(cpu_log, "esperando paquete config_pag de memoria");
     t_paquete* respuesta = recibir_paquete(fd_memoria);
+log_info(cpu_log, "recibio respuesta del fdmemoria: %d", fd_memoria);
+    if (respuesta == NULL) {
+log_error(cpu_log, "No se recibió el paquete de configuración de Memoria");
+    return;
+}
+log_info(cpu_log, "Paquete de configuración recibido desde Memoria");
+
     config_paginacion.tam_pagina = extraer_uint32_buffer(respuesta->buffer);
     config_paginacion.niveles = extraer_uint32_buffer(respuesta->buffer);
     config_paginacion.entradas_por_tabla = extraer_uint32_buffer(respuesta->buffer);
