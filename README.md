@@ -1,7 +1,4 @@
-# tp-scaffold
-
-Esta es una plantilla de proyecto diseñada para generar un TP de Sistemas
-Operativos de la UTN FRBA.
+# The SysOps Team TP
 
 ## Dependencias
 
@@ -29,6 +26,11 @@ cd kernel
 make
 ./bin/kernel
 ```
+Orden:
+- Memoria
+- Kernel: Path: proceso1.psc Tamaño: 126
+- I/O: Nombre del dispositivo
+- CPU: Identificador
 
 ## Importar desde Visual Studio Code
 
