@@ -4,6 +4,8 @@
 #include <gestor-memoria.h>
 #include <memoria-kernel.h>
 #include <memoria-cpu.h>
+#include <memoria-admin.h>
+
 
 //Variables Globales
 
@@ -27,5 +29,7 @@ char* LOG_LEVEL;
 char* DUMP_PATH;
 char* PATH_INSTRUCCIONES;
 
+t_list* procesos_en_memoria;
+t_memoria_system* memoria_global = NULL;
 
 #endif 

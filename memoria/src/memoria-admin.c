@@ -1,14 +1,43 @@
 #include <memoria-admin.h>
 
-t_memoria* crear_memoria() {
-    t_memoria* memoria = malloc(sizeof(t_memoria));
-    memoria->espacio_libre = 1024,
-    memoria->procesos = NULL;
-    memoria->cantidad_procesos = 0;
-    return memoria;
-}
 
-void cargar_instrucciones(t_memoria* memoria, int pid, const char* filename) {
+void* atender_memoria_cliente(void* fd_ptr) {
+    int fd = *(int*)fd_ptr;
+    free(fd_ptr);
+
+    log_info(memoria_log, "Esperando handshake...");
+    t_paquete* handshake = recibir_paquete(fd);
+
+    if (!handshake) {
+        log_warning(memoria_log, "Cliente desconectado antes de handshake.");
+        close(fd);
+        return NULL;
+    }
+
+    switch (handshake->codigo_operacion) {
+        case HANDSHAKE_KERNEL:
+            log_info(memoria_log, "## Kernel Conectado - FD del socket:%d", fd);//obligatorio
+            destruir_paquete(handshake);
+            atender_memoria_kernel(fd); // Atender la sesión efímera de Kernel (cierra el fd adentro)
+            break;
+        case HANDSHAKE_CPU:
+            log_info(memoria_log, "Cliente identificado: CPU (fd=%d)", fd);
+            destruir_paquete(handshake);
+            atender_memoria_cpu(fd); // Atender la sesión persistente de CPU (no cierra el fd, puede quedar abierta)
+            break;
+        default:
+            log_warning(memoria_log, "Cliente con handshake desconocido (fd=%d)", fd);
+            destruir_paquete(handshake);
+            close(fd);
+            break;
+    }
+    return NULL;
+    }
+
+
+
+
+/* void cargar_instrucciones(t_memoria* memoria, int pid, const char* filename) {
     FILE* file = fopen(filename, "r");
     if (!file) {
         log_error(memoria_log, "Error al abrir archivo");
@@ -57,4 +86,4 @@ char** obtener_instrucciones(t_memoria* memoria, int pid, int* cantidad) {
 
 int obtener_espacio_libre(t_memoria* memoria) {
     return memoria->espacio_libre;
-}
+} */

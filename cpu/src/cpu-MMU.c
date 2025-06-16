@@ -11,10 +11,8 @@ t_config_paginacion config_paginacion;
 
 //Obtengo los datos del config de memoria para la paginación
 void obtener_config_paginacion_memoria() {
-    t_buffer* buffer = crear_buffer();
-    t_paquete* paquete = crear_paquete(OPCODE_OBTENER_CONFIG_PAG, buffer);
-    enviar_paquete(paquete, fd_memoria);
-    destruir_paquete(paquete);
+    enviar_codigo(fd_memoria, OPCODE_OBTENER_CONFIG_PAG);
+
 log_info(cpu_log, "esperando paquete config_pag de memoria");
     t_paquete* respuesta = recibir_paquete(fd_memoria);
 log_info(cpu_log, "recibio respuesta del fdmemoria: %d", fd_memoria);

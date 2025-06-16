@@ -1,6 +1,6 @@
 #include <memoria-cpu.h>
 
-//void* atender_memoria_cpu() { //no se si tengo qu eponer prototipo
+
 void* atender_memoria_cpu(int fd_cpu) {
     t_paquete* handshake = recibir_paquete(fd_cpu);
     if (!handshake || handshake->codigo_operacion != HANDSHAKE_CPU) {
@@ -16,9 +16,13 @@ void* atender_memoria_cpu(int fd_cpu) {
   bool control_key = 1;
   
   while (control_key) {
-      int cod_op = recibir_operacion(fd_cpu);  // no se si puse el fd correspondiente (puede ser el listener)
+      log_info(memoria_log, "Esperando operación de CPU (fd=%d)", fd_cpu);
+      int cod_op = recibir_operacion(fd_cpu);
+      log_info(memoria_log, "Recibido paquete de CPU (fd=%d)", fd_cpu);
+
       switch (cod_op) {
         case OPCODE_OBTENER_CONFIG_PAG:
+        log_info(memoria_log, "Recibida solicitud de config_pag");
         //preparamos el paquete con la config_pag
                 t_buffer* buffer = crear_buffer();
                 cargar_uint32_buffer(buffer, TAM_PAGINA);

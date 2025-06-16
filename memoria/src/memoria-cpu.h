@@ -5,7 +5,7 @@
 #include <gestor-memoria.h>
 
 
-void* atender_memoria_cpu();
+void* atender_memoria_cpu(int fd);
 
 
 #endif

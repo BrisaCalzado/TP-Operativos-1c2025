@@ -106,6 +106,10 @@ int esperar_cliente(int socket_servidor, t_log* log, char* msj)
 	return socket_cliente;
 }
 
+int enviar_codigo(int socket, int codigo) {
+    return send(socket, &codigo, sizeof(int), 0);
+}
+
 int recibir_operacion(int socket_cliente)
 {
 	int cod_op;
@@ -308,14 +312,7 @@ void enviar_handshake_cpu(int conexion, int id_cpu) {
     // Liberar recursos 
     destruir_paquete(paquete);
 }
-/*
-void enviar_handshake_kernel(int conexion){
 
-    t_paquete* paquete = crear_paquete(HANDSHAKE_KERNEL, NULL);
-    enviar_paquete(paquete, conexion);
-
-    destruir_paquete(paquete);
-	}*/
 	//harcodeo el tamanio?
 void enviar_handshake_kernel(int conexion, int tamanio) {
     t_buffer* buffer_handshake = crear_buffer();

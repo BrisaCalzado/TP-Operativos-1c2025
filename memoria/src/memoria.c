@@ -24,28 +24,39 @@ int main(int argc, char* argv[]) {
     PATH_INSTRUCCIONES = config_get_string_value(memoria_config, "PATH_INSTRUCCIONES");
 
 
+ // Inicializar estructuras
+    memoria_global = malloc(sizeof(t_memoria_system));
+    memoria_global->espacio_usuario = malloc(TAM_MEMORIA);
+    memoria_global->procesos = list_create();
+    memoria_global->frames_totales = TAM_MEMORIA / TAM_PAGINA;
+    memoria_global->frames_libres = memoria_global->frames_totales;
+    pthread_mutex_init(&memoria_global->mutex, NULL);
+
+    //Inicializar swap
+////////
+
     //Iniciar servidor de memoria
     fd_memoria = iniciar_servidor(PUERTO_ESCUCHA, memoria_log, "Memoria Iniciada");
 
-    //Esperar conexion de Kernel   ---> NO SE SI ESTA BIEN QUE ESTE
-    log_info(memoria_log, "Esperando a Kernel");
-    fd_kernel = esperar_cliente(fd_memoria, memoria_log, "KERNEL");
+    while (1) {
+        int fd_cliente = esperar_cliente(fd_memoria, memoria_log, "");
+        if (fd_cliente < 0)
+        continue;
 
-    //Esperar conexion de Cpu
-    log_info(memoria_log, "Esperando a la CPU");
-    fd_cpu = esperar_cliente(fd_memoria, memoria_log, "CPU");
+        pthread_t hilo;
+        int* fd_ptr = malloc(sizeof(int));
+        *fd_ptr = fd_cliente;
+        pthread_create(&hilo, NULL, (void*)atender_memoria_cliente, fd_ptr);
+        pthread_detach(hilo);
+    }
 
-    //Atender los mensajes de CPU 
-    pthread_t hilo_cpu;
-    pthread_create(&hilo_cpu, NULL, (void*)atender_memoria_cpu, NULL);
-    pthread_join(hilo_cpu, NULL);
-
-    //Atender los mensajes de CPU - Interrupt
-    pthread_t hilo_kernel;
-    pthread_create(&hilo_kernel, NULL, (void*)atender_memoria_kernel, NULL);
-    pthread_join(hilo_cpu, NULL);
+    return EXIT_SUCCESS;
 
  }
+
+
+
+
 
 
 

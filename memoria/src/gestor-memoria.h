@@ -12,6 +12,8 @@
 #include <commons/log.h>
 #include <commons/config.h>
 
+#include <memoria-estructuras.h>
+
 //Variables Globales
 
 extern t_log* memoria_log;
@@ -34,7 +36,11 @@ extern char* LOG_LEVEL;
 extern char* DUMP_PATH;
 extern char* PATH_INSTRUCCIONES;
 
-typedef struct {
+// Lista global de procesos en memoria
+extern t_list* procesos_en_memoria;
+extern t_memoria_system* memoria_global;
+
+/* typedef struct {
     int pid;
     char** instrucciones;
     int cantidad_instrucciones;
@@ -45,5 +51,9 @@ typedef struct {
     t_proceso* procesos;
     int cantidad_procesos;
 } t_memoria;
+ */
+
+
+
 
 #endif 
