@@ -8,30 +8,14 @@ void* atender_memoria_kernel(int fd_kernel) {
         close(fd_kernel);
         return NULL;
     }
+    log_info(memoria_log_debug, "reconocio paquete de kernel"); 
     // Procesar el pedido (INICIAR_PROCESO, FINALIZAR_PROCESO, etc.)
     switch (paquete->codigo_operacion) {
-        case INICIAR_PROCESO: {
+        case INICIAR_PROCESO: { 
+                    log_info(memoria_log_debug, "reconocio inic proc"); 
           atender_kernel_iniciar_proceso(fd_kernel, paquete);
-          destruir_paquete(paquete);
           close(fd_kernel);
           break;
-           /*  // --- INICIALIZACIÓN DE PROCESO ---
-            uint32_t pid = extraer_uint32_buffer(paquete->buffer);
-            uint32_t tamanio = extraer_uint32_buffer(paquete->buffer);
-
-            log_info(memoria_log, "Solicitud de inicio para PID: %d (Tamaño: %d)", pid, tamanio);
-
-            // ¿Hay espacio suficiente?
-            if (hay_espacio(tamanio)) {
-                if (crear_estructuras_administrativas(pid, tamanio)) { // tu propia función
-                    enviar_respuesta_simple(fd_kernel, RESPUESTA_INICIO_PROCESO, 1);
-                } else {
-                    enviar_respuesta_simple(fd_kernel, RESPUESTA_INICIO_PROCESO, 0);
-                }
-            } else {
-                enviar_respuesta_simple(fd_kernel, RESPUESTA_INICIO_PROCESO, 0);
-            }
-            break; */
         }
 
         /* case SUSPENDER_PROCESO: {
@@ -144,61 +128,50 @@ void atender_kernel_iniciar_proceso(int fd, t_paquete* paquete) {
     log_info(memoria_log, "Solicitud de inicio para PID: %d (Tamaño: %d)", pid, tamanio);
 
     // Chequear si hay espacio suficiente
-/*     if (!hay_espacio(tamanio)) {
+    if (!hay_espacio(tamanio)) {
+        log_info(memoria_log_debug, "no hay espacio"); 
         enviar_respuesta_simple(fd, RESPUESTA_INICIO_PROCESO, 0);
         return;
-    } */
+    }
 
     // Reservar estructuras administrativas
     t_proceso_memoria* nuevo_proceso = malloc(sizeof(t_proceso_memoria));
+    if (nuevo_proceso == NULL) {
+    log_error(memoria_log_debug, "Error al reservar memoria para el proceso.");
+    enviar_respuesta_simple(fd, RESPUESTA_INICIO_PROCESO, 0);
+    return;
+}
     nuevo_proceso->pid = pid;
     nuevo_proceso->tamanio = tamanio;
+    
 
     // Crear tablas de páginas multinivel
-    //nuevo_proceso->tablas_de_paginas = crear_tablas_paginas_multinivel(pid, tamanio);
+    nuevo_proceso->tabla_raiz = crear_tabla_pagina_nivel(0, CANTIDAD_NIVELES);
 
     // Cargar instrucciones desde archivo de pseudocódigo
     char path_pseudocodigo[256];
     snprintf(path_pseudocodigo, sizeof(path_pseudocodigo), "%s/%d.pseudocodigo", PATH_INSTRUCCIONES, pid);
-    //cargar_instrucciones(memoria_global, pid, path_pseudocodigo);
+    ///////cargar_instrucciones(memoria_global, pid, path_pseudocodigo);
 
     // Inicializar métricas y otros campos 
 
-    // Agregar a la lista global
-    list_add(procesos_en_memoria, nuevo_proceso);
+    // Agregar a la lista global no me andan los muteeex
+    //pthread_mutex_lock(memoria_global->mutex);
+    list_add(memoria_global->procesos, nuevo_proceso);
+    //pthread_mutex_unlock(memoria_global->mutex);
 
     log_info(memoria_log, "## PID: %d - Proceso Creado - Tamaño: %d", pid, tamanio);
     enviar_respuesta_simple(fd, RESPUESTA_INICIO_PROCESO, 1);
 }
 
 
-/* t_list* crear_tablas_paginas_multinivel(uint32_t pid, uint32_t tamanio) {
-    t_list* tablas = list_create();
-    // Ejemplo: crear N tablas según niveles y entradas por tabla
-    for (int nivel = 0; nivel < CANTIDAD_NIVELES; ++nivel) {
-        t_tabla_pagina_nivel* tabla = malloc(sizeof(t_tabla_pagina_nivel));
-        tabla->entradas = list_create();
-        for (int e = 0; e < ENTRADAS_POR_TABLA; ++e) {
-            t_entrada_pagina* entrada = malloc(sizeof(t_entrada_pagina));
-            entrada->nro_pagina = e;
-            entrada->marco = -1; // sin asignar
-            entrada->presente = false;
-            entrada->modificada = false;
-            list_add(tabla->entradas, entrada);
-        }
-        list_add(tablas, tabla);
-    }
-    return tablas;
-}
- */
 
-void enviar_respuesta_simple(int fd, int codigo_op, uint32_t ok) {
-    t_buffer* buffer = crear_buffer();
-    cargar_uint32_buffer(buffer, ok);
-    t_paquete* respuesta = crear_paquete(codigo_op, buffer);
-    enviar_paquete(respuesta, fd);
-    destruir_paquete(respuesta);
-}
+
+
+
+
+
+
 
 /* void enviar_buffer_lectura(int fd, void* datos, size_t tamanio) {
     t_buffer* buffer = crear_buffer();

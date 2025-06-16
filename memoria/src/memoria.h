@@ -29,7 +29,8 @@ char* LOG_LEVEL;
 char* DUMP_PATH;
 char* PATH_INSTRUCCIONES;
 
-t_list* procesos_en_memoria;
-t_memoria_system* memoria_global = NULL;
 
+t_memoria_system* memoria_global = NULL;
+uint32_t CANTIDAD_FRAMES;
+bool* bitmap_frames; // arreglo de bools: true si está ocupado, false si está libre
 #endif 

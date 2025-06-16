@@ -11,7 +11,7 @@
 
 #include <commons/log.h>
 #include <commons/config.h>
-
+#include <config.h>
 #include <memoria-estructuras.h>
 
 //Variables Globales
@@ -37,8 +37,10 @@ extern char* DUMP_PATH;
 extern char* PATH_INSTRUCCIONES;
 
 // Lista global de procesos en memoria
-extern t_list* procesos_en_memoria;
+
 extern t_memoria_system* memoria_global;
+extern uint32_t CANTIDAD_FRAMES;
+extern bool* bitmap_frames; 
 
 /* typedef struct {
     int pid;

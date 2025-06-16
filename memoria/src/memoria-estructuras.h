@@ -5,17 +5,22 @@ typedef struct t_tabla_pagina t_tabla_pagina; // Forward declaration (Anunciar a
 //esto lo hago pq se referencian mutuamente
 
 typedef struct {
-    int frame; // Solo válido en el último nivel. -1 si no está en memoria
-    bool presente;
-    bool modificada;
-    int swap_offset; // -1 si no está en SWAP
-    t_tabla_pagina* subtabla; // NULL si es una entrada del último nivel
-} t_entrada_tabla_pagina;
+    int frame;                  // -1 si no tiene marco asignado (último nivel)
+    bool presente;              // si está en memoria
+    bool modificada;            // dirty bit
+    int swap_offset;           // offset en SWAP, -1 si no fue bajada
+    t_tabla_pagina* subtabla;   // NULL si es último nivel
+} t_entrada_tabla_paginas;
 
 
+typedef struct t_tabla_pagina{
+    t_entrada_tabla_paginas* entradas;
+} t_tabla_pagina;
+
+// Dirección lógica descompuesta
 typedef struct {
-    uint32_t* entradas; // Índices para cada nivel
-    uint32_t offset; // Desplazamiento dentro de la página
+    uint32_t* entradas; // Array con los índices por nivel (se genera al traducir)
+    uint32_t offset;    // Offset dentro de la página
 } t_direccion_logica;
 
 
@@ -48,3 +53,24 @@ typedef struct {
     int frames_totales; // Marcos totales
     pthread_mutex_t mutex; // Para concurrencia
 } t_memoria_system;
+
+//copy de struct de diego
+/* typedef struct {
+    int ocupado;      // 0 = libre, 1 = ocupado
+    int pid;          // PID del proceso
+    int pagina;       // Número de página asignada
+} t_frame; */
+
+/*typedef struct {
+    int cantidad_frames;
+    t_frame* frames;
+    t_config_memoria* config;
+} t_memoria_principal;
+
+ memprincipal + system 
+typedef struct {
+    t_memoria_principal* memoria_principal;
+    t_list* procesos; // Lista de t_proceso_memoria*
+    pthread_mutex_t mutex;
+} t_memoria_system;
+ */

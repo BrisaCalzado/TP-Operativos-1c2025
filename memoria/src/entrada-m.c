@@ -1,7 +1,6 @@
 
-//#include "entrada-m.h"
-#include "config.h"
-#include "gestor-memoria.h"
+#include "entrada-m.h"
+
 typedef struct {
     int ocupado;      // 0 = libre, 1 = ocupado
     int pid;          // PID del proceso que usa este marco

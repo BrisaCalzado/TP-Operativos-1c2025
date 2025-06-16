@@ -6,7 +6,7 @@ int main(int argc, char* argv[]) {
     memoria_log = iniciar_logger("memoria.log", "MEMORIA_LOG", 1, LOG_LEVEL_INFO);
    
 
-    memoria_log_debug = iniciar_logger("memoria-debugging.log", "MEMORIA_LOG", 0, LOG_LEVEL_DEBUG);
+    memoria_log_debug = iniciar_logger("memoria-debugging.log", "MEMORIA_LOG", 1, LOG_LEVEL_DEBUG);
    
 
     memoria_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/memoria/memoria_config.config"); 
@@ -32,6 +32,9 @@ int main(int argc, char* argv[]) {
     memoria_global->frames_libres = memoria_global->frames_totales;
     pthread_mutex_init(&memoria_global->mutex, NULL);
 
+    CANTIDAD_FRAMES = TAM_MEMORIA / TAM_PAGINA;
+    bitmap_frames = calloc(CANTIDAD_FRAMES, sizeof(bool)); // todos en false al inicio
+    //memoria_global = inicializar_memoria_system(conf);
     //Inicializar swap
 ////////
 
