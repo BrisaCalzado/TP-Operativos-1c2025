@@ -297,7 +297,7 @@ void *planificador_corto_plazo() {
         pcb_cambio_estado(pcb, EXEC);
         log_info(kernel_log, "## (%d) - Proceso seleccionado para ejecución", pcb->pid);
 
-        //proceso_actual_en_cpu = pcb;  // Actualizar proceso en CPU
+        proceso_actual_en_cpu = pcb;  // Actualizar proceso en CPU
         tiempo_ejecucion_actual = 0;  // Resetear contador // Para la rafaga
 
         // Enviar proceso a CPU

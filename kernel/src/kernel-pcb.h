@@ -27,6 +27,7 @@ typedef struct {
     double tiempo_ejecutado;      // Para SRT (lleva cuenta del tiempo ya ejecutado)
 } t_pcb;
 
+extern t_pcb* proceso_actual_en_cpu; // variable que inicializo en el main de kernel.c y la uso en corto plazo. pero que si la ponia en el gestor me tiraba error por eso la puse aca       
 
 t_pcb* crear_pcb(uint32_t pid, char* archivo_pseudocodigo, uint32_t tamanio_proceso);
 
