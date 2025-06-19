@@ -22,6 +22,7 @@ void *planificador_largo_plazo(void* arg) {
                 pcb = squeue_pop(cola_susp_ready);
                 pcb_cambio_estado(pcb, READY);
                 squeue_push(cola_ready, pcb);
+                evaluar_desalojo_srt(pcb);
                 sem_post(&sem_procesos_en_ready);
                 continue; // Volver a verificar SUSP_READY --> lo pusimos para priorizar reintentar procesos de cola_susp_ready antes que mirar cola_new --> para que no vaya directo al if de la cola de new
             }
@@ -51,6 +52,7 @@ void manejar_fifo() {
         pcb_cambio_estado(pcb, READY);
         squeue_push(cola_ready, pcb);
         log_info(kernel_log, "Proceso PID %d encola en READY", pcb->pid);
+        evaluar_desalojo_srt(pcb);
         sem_post(&sem_procesos_en_ready);
     } 
     else {
@@ -84,9 +86,9 @@ void manejar_pmcp() {
             remover_de_cola_new_por_pid(mas_pequeno->pid);
             pcb_cambio_estado(mas_pequeno, READY);
             squeue_push(cola_ready, mas_pequeno);
+            log_info(kernel_log, "Proceso PID %d (tamaño %u) encola en READY", mas_pequeno->pid, mas_pequeno->tamanio_proceso);
+            evaluar_desalojo_srt(mas_pequeno);
             sem_post(&sem_procesos_en_ready);
-            log_info(kernel_log, "Proceso PID %d (tamaño %u) encola en READY", 
-                    mas_pequeno->pid, mas_pequeno->tamanio_proceso);
         } else {
             espacio_disponible = false;
             log_info(kernel_log, "No hay espacio para PID %d. Esperando liberación...", mas_pequeno->pid); 
@@ -421,6 +423,7 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
             log_info(kernel_log, "## (%d) - Proceso devuelto por FIN_INSTRUCCION", pcb->pid);
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb); // FIFO: vuelve al final de la cola
+            evaluar_desalojo_srt(pcb);
             sem_post(&sem_procesos_en_ready);
             break;
             
@@ -439,7 +442,39 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
             log_info(kernel_log, "## (%d) - Motivo de devolución desconocido: %d", pcb->pid, respuesta.motivo);
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb);
+            evaluar_desalojo_srt(pcb);
             sem_post(&sem_procesos_en_ready);
             break;
+    }
+}
+
+void evaluar_desalojo_srt(t_pcb* pcb_nuevo) {
+    if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") != 0 || proceso_actual_en_cpu == NULL) {
+        // No es SRT o no hay proceso corriendo -> nada que hacer
+        return;
+    }
+
+    double tiempo_restante_nuevo = pcb_nuevo->estimacion_rafaga - pcb_nuevo->tiempo_ejecutado;
+    if (tiempo_restante_nuevo < 0) tiempo_restante_nuevo = 0;
+
+    double tiempo_restante_actual = proceso_actual_en_cpu->estimacion_rafaga - proceso_actual_en_cpu->tiempo_ejecutado;
+    if (tiempo_restante_actual < 0) tiempo_restante_actual = 0;
+
+    if (tiempo_restante_nuevo < tiempo_restante_actual) {
+        log_info(kernel_log, "## %d - Desalojado por algoritmo SJF/SRT", proceso_actual_en_cpu->pid); // log obligatorio
+
+        // Desalojar el proceso actual en CPU
+        enviar_interrupcion_cpu(proceso_actual_en_cpu->pid);
+
+        // Cambiar estado del proceso desalojado
+        pcb_cambio_estado(proceso_actual_en_cpu, READY);
+
+        // Reingresar proceso desalojado a READY
+        squeue_push(cola_ready, proceso_actual_en_cpu);
+
+        //Evaluar posible desalojo del desalojado --> NO SE SI ES NECESARIA ESTA LINEA
+        evaluar_desalojo_srt(proceso_actual_en_cpu);
+
+        sem_post(&sem_procesos_en_ready); 
     }
 }

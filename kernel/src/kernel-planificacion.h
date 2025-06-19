@@ -23,4 +23,7 @@ void enviar_proceso_a_cpu(t_pcb* pcb);
 t_respuesta_cpu recibir_respuesta_cpu();
 void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta);
 
+//Ambos
+void evaluar_desalojo_srt(t_pcb* pcb_nuevo);
+
 #endif
