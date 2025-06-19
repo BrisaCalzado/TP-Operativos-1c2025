@@ -81,7 +81,6 @@ void manejar_pmcp() {
         t_pcb* mas_pequeno = list_remove(procesos_ordenados, 0);
         
         if (solicitar_inicio_a_memoria(mas_pequeno->pid, mas_pequeno->tamanio_proceso)) {
-            // Remover de cola_new (implementar esta función)
             remover_de_cola_new_por_pid(mas_pequeno->pid);
             pcb_cambio_estado(mas_pequeno, READY);
             squeue_push(cola_ready, mas_pequeno);
@@ -106,7 +105,6 @@ int comparar_tamanio_procesos(t_pcb* a, t_pcb* b) {
 }
 
 void remover_de_cola_new_por_pid(uint32_t pid) {
-    //bool removido = false;
     pthread_mutex_lock(cola_new->mutex);
 
     for (int i = 0; i < list_size(cola_new->cola->elements); i++) {
@@ -114,13 +112,11 @@ void remover_de_cola_new_por_pid(uint32_t pid) {
         if (pcb->pid == pid) {
             list_remove(cola_new->cola->elements, i);
             // destruir_pcb(pcb); // FIJARME SI TENGO QUE DESTRUIR ACA EL PCB
-            //removido = true;
             break;
         }
     }
 
     pthread_mutex_unlock(cola_new->mutex);
-    //return removido;  // Indica si se encontró y removió el elemento
 }
 
 bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
@@ -276,8 +272,6 @@ void *planificador_corto_plazo() {
         if (strcmp(ALGORITMO_CORTO_PLAZO, "FIFO") == 0) {
             pcb = squeue_peek(cola_ready);
             squeue_pop(cola_ready);
-            // NO SE SI VAN LOS 2 O CON SOLO POP ES SUFICIENTE
-            // o hacer squeue_remove(cola_ready, pcb); en monitors
         }
         else if (strcmp(ALGORITMO_CORTO_PLAZO, "SJF") == 0) {
             pcb = obtener_proceso_sjf(cola_ready);
@@ -312,8 +306,34 @@ void *planificador_corto_plazo() {
     return NULL;
 }
 
-t_pcb* obtener_proceso_sjf(t_squeue* cola_ready) {
-    return NULL; // SACAR, LO PUSE PARA QUE NO TIRE WARNING YA QU ESTA VACIA 
+t_pcb* obtener_proceso_sjf(t_squeue* cola_ready) { // elegimos proceso con menor estimacion_rafaga (variable que esta en el pcb)
+    if (squeue_is_empty(cola_ready)) {
+        return NULL;
+    }
+    
+    // Buscar el proceso con la ráfaga estimada más corta
+    t_pcb* proceso_seleccionado = NULL;
+    double menor_estimacion = -1;
+    int indice_seleccionado = -1; // me guardo el indce para no tener que recorrer de nuevo la cola para eleminar el proceso 
+    
+    pthread_mutex_lock(cola_ready->mutex);
+    for (int i = 0; i < queue_size(cola_ready->cola); i++) {
+        t_pcb* pcb = list_get(cola_ready->cola->elements, i);  // list_get no me saca el elemento de mi cola_ready. El element esta dentro del t_queue
+        if (proceso_seleccionado == NULL || pcb->estimacion_rafaga < menor_estimacion) {
+            proceso_seleccionado = pcb;
+            menor_estimacion = pcb->estimacion_rafaga;
+            indice_seleccionado = i;
+        }
+    }
+
+    // Eliminar el proceso seleccionado de la cola_ready (si se encontro)
+    if (indice_seleccionado != -1) {
+        list_remove(cola_ready->cola->elements, indice_seleccionado);
+    }
+
+    pthread_mutex_unlock(cola_ready->mutex);
+
+    return proceso_seleccionado;
 }
 
 t_pcb* obtener_proceso_srt(t_squeue* cola_ready) {
