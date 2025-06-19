@@ -337,7 +337,41 @@ t_pcb* obtener_proceso_sjf(t_squeue* cola_ready) { // elegimos proceso con menor
 }
 
 t_pcb* obtener_proceso_srt(t_squeue* cola_ready) {
-    return NULL; // SACAR, LO PUSE PARA QUE NO TIRE WARNING YA QU ESTA VACIA 
+    if (squeue_is_empty(cola_ready)) {
+        return NULL;
+    }
+
+    t_pcb* proceso_seleccionado = NULL;
+    double menor_tiempo_restante = -1;
+    int indice_seleccionado = -1;
+
+    pthread_mutex_lock(cola_ready->mutex);
+    
+    // Buscar proceso con menor tiempo restante en ready
+    for (int i = 0; i < queue_size(cola_ready->cola); i++) {
+        t_pcb* pcb = list_get(cola_ready->cola->elements, i);
+        double tiempo_restante = pcb->estimacion_rafaga - pcb->tiempo_ejecutado;
+        
+        // Asegurar que el tiempo restante no sea negativo
+        if (tiempo_restante < 0) {
+            tiempo_restante = 0;
+        }
+
+        if (proceso_seleccionado == NULL || tiempo_restante < menor_tiempo_restante) {
+            proceso_seleccionado = pcb;
+            menor_tiempo_restante = tiempo_restante;
+            indice_seleccionado = i;
+        }
+    }
+
+    // Remover el seleccionado de ready (si existe)
+    if (indice_seleccionado != -1) {
+        list_remove(cola_ready->cola->elements, indice_seleccionado);
+    }
+    
+    pthread_mutex_unlock(cola_ready->mutex);
+
+    return proceso_seleccionado;
 }
 
 void enviar_proceso_a_cpu(t_pcb* pcb) {
