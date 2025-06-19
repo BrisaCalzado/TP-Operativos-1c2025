@@ -39,14 +39,10 @@ typedef enum {
     OPCODE_WRITE,
     OPCODE_LEER_MEMORIA,
     OPCODE_VALOR_MEMORIA,
-    OPCODE_SYSCALL/*, 
-    RTA_HANDSHAKE, 
-    //kernel-memoria
-    CREAR_PROCESO_KM, 
-    RTA_CREAR_PROCESO_MK
-    //cpu memoria
-    y asi con todo
-*/
+    OPCODE_SYSCALL,
+    OPCODE_LEER_PAGINA,
+    OPCODE_VALOR_PAGINA,
+    OPCODE_ACTUALIZAR_PAGINA
 }op_code;
 
 typedef struct {

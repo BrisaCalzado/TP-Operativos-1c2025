@@ -1,11 +1,4 @@
-#include<cpu-MMU.h>
-#include<cpu-TLB.h>
-
-typedef struct {
-    uint32_t tam_pagina;
-    uint32_t niveles;
-    uint32_t entradas_por_tabla;
-} t_config_paginacion;
+#include<cpu-paginacion.h>
 
 t_config_paginacion config_paginacion;
 
@@ -13,37 +6,42 @@ t_config_paginacion config_paginacion;
 void obtener_config_paginacion_memoria() {
     enviar_codigo(fd_memoria, OPCODE_OBTENER_CONFIG_PAG);
 
-log_info(cpu_log, "esperando paquete config_pag de memoria");
+    log_info(cpu_log_debug, "esperando paquete config_pag de memoria");
     t_paquete* respuesta = recibir_paquete(fd_memoria);
-log_info(cpu_log, "recibio respuesta del fdmemoria: %d", fd_memoria);
+    log_info(cpu_log_debug, "recibio respuesta del fdmemoria: %d", fd_memoria);
+
     if (respuesta == NULL) {
-log_error(cpu_log, "No se recibió el paquete de configuración de Memoria");
-    return;
-}
-log_info(cpu_log, "Paquete de configuración recibido desde Memoria");
+        log_error(cpu_log_debug, "No se recibió el paquete de configuración de Memoria");
+        return;
+    }
+    log_info(cpu_log_debug, "Paquete de configuración recibido desde Memoria");
 
     config_paginacion.tam_pagina = extraer_uint32_buffer(respuesta->buffer);
     config_paginacion.niveles = extraer_uint32_buffer(respuesta->buffer);
     config_paginacion.entradas_por_tabla = extraer_uint32_buffer(respuesta->buffer);
     destruir_paquete(respuesta);
 
-    log_info(cpu_log, "Configuración de paginación obtenida: TAM_PAGINA=%d, NIVELES=%d, ENTRADAS_POR_TABLA=%d",
+    config_paginacion.cache_habilitada = (ENTRADAS_CACHE > 0);
+    config_paginacion.tlb_habilitada = (ENTRADAS_TLB > 0);
+
+    log_info(cpu_log_debug, "Configuración de paginación obtenida: TAM_PAGINA=%d, NIVELES=%d, ENTRADAS_POR_TABLA=%d",
              config_paginacion.tam_pagina, config_paginacion.niveles, config_paginacion.entradas_por_tabla);
 }
 
 uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
     if(config_paginacion.tam_pagina == 0) {
-        log_error(cpu_log, "Configuración de paginación no inicializada");
+        log_error(cpu_log_debug, "Configuración de paginación no inicializada");
         return -1;
     }
     
     // 1. Calcular número de página y desplazamiento
     uint32_t nro_pagina = (uint32_t)floor(dir_logica / config_paginacion.tam_pagina);
     uint32_t desplazamiento = dir_logica % config_paginacion.tam_pagina;
-    
-    // 2. Consultar TLB primero (si está habilitada)
+
+   
+    // 2. Consultar TLB 
     uint32_t marco = -1;
-    if(tlb.cantidad_entradas > 0) {
+    if(config_paginacion.tlb_habilitada) {
         marco = tlb_obtener_marco(pid, nro_pagina);
     }
     

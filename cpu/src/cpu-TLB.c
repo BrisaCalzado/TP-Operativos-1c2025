@@ -1,4 +1,5 @@
-#include <cpu-TLB.h>
+#include <cpu-paginacion.h>
+
 
 t_tlb tlb; // SI O SI HAY QUE DEJARLA TMB ACA PORQUE SINO NO FUNCIONA
 
@@ -139,7 +140,6 @@ void tlb_destroy() {
     log_info(cpu_log, "TLB destruida correctamente");
 }
 
-
 void tlb_limpiar_por_proceso(uint32_t pid) {
     pthread_mutex_lock(&tlb.mutex);
 
@@ -153,5 +153,3 @@ void tlb_limpiar_por_proceso(uint32_t pid) {
 
     pthread_mutex_unlock(&tlb.mutex);
 }
-
-

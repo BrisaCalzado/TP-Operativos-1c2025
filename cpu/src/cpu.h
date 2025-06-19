@@ -7,8 +7,7 @@
 #include <cpu-kernel-interrupt.h>
 #include <cpu-memoria.h>
 #include <cpu-ciclo-instruccion.h>
-#include <cpu-MMU.h>
-#include <cpu-TLB.h>
+#include <cpu-paginacion.h>
 
 //Variables Globales
 

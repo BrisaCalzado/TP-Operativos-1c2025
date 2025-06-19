@@ -15,9 +15,10 @@ int main(int argc, char* argv[]){
     cpu_log = iniciar_logger(log_file, "CPU", true, LOG_LEVEL_INFO);
     log_info(cpu_log, "CPU %d iniciada", identificador_cpu);
 
-    //cpu_log_debug = iniciar_logger("cpu-debugging.log", "CPU_LOG", 0, LOG_LEVEL_DEBUG);
-    //nunca lo usamos asi q no se si vale la pena tenerlo
-
+    char debug_file[50];
+    sprintf(debug_file, "logs/cpu%d-debug.log", identificador_cpu);
+    cpu_log_debug = iniciar_logger(debug_file, "CPU_DEBUG", true, LOG_LEVEL_DEBUG);
+    
     cpu_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/cpu/cpu_config.config"); 
     
     IP_MEMORIA = config_get_string_value(cpu_config, "IP_MEMORIA");
@@ -34,6 +35,9 @@ int main(int argc, char* argv[]){
 
     //Inicializacion de TLB
     tlb_init(ENTRADAS_TLB, REEMPLAZO_TLB);
+    
+    //Inicializacion de CACHE
+    cache_init(ENTRADAS_CACHE, REEMPLAZO_CACHE);
 
     //Inicializar contexto
     contexto_actual.pid = 0;
@@ -45,23 +49,22 @@ int main(int argc, char* argv[]){
 
     //Conectarse con memoria
     fd_memoria = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
-    log_info(cpu_log, "Conexión a Memoria exitosa");
-log_info(cpu_log, "FD conectado a Memoria: %d", fd_memoria);
+    log_info(cpu_log_debug, "Conexión a Memoria exitosa");
+    log_info(cpu_log_debug, "FD conectado a Memoria: %d", fd_memoria);
     enviar_handshake_cpu(fd_memoria, identificador_cpu);
-    log_info(cpu_log, "CPU %d: Handshake enviado a Memoria", identificador_cpu);
+    log_info(cpu_log_debug, "CPU %d: Handshake enviado a Memoria", identificador_cpu);
     //Obtener configuracion de paginacion
     obtener_config_paginacion_memoria();
 
     //Conectarse con kernel
     fd_kernel_dispatch = crear_conexion(IP_KERNEL, PUERTO_KERNEL_DISPATCH);
-    log_info(cpu_log, "Conexión a Kernel Dispatch exitosa");
 
     fd_kernel_interrupt = crear_conexion(IP_KERNEL, PUERTO_KERNEL_INTERRUPT);
-    log_info(cpu_log, "Conexión a Kernel Interrupt exitosa");
+    log_info(cpu_log_debug, "Conexión a Kernel Interrupt exitosa");
 
     enviar_handshake_cpu(fd_kernel_dispatch, identificador_cpu);
     enviar_handshake_cpu(fd_kernel_interrupt, identificador_cpu);
-    log_info(cpu_log, "CPU %d: Handshake enviado al Kernel", identificador_cpu);
+    log_info(cpu_log_debug, "CPU %d: Handshake enviado al Kernel", identificador_cpu);
 
     
     // Atender los mensajes
@@ -80,6 +83,9 @@ log_info(cpu_log, "FD conectado a Memoria: %d", fd_memoria);
 
     // Liberar recursos 
     
+    tlb_destroy();
+    cache_destroy();
+
     // Cerrar conexiones
     close(fd_memoria);
     close(fd_kernel_dispatch);
