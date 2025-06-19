@@ -113,13 +113,16 @@ void cache_limpiar_por_proceso(uint32_t pid) {
     for(int i = list_size(cache.entradas)-1; i >= 0; i--) {
         t_entrada_cache* entrada = list_get(cache.entradas, i);
         
-        if(entrada->modificada) {
-            cache_escribir_entrada_a_memoria(pid, entrada);
+        if(entrada->pid == pid){
+            if(entrada->modificada) {
+                cache_escribir_entrada_a_memoria(pid, entrada);
+            }
+        
+            free(entrada->contenido);
+            free(entrada);
+            list_remove(cache.entradas, i);
         }
         
-        free(entrada->contenido);
-        free(entrada);
-        list_remove(cache.entradas, i);
     }
     
     pthread_mutex_unlock(&cache.mutex);
@@ -131,7 +134,7 @@ void cache_actualizar_memoria(uint32_t pid) {
     for(int i = 0; i < list_size(cache.entradas); i++) {
         t_entrada_cache* entrada = list_get(cache.entradas, i);
 
-        if(entrada->modificada) {
+        if(entrada->modificada && entrada->pid == pid) {
             cache_escribir_entrada_a_memoria(pid, entrada);
             entrada->modificada = false;
         }
@@ -171,7 +174,7 @@ void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, const char* conteni
     t_entrada_cache* victima = list_get(cache.entradas, indice_victima);
     
     if(victima->modificada) {
-        cache_escribir_entrada_a_memoria(pid, victima);
+        cache_escribir_entrada_a_memoria(victima->pid, victima);
     }
     
     free(victima->contenido);
@@ -234,6 +237,8 @@ void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada) {
     t_paquete* paquete = crear_paquete(OPCODE_ACTUALIZAR_PAGINA, buffer);
     enviar_paquete(paquete, fd_memoria);
     destruir_paquete(paquete);
+
+    entrada->modificada = false;
     
     // Log obligatotio
     log_info(cpu_log, "PID: %d - Memory Update - Página: %d", pid, entrada->pagina);

@@ -9,6 +9,8 @@ typedef struct {
     uint32_t tam_pagina;
     uint32_t niveles;
     uint32_t entradas_por_tabla;
+    bool cache_habilitada;
+    bool tlb_habilitada;
 } t_config_paginacion;
 
 extern t_config_paginacion config_paginacion;
@@ -48,6 +50,7 @@ void tlb_limpiar_por_proceso(uint32_t pid);
 //CACHE
 
 typedef struct {
+    uint32_t pid; 
     uint32_t pagina;
     char* contenido;
     bool modificada;

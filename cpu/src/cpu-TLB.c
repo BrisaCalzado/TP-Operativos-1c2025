@@ -1,6 +1,5 @@
 #include <cpu-paginacion.h>
 
-
 t_tlb tlb; // SI O SI HAY QUE DEJARLA TMB ACA PORQUE SINO NO FUNCIONA
 
 void tlb_init(uint32_t entradas, const char* algoritmo) {
