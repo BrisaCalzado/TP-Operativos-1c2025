@@ -42,7 +42,8 @@ typedef enum {
     OPCODE_SYSCALL,
     OPCODE_LEER_PAGINA,
     OPCODE_VALOR_PAGINA,
-    OPCODE_ACTUALIZAR_PAGINA
+    OPCODE_ACTUALIZAR_PAGINA,
+    INTERRUPCION_PROCESO
 }op_code;
 
 typedef struct {
@@ -68,6 +69,7 @@ typedef struct {
     uint32_t pid;
     uint32_t pc_actualizado;
     t_motivo_devolucion motivo;
+    // agregar double rafaga_ejecutada;
 } t_respuesta_cpu;
 
 int crear_conexion(char *ip, char* puerto); // OJOO CHAR

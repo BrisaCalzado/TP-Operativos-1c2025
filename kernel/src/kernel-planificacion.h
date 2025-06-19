@@ -22,8 +22,8 @@ t_pcb* obtener_proceso_srt(t_squeue* cola_ready);
 void enviar_proceso_a_cpu(t_pcb* pcb);
 t_respuesta_cpu recibir_respuesta_cpu();
 void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta);
-
-//Ambos
 void evaluar_desalojo_srt(t_pcb* pcb_nuevo);
+void actualizar_estimacion_rafaga(t_pcb* pcb);
+void enviar_interrupcion_cpu(uint32_t pid);
 
 #endif

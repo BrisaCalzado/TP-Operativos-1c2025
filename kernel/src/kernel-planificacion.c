@@ -416,11 +416,15 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
     
     // Actualizar PC del proceso
     pcb->program_counter = respuesta.pc_actualizado;
+
+    //Actualizo tiempo ejecutado 
+    pcb->tiempo_ejecutado += tiempo_ejecucion_actual;  // revisar
     
     // Manejar según el motivo de devolución
     switch (respuesta.motivo) {
         case FIN_INSTRUCCION:
             log_info(kernel_log, "## (%d) - Proceso devuelto por FIN_INSTRUCCION", pcb->pid);
+            actualizar_estimacion_rafaga(pcb);
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb); // FIFO: vuelve al final de la cola
             evaluar_desalojo_srt(pcb);
@@ -437,6 +441,14 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
             log_info(kernel_log, "## (%d) - Proceso devuelto por FIN_PROCESO", pcb->pid);
             finalizar_proceso(pcb);
             break;
+
+        /*case INTERRUPCION_SRT:
+            log_info(kernel_log, "## (%d) - Proceso devuelto por INTERRUPCION_SRT", pcb->pid);
+            pcb_cambio_estado(pcb, READY);
+            squeue_push(cola_ready, pcb);
+            evaluar_desalojo_srt(pcb);
+            sem_post(&sem_procesos_en_ready);
+            break;*/
             
         default:
             log_info(kernel_log, "## (%d) - Motivo de devolución desconocido: %d", pcb->pid, respuesta.motivo);
@@ -477,4 +489,28 @@ void evaluar_desalojo_srt(t_pcb* pcb_nuevo) {
 
         sem_post(&sem_procesos_en_ready); 
     }
+}
+
+void actualizar_estimacion_rafaga(t_pcb* pcb) {
+    double estimacion_anterior = pcb->estimacion_rafaga; // Est(n)
+    double rafaga_real = tiempo_ejecucion_actual;  // R(n)
+
+    // Fórmula: Est(n+1) = α * R(n) + (1 - α) * Est(n)
+
+    double nueva_estimacion = ALFA * rafaga_real + (1 - ALFA) * estimacion_anterior;
+    pcb->estimacion_rafaga = nueva_estimacion;
+    pcb->tiempo_ejecutado = 0; // Reset para la próxima ráfaga
+
+    log_debug(kernel_log_debug, "PID %d - Nueva estimación: %.2f (R: %.2f, α: %d)", pcb->pid, pcb->estimacion_rafaga, rafaga_real, ALFA);
+}
+
+void enviar_interrupcion_cpu(uint32_t pid) {
+    log_info(kernel_log, "Enviando interrupción de CPU para desalojar PID %d", pid);
+
+    t_buffer* buffer = crear_buffer();
+    cargar_uint32_buffer(buffer, pid);
+
+    t_paquete* paquete = crear_paquete(INTERRUPCION_PROCESO, buffer);
+    enviar_paquete(paquete, fd_cpu_interrupt);
+    destruir_paquete(paquete);
 }
