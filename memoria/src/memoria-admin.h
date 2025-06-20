@@ -6,6 +6,7 @@
 #include <entrada-m.h>
 #include <memoria-kernel.h>
 #include <memoria-cpu.h>
+#include <memoria-estructuras.h>
 
 
 t_memoria_system* inicializar_memoria_system(t_config_memoria* config);
@@ -14,6 +15,9 @@ void enviar_respuesta_simple(int fd, int codigo_op, uint32_t ok);
 bool hay_espacio(uint32_t tamanio_proceso);
 void cargar_instrucciones(t_proceso_memoria* proceso, const char* path);
 t_tabla_pagina* crear_tabla_pagina_nivel(int nivel_actual, int niveles_totales);
+t_proceso_memoria* buscar_proceso(uint32_t pid);
+int get_swap_slot_libre(t_proceso_memoria* proceso);
+void escribir_pagina_swap(int swap_offset, void* origen, size_t tamanio);
 
 //t_memoria* crear_memoria();
 //void cargar_instrucciones(t_memoria* memoria, int pid, const char* filename);
