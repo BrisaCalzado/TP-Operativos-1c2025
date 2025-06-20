@@ -5,6 +5,7 @@
 #include <memoria-kernel.h>
 #include <memoria-cpu.h>
 #include <memoria-admin.h>
+#include "memoria-global.h"
 
 
 //Variables Globales
