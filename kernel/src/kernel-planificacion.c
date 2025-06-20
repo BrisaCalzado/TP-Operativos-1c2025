@@ -431,12 +431,20 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
             
             if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
                 //hay que replanificar
-                //pcb_cambio_estado(pcb, READY);
-                //squeue_push(cola_ready, pcb); // FIFO: vuelve al final de la cola
-                evaluar_desalojo_srt(pcb); // y mandar
-                //sem_post(&sem_procesos_en_ready);
+                pcb_cambio_estado(pcb, READY);
+                squeue_push(cola_ready, pcb); 
+                
+                t_pcb* proximo = obtener_proceso_srt(cola_ready);
+                if (proximo != NULL) {
+                    pcb_cambio_estado(proximo, EXEC);
+                    if(proximo != proceso_actual_en_cpu) {
+                        log_info(kernel_log, "## (%d) - Desalojado por algoritmo SJF/SRT", proceso_actual_en_cpu->pid);
+                    }
+                    proceso_actual_en_cpu = proximo;
+                    enviar_proceso_a_cpu(proximo);
+                }
             } else {
-                enviar_proceso_a_cpu(pcb);
+                enviar_proceso_a_cpu(pcb); // al no replanificar mando el mismo
             }
             break;
             
