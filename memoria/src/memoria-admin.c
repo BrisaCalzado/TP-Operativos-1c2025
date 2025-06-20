@@ -35,8 +35,9 @@ void* atender_memoria_cliente(void* fd_ptr) {
             break;
         case HANDSHAKE_CPU:
             log_info(memoria_log, "Cliente identificado: CPU (fd=%d)", fd);
-            destruir_paquete(handshake);
-            atender_memoria_cpu(fd); // Atender la sesión persistente de CPU (no cierra el fd, puede quedar abierta)
+            //destruir_paquete(handshake);
+            //atender_memoria_cpu(fd); // Atender la sesión persistente de CPU (no cierra el fd, puede quedar abierta)
+            atender_memoria_cpu(fd, handshake);
             break;
         default:
             log_warning(memoria_log, "Cliente con handshake desconocido (fd=%d)", fd);

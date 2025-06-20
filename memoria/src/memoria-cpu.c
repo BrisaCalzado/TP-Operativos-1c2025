@@ -1,7 +1,9 @@
 #include <memoria-cpu.h>
 
-
-void* atender_memoria_cpu(int fd_cpu) {
+/*void* atender_memoria_cpu(void*fd_ptr) { 
+    int fd_cpu_dispatch = *(int*)fd_ptr;
+    free(fd_ptr);*/
+/*void* atender_memoria_cpu(int fd_cpu) {
     t_paquete* handshake = recibir_paquete(fd_cpu);
     if (!handshake || handshake->codigo_operacion != HANDSHAKE_CPU) {
         log_error(memoria_log, "Error de handshake con CPU (Dispatch)");
@@ -11,7 +13,22 @@ void* atender_memoria_cpu(int fd_cpu) {
     }
     int id_cpu = extraer_int_buffer(handshake->buffer);
     log_info(memoria_log, "Handshake CPU recibido (Dispatch): id_cpu=%d", id_cpu);
-    destruir_paquete(handshake);
+    destruir_paquete(handshake);*/
+    
+    void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
+    if (!handshake || handshake->codigo_operacion != HANDSHAKE_CPU) {
+        log_error(memoria_log, "Error de handshake con CPU (Dispatch)");
+        if (handshake) destruir_paquete(handshake);
+        close(fd_cpu);
+        return NULL;
+    }
+
+    int id_cpu = extraer_int_buffer(handshake->buffer);
+    log_info(memoria_log, "Handshake CPU recibido (Dispatch): id_cpu=%d", id_cpu);
+    destruir_paquete(handshake);  // Ahora sí
+
+    // Continuás con la atención persistente...
+
 
   bool control_key = 1;
   
