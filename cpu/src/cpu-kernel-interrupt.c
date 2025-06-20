@@ -4,7 +4,7 @@ void* atender_cpu_kernel_interrupt() {
     while (1) {
         t_paquete* paquete = recibir_paquete(fd_kernel_interrupt);
         if (paquete == NULL) {
-            log_error(cpu_log, "Desconexión de Kernel (interrupt)");
+            log_error(cpu_log_debug, "Desconexión de Kernel (interrupt)");
             break;
         }
 
@@ -15,13 +15,15 @@ void* atender_cpu_kernel_interrupt() {
                 pthread_mutex_lock(&mutex_interrupcion);
                 if (contexto_actual.pid == pid) { // Solo interrumpir si es el proceso actual
                     interrupcion_recibida = true; // OSEA LO DESALOJAMOS
-                    log_info(cpu_log, "## Interrupción recibida para PID: %d", pid);
+                    log_info(cpu_log_debug, "## Interrupción recibida para PID: %d", pid);
+                    // Log obligatorio -- ddeberia ir en el puerto este log
+                    log_info(cpu_log, "## Llega interrupción al puerto Interrupt"); 
                 }
                 pthread_mutex_unlock(&mutex_interrupcion);
                 break;
             }
             default:
-                log_warning(cpu_log, "Operación desconocida de Kernel: %d", paquete->codigo_operacion);
+                log_warning(cpu_log_debug, "Operación desconocida de Kernel: %d", paquete->codigo_operacion);
         }
         destruir_paquete(paquete);
     }

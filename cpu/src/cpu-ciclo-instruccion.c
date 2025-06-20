@@ -32,7 +32,7 @@ void ciclo_de_instruccion() {
         //Log obligatorio
         log_info(cpu_log, "## PID: %d - FETCH - Program Counter: %d", pid, pc);
 
-        // 2. DECODE  -- EN EL PROX CHECKPOINT HAY QUE AGREGAR LO DE TRADUCCION (MMU Y TLB)
+        // 2. DECODE  
         char** partes = string_split(instruccion, " "); //Divide la instrucción (ej. "WRITE 8 Hola") en partes: ["WRITE", "8", "Hola", NULL]
         if(partes == NULL || partes[0] == NULL) {
             log_error(cpu_log_debug, "PID: %d - Instrucción inválida: %s", pid, instruccion);
@@ -42,7 +42,8 @@ void ciclo_de_instruccion() {
         }
 
         // 3. EXECUTE
-        execute(partes);
+        t_motivo_devolucion motivo = FIN_INSTRUCCION; //valor por defecto
+        execute(partes, &motivo);
 
         // Liberar recursos
         free(instruccion);
@@ -51,15 +52,18 @@ void ciclo_de_instruccion() {
         // 4. CHECK INTERRUPT
         pthread_mutex_lock(&mutex_interrupcion);
         if(interrupcion_recibida) {
-            // Log obligatorio
-            log_info(cpu_log, "## Llega interrupción al puerto Interrupt");
-            //motivo desalojo en ()
-            enviar_interrupcion_al_kernel();
+            log_info(cpu_log_debug, "Interrupción de Kernel en Ciclo de Instrucciones");
+            enviar_interrupcion_al_kernel(INTERRUPCION_SRT);
             interrupcion_recibida = false;
             ejecutando_cambia_FALSE();
         }
         pthread_mutex_unlock(&mutex_interrupcion);
+
+        //Envío mi propia interrupción después de comprobar que no tengo interrupciones de Kernel
+        enviar_interrupcion_al_kernel(motivo);
         
+        // Marcar CPU como libre
+        ejecutando_cambia_FALSE();       
     }
 }
 
@@ -75,12 +79,8 @@ char* fetch(uint32_t pid, uint32_t pc) {
 
     // Esperar respuesta de memoria
     t_paquete* respuesta = recibir_paquete(fd_memoria);
-    if (respuesta == NULL) {
-        return NULL;
-    }
-
-    if (respuesta->codigo_operacion != OPCODE_INSTRUCCION) {
-        destruir_paquete(respuesta);
+      if (respuesta == NULL || respuesta->codigo_operacion != OPCODE_INSTRUCCION) {
+        if (respuesta) destruir_paquete(respuesta);
         return NULL;
     }
 
@@ -101,23 +101,34 @@ void string_array_free(char** array) {
     free(array);
 }
 
-void enviar_interrupcion_al_kernel() {
+void enviar_interrupcion_al_kernel(t_motivo_devolucion motivo) {
     t_buffer* buffer = crear_buffer();
     
     // Cargar los datos necesarios para la respuesta
     cargar_uint32_buffer(buffer, contexto_actual.pid);      // PID del proceso
     cargar_uint32_buffer(buffer, contexto_actual.pc);       // PC actualizado
-    cargar_uint32_buffer(buffer, INTERRUPCION_SRT);         // Motivo (para SJF con desalojo)
+    cargar_uint32_buffer(buffer, motivo);         // Motivo (para SJF con desalojo)
     
     t_paquete* paquete = crear_paquete(RESPUESTA_DISPATCH, buffer);
     enviar_paquete(paquete, fd_kernel_interrupt);
     destruir_paquete(paquete);
     
-    log_info(cpu_log_debug, "## PID: %d - Desalojado por interrupción - PC: %d - Motivo: %d", contexto_actual.pid, contexto_actual.pc, INTERRUPCION_SRT);
+    log_info(cpu_log_debug, "## PID: %d - Enviando interrupción al Kernel - PC: %d - Motivo: %s",contexto_actual.pid, contexto_actual.pc, motivo_a_string(motivo));
+
 }
 
+const char* motivo_a_string(t_motivo_devolucion motivo) {
+    switch (motivo) {
+        case FIN_INSTRUCCION: return "FIN_INSTRUCCION";
+        case INTERRUPCION_IO: return "INTERRUPCION_IO";
+        case FIN_PROCESO:     return "FIN_PROCESO";
+        case ERROR_PROCESO:   return "ERROR_PROCESO";
+        case INTERRUPCION_SRT:return "INTERRUPCION_SRT";
+        default:              return "DESCONOCIDO";
+    }
+}
 
-void execute(char** partes_instruccion) {
+void execute(char** partes_instruccion, t_motivo_devolucion* motivo) {
     char* operacion = partes_instruccion[0];
     uint32_t pid = contexto_actual.pid;
     bool pc_fue_modificado = false;
@@ -136,15 +147,17 @@ void execute(char** partes_instruccion) {
         pc_fue_modificado = true;
     }
     else if (es_syscall(operacion)) {
-        manejar_syscall(pid, partes_instruccion);
+        *motivo = manejar_syscall(pid, partes_instruccion);
     }
     else {
         log_error(cpu_log_debug, "PID: %d - Instrucción desconocida: %s", pid, operacion);
+        *motivo = ERROR_PROCESO;
     }
 
     if(!pc_fue_modificado){
         incrementar_PC(); //Incrementar Program Counter
     }
+
 
 }
 
@@ -288,14 +301,15 @@ bool es_syscall(char* instruccion) {
         strcmp(instruccion, "EXIT") == 0;
 }
 
-void manejar_syscall(uint32_t pid, char** partes_instruccion) {
+t_motivo_devolucion manejar_syscall(uint32_t pid, char** partes_instruccion) {
     
     char* syscall = partes_instruccion[0];
-
+    t_motivo_devolucion motivo = FIN_INSTRUCCION; // Valor por defecto
     t_buffer* buffer = crear_buffer();
 
     if (strcmp(syscall, "IO") == 0) {
         manejar_syscall_IO(buffer, pid, partes_instruccion);
+        motivo = INTERRUPCION_IO;
     }
     else if (strcmp(syscall, "INIT_PROC") == 0) {
         manejar_syscall_INIT_PROC(buffer, pid, partes_instruccion);
@@ -305,6 +319,7 @@ void manejar_syscall(uint32_t pid, char** partes_instruccion) {
     }
     else if (strcmp(syscall, "EXIT") == 0) {
         manejar_syscall_EXIT(buffer, pid);
+        motivo = FIN_PROCESO;
     }
 
     // Enviar al Kernel (por fd_kernel_dispatch)
@@ -312,8 +327,7 @@ void manejar_syscall(uint32_t pid, char** partes_instruccion) {
     enviar_paquete(paquete, fd_kernel_dispatch);
     destruir_paquete(paquete);
 
-    // Marcar CPU como libre
-    ejecutando_cambia_FALSE();
+   return motivo;
 }
 
 void manejar_syscall_IO(t_buffer* buffer, uint32_t pid, char** partes_instruccion) {
