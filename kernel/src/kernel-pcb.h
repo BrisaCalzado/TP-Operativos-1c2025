@@ -35,4 +35,6 @@ void destruir_pcb(t_pcb* pcb);
 
 void pcb_cambio_estado(t_pcb* pcb, t_estado nuevo_estado);
 
+const char* estado_a_string(t_estado estado);
+
 #endif

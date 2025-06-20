@@ -53,8 +53,7 @@ int main(int argc, char* argv[]){
     log_info(cpu_log_debug, "FD conectado a Memoria: %d", fd_memoria);
     enviar_handshake_cpu(fd_memoria, identificador_cpu);
     log_info(cpu_log_debug, "CPU %d: Handshake enviado a Memoria", identificador_cpu);
-    //Obtener configuracion de paginacion
-    obtener_config_paginacion_memoria();
+    
 
     //Conectarse con kernel
     fd_kernel_dispatch = crear_conexion(IP_KERNEL, PUERTO_KERNEL_DISPATCH);
@@ -66,7 +65,9 @@ int main(int argc, char* argv[]){
     enviar_handshake_cpu(fd_kernel_interrupt, identificador_cpu);
     log_info(cpu_log_debug, "CPU %d: Handshake enviado al Kernel", identificador_cpu);
 
-    
+    //Obtener configuracion de paginacion
+    obtener_config_paginacion_memoria();
+
     // Atender los mensajes
     pthread_t hilo_kernel_dispatch, hilo_kernel_interrupt, hilo_memoria, hilo_ciclo; 
    

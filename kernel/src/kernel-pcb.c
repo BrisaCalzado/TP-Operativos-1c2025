@@ -54,6 +54,18 @@ void pcb_cambio_estado(t_pcb* pcb, t_estado nuevo_estado) {
     pcb->tiempo_inicio_estado = clock();
 
     // Log obligatorio según consigna
-    log_info(kernel_log, "## (%d) Pasa del estado %d al estado %d", 
-             pcb->pid, estado_anterior, nuevo_estado);
+    log_info(kernel_log, "## (%d) Pasa del estado %s al estado %s", pcb->pid, estado_a_string (estado_anterior), estado_a_string (nuevo_estado));
+}
+
+const char* estado_a_string(t_estado estado) {
+    switch (estado) {
+        case NEW:               return "NEW";
+        case READY:             return "READY";
+        case EXEC:              return "EXEC";
+        case BLOCKED:           return "BLOCKED";
+        case SUSP_READY:        return "SUSP_READY";
+        case SUSP_BLOCKED:      return "SUSP_BLOCKED";
+        case EXIT:              return "EXIT";
+        default:                return "DESCONOCIDO";
+    }
 }
