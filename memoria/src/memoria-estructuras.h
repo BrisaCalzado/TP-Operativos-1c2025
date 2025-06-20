@@ -1,6 +1,7 @@
 //////////////////////////////////PAGINAS
+#ifndef MEMORIA_ESTRUCTURAS_H
+#define MEMORIA_ESTRUCTURAS_H
 // Estructura para tablas de páginas multinivel
-
 typedef struct t_tabla_pagina t_tabla_pagina; // Forward declaration (Anunciar al compilador que existe un struct con un nombre específico, pero sin dar su definición completa en ese momento. 
 //esto lo hago pq se referencian mutuamente
 
@@ -74,3 +75,4 @@ typedef struct {
     pthread_mutex_t mutex;
 } t_memoria_system;
  */
+#endif

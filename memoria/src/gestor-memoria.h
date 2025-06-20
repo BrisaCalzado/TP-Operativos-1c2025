@@ -38,7 +38,7 @@ extern char* PATH_INSTRUCCIONES;
 
 // Lista global de procesos en memoria
 
-extern t_memoria_system* memoria_global;
+extern t_memoria_system* memoria_global;  // tiraba error de estructuras duplicadas
 extern uint32_t CANTIDAD_FRAMES;
 extern bool* bitmap_frames; 
 
