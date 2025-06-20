@@ -425,10 +425,16 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
         case FIN_INSTRUCCION:
             log_info(kernel_log, "## (%d) - Proceso devuelto por FIN_INSTRUCCION", pcb->pid);
             actualizar_estimacion_rafaga(pcb);
-            pcb_cambio_estado(pcb, READY);
-            squeue_push(cola_ready, pcb); // FIFO: vuelve al final de la cola
-            evaluar_desalojo_srt(pcb);
-            sem_post(&sem_procesos_en_ready);
+            
+            if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
+                //hay que replanificar
+                //pcb_cambio_estado(pcb, READY);
+                //squeue_push(cola_ready, pcb); // FIFO: vuelve al final de la cola
+                evaluar_desalojo_srt(pcb); // y mandar
+                //sem_post(&sem_procesos_en_ready);
+            } else {
+                enviar_proceso_a_cpu(pcb);
+            }
             break;
             
         case INTERRUPCION_IO:
@@ -442,13 +448,13 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
             finalizar_proceso(pcb);
             break;
 
-        /*case INTERRUPCION_SRT:
+        case INTERRUPCION_SRT:
             log_info(kernel_log, "## (%d) - Proceso devuelto por INTERRUPCION_SRT", pcb->pid);
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb);
             evaluar_desalojo_srt(pcb);
             sem_post(&sem_procesos_en_ready);
-            break;*/
+            break;
             
         default:
             log_info(kernel_log, "## (%d) - Motivo de devolución desconocido: %d", pcb->pid, respuesta.motivo);
@@ -510,7 +516,7 @@ void enviar_interrupcion_cpu(uint32_t pid) {
     t_buffer* buffer = crear_buffer();
     cargar_uint32_buffer(buffer, pid);
 
-    t_paquete* paquete = crear_paquete(INTERRUPCION_PROCESO, buffer);
+    t_paquete* paquete = crear_paquete(INTERRUPCION_CPU, buffer);
     enviar_paquete(paquete, fd_cpu_interrupt);
     destruir_paquete(paquete);
 }

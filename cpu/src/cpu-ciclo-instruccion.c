@@ -53,12 +53,13 @@ void ciclo_de_instruccion() {
         if(interrupcion_recibida) {
             // Log obligatorio
             log_info(cpu_log, "## Llega interrupción al puerto Interrupt");
+            //motivo desalojo en ()
             enviar_interrupcion_al_kernel();
             interrupcion_recibida = false;
             ejecutando_cambia_FALSE();
         }
         pthread_mutex_unlock(&mutex_interrupcion);
-        // NOTA: LO DE interrupcion_recibida SE MANEJA BIEN EN EL CHECKPOINT 3
+        
     }
 }
 

@@ -43,7 +43,7 @@ typedef enum {
     OPCODE_LEER_PAGINA,
     OPCODE_VALOR_PAGINA,
     OPCODE_ACTUALIZAR_PAGINA,
-    INTERRUPCION_PROCESO
+    INTERRUPCION_CPU
 }op_code;
 
 typedef struct {
