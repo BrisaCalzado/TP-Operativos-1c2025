@@ -57,6 +57,8 @@ extern sem_t sem_procesos_en_ready;
 extern t_list* conexiones_cpu; // lista global, protegida con mutex
 extern pthread_mutex_t mutex_conexiones_cpu;
 
-//extern t_pcb* proceso_actual_en_cpu;     SI PONGO ESTO ACA TIRA ERROR => LA PUSE EN PCB.H  
 extern uint32_t tiempo_ejecucion_actual; 
+extern t_list* cpus_conectadas;   
+extern pthread_mutex_t mutex_cpus; 
+
 #endif

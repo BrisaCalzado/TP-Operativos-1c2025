@@ -27,8 +27,6 @@ typedef struct {
     double tiempo_ejecutado;      // Para SRT (lleva cuenta del tiempo ya ejecutado)
 } t_pcb;
 
-extern t_pcb* proceso_actual_en_cpu; // variable que inicializo en el main de kernel.c y la uso en corto plazo. pero que si la ponia en el gestor me tiraba error por eso la puse aca       
-
 t_pcb* crear_pcb(uint32_t pid, char* archivo_pseudocodigo, uint32_t tamanio_proceso);
 
 void destruir_pcb(t_pcb* pcb);
@@ -36,5 +34,20 @@ void destruir_pcb(t_pcb* pcb);
 void pcb_cambio_estado(t_pcb* pcb, t_estado nuevo_estado);
 
 const char* estado_a_string(t_estado estado);
+
+
+// no sabia donde ponerlos y aca no tira error :)
+typedef struct {
+    uint32_t id_cpu;
+    t_pcb* proceso_actual;
+    int fd_dispatch;
+    int fd_interrupt;
+    pthread_mutex_t mutex;
+} t_cpu;
+
+typedef struct {
+    t_pcb* pcb;
+    t_cpu* cpu;
+} t_args_respuesta;
 
 #endif
