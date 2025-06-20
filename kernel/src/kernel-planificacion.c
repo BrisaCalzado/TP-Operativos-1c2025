@@ -415,13 +415,10 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
         return;
     }
     
-    // Actualizar PC del proceso
+    // Actualización de estado
     pcb->program_counter = respuesta.pc_actualizado;
-
-    // Actualizar tiempos de ejecución con lo reportado por la CPU
     tiempo_ejecucion_actual = respuesta.rafaga_ejecutada;
     pcb->tiempo_ejecutado += respuesta.rafaga_ejecutada;
-
     
     // Manejar según el motivo de devolución
     switch (respuesta.motivo) {
@@ -434,12 +431,15 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
                 pcb_cambio_estado(pcb, READY);
                 squeue_push(cola_ready, pcb); 
                 
+                // Obtener el proceso más adecuado (puede ser el mismo)
                 t_pcb* proximo = obtener_proceso_srt(cola_ready);
                 if (proximo != NULL) {
                     pcb_cambio_estado(proximo, EXEC);
+                    
                     if(proximo != proceso_actual_en_cpu) {
                         log_info(kernel_log, "## (%d) - Desalojado por algoritmo SJF/SRT", proceso_actual_en_cpu->pid);
                     }
+                    
                     proceso_actual_en_cpu = proximo;
                     enviar_proceso_a_cpu(proximo);
                 }
