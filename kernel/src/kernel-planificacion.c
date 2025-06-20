@@ -402,6 +402,7 @@ t_respuesta_cpu recibir_respuesta_cpu() {
     respuesta.pid = extraer_uint32_buffer(paquete->buffer);
     respuesta.pc_actualizado = extraer_uint32_buffer(paquete->buffer);
     respuesta.motivo = extraer_uint32_buffer(paquete->buffer);
+    respuesta.rafaga_ejecutada = extraer_uint32_buffer(paquete->buffer);
     
     destruir_paquete(paquete);
     return respuesta;
@@ -417,8 +418,10 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta) {
     // Actualizar PC del proceso
     pcb->program_counter = respuesta.pc_actualizado;
 
-    //Actualizo tiempo ejecutado 
-    pcb->tiempo_ejecutado += tiempo_ejecucion_actual;  // revisar
+    // Actualizar tiempos de ejecución con lo reportado por la CPU
+    tiempo_ejecucion_actual = respuesta.rafaga_ejecutada;
+    pcb->tiempo_ejecutado += respuesta.rafaga_ejecutada;
+
     
     // Manejar según el motivo de devolución
     switch (respuesta.motivo) {
