@@ -69,7 +69,7 @@ typedef struct {
     uint32_t pid;
     uint32_t pc_actualizado;
     t_motivo_devolucion motivo;
-    // agregar double rafaga_ejecutada;
+    double rafaga_ejecutada;
 } t_respuesta_cpu;
 
 int crear_conexion(char *ip, char* puerto); // OJOO CHAR
