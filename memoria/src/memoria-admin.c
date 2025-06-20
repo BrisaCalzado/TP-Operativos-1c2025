@@ -62,7 +62,7 @@ bool hay_espacio(uint32_t tamanio_proceso) {
     if (bitmap_frames == NULL) {
     log_error(memoria_log_debug, "bitmap_frames no inicializado.");
     return false;
-}
+    }
     for (int i = 0; i < CANTIDAD_FRAMES; i++) {
         if (!bitmap_frames[i]) {
             frames_libres++;
@@ -131,6 +131,15 @@ t_tabla_pagina* crear_tabla_pagina_nivel(int nivel_actual, int niveles_totales) 
     return tabla;
 }
 
+t_proceso_memoria* buscar_proceso(uint32_t pid) {
+    for (int i = 0; i < list_size(memoria_global->procesos); ++i) {
+        t_proceso_memoria* proc = list_get(memoria_global->procesos, i);
+        if (proc->pid == pid)
+            return proc;
+    }
+    return NULL;
+}
+
 /* void cargar_instrucciones(t_memoria* memoria, int pid, const char* filename) {
     FILE* file = fopen(filename, "r");
     if (!file) {
@@ -181,3 +190,4 @@ char** obtener_instrucciones(t_memoria* memoria, int pid, int* cantidad) {
 int obtener_espacio_libre(t_memoria* memoria) {
     return memoria->espacio_libre;
 } */
+

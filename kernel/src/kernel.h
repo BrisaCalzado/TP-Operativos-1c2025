@@ -54,7 +54,11 @@ t_list* conexiones_cpu; // lista global, protegida con mutex
 pthread_mutex_t mutex_conexiones_cpu;
 
 // Variables para planificación corto plazo
-t_pcb* proceso_actual_en_cpu;       // Puntero al PCB del proceso actualmente en ejecución
 uint32_t tiempo_ejecucion_actual;   // Tiempo acumulado de ejecución del proceso actual (en ms)
+
+t_list* cpus_conectadas;          // Lista de t_cpu*
+pthread_mutex_t mutex_cpus;       // Mutex para la lista de CPUs
+
+
 
 #endif 

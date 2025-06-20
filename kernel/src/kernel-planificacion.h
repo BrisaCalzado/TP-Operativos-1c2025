@@ -19,11 +19,17 @@ void enviar_finalizacion_a_memoria(uint32_t pid);
 void *planificador_corto_plazo();
 t_pcb* obtener_proceso_sjf(t_squeue* cola_ready);
 t_pcb* obtener_proceso_srt(t_squeue* cola_ready);
-void enviar_proceso_a_cpu(t_pcb* pcb);
-t_respuesta_cpu recibir_respuesta_cpu();
-void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta);
+t_cpu* obtener_cpu_libre();
+void enviar_proceso_a_cpu(t_pcb* pcb, t_cpu* cpu);
+void* manejar_respuesta_cpu(void* args);
+void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu);
 void evaluar_desalojo_srt(t_pcb* pcb_nuevo);
 void actualizar_estimacion_rafaga(t_pcb* pcb);
-void enviar_interrupcion_cpu(uint32_t pid);
+void enviar_interrupcion_cpu(uint32_t pid, uint32_t id_cpu);
+t_cpu* buscar_cpu_por_id(uint32_t id_cpu);
+
+
+// ojo revisar
+void registrar_nueva_cpu(int fd_dispatch, int fd_interrupt, uint32_t id_cpu);
 
 #endif

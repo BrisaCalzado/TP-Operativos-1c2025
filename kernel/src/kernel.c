@@ -37,8 +37,7 @@ int main(int argc, char* argv[]) {
     dispositivos_io = list_create();
     pthread_mutex_init(&mutex_dispositivos_io, NULL);
     
-    //Variables para planificacion corto plazo
-    proceso_actual_en_cpu = NULL;       
+    //Variables para planificacion corto plazo   
     tiempo_ejecucion_actual = 0; 
 
     //Crear colas de planificación
