@@ -263,6 +263,7 @@ void enviar_finalizacion_a_memoria(uint32_t pid) {
 // -------------------CORTO PLAZO
 
 //-- funciones auxiliares nuevas--
+/*
 void registrar_nueva_cpu(int fd_dispatch, int fd_interrupt, uint32_t id_cpu) {
     t_cpu* cpu = malloc(sizeof(t_cpu));
     cpu->id_cpu = id_cpu;
@@ -277,7 +278,7 @@ void registrar_nueva_cpu(int fd_dispatch, int fd_interrupt, uint32_t id_cpu) {
     
     log_info(kernel_log, "CPU %d registrada (Dispatch FD: %d, Interrupt FD: %d)", id_cpu, fd_dispatch, fd_interrupt);
 }
-
+*/
 //-- funciones auxiliares nuevas--
 
 

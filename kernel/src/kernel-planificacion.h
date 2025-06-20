@@ -30,6 +30,6 @@ t_cpu* buscar_cpu_por_id(uint32_t id_cpu);
 
 
 // ojo revisar
-void registrar_nueva_cpu(int fd_dispatch, int fd_interrupt, uint32_t id_cpu);
+//void registrar_nueva_cpu(int fd_dispatch, int fd_interrupt, uint32_t id_cpu);
 
 #endif
