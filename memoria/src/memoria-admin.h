@@ -21,6 +21,7 @@ int get_swap_slot_libre(void);
 void escribir_pagina_swap(int swap_offset, void* origen, size_t tamanio);
 bool finalizar_proceso_en_memoria(uint32_t pid);
 bool finalizar_proceso_en_memoria(uint32_t pid);
+void liberar_tabla_pagina_nivel(t_tabla_pagina* tabla, int nivel_actual, int niveles_totales);
 
 //t_memoria* crear_memoria();
 //void cargar_instrucciones(t_memoria* memoria, int pid, const char* filename);
