@@ -10,6 +10,7 @@ void inicializar_bitmap_swap(int n_slots);
 int reservar_slot_swap(void);
 void liberar_slot_swap(int slot);
 void escribir_pagina_swap(int swap_offset, void* origen, size_t tamanio);
+int get_swap_slot_libre(void);
 
 // Variables globales relacionadas al swap
 extern bool* bitmap_swap_slots;

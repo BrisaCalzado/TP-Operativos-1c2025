@@ -3,6 +3,7 @@
 #define MEMORIA_ESTRUCTURAS_H
 
 #include <commons/collections/list.h>
+#include <pthread.h>
 // Estructura para tablas de páginas multinivel
 typedef struct t_tabla_pagina t_tabla_pagina; // Forward declaration (Anunciar al compilador que existe un struct con un nombre específico, pero sin dar su definición completa en ese momento. 
 //esto lo hago pq se referencian mutuamente
