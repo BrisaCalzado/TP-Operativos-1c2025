@@ -1,8 +1,5 @@
 #include <memoria-cpu.h>
 
-/*void* atender_memoria_cpu(void*fd_ptr) { 
-    int fd_cpu_dispatch = *(int*)fd_ptr;
-    free(fd_ptr);*/
 /*void* atender_memoria_cpu(int fd_cpu) {
     t_paquete* handshake = recibir_paquete(fd_cpu);
     if (!handshake || handshake->codigo_operacion != HANDSHAKE_CPU) {
@@ -35,6 +32,8 @@
   while (control_key) {
       log_info(memoria_log, "Esperando operación de CPU (fd=%d)", fd_cpu);
       int cod_op = recibir_operacion(fd_cpu);
+      //op_code cod_op = recibir_operacion(cliente_fd);
+      
       log_info(memoria_log, "Recibido paquete de CPU (fd=%d)", fd_cpu);
 
       switch (cod_op) {
@@ -55,6 +54,65 @@
       case MENSAJE:
         //
         break;
+      case OPCODE_OBTENER_MARCO:
+      log_info(memoria_log_debug, "opcode obtener marco recibido");
+        break;
+      case OPCODE_OBTENER_INSTRUCCION:
+      log_info(memoria_log_debug, "opcode obtener instrucciòn recibido");
+      /*t_paquete* paq = recibir_paquete(fd_cpu); // prueba 233
+      //aparece en consola[ERROR] Al intentar extraer contenido de un t_buffer vacío
+      uint32_t pid = extraer_uint32_buffer(paq->buffer);
+      uint32_t pc = extraer_uint32_buffer(paq->buffer);
+
+      log_info(memoria_log_debug, "obtener instrucciòn para PID: %d (PC: %d)", pid, pc);*/
+        break;
+      /*case SOLICITUD_READ: {
+                t_paquete* paquete = crear_paquete(0);
+                recv(fd_cpu, &(paquete->buffer->size), sizeof(int), 0);
+                paquete->buffer->stream = malloc(paquete->buffer->size);
+                recv(fd_cpu, paquete->buffer->stream, paquete->buffer->size, 0);
+                
+                int pid, dir_fisica, tamanio;
+                int offset = 0;
+                memcpy(&pid, paquete->buffer->stream + offset, sizeof(int));
+                offset += sizeof(int);
+                memcpy(&dir_fisica, paquete->buffer->stream + offset, sizeof(int));
+                offset += sizeof(int);
+                memcpy(&tamanio, paquete->buffer->stream + offset, sizeof(int));
+                
+                // Mock: preparar datos de respuesta
+                void* datos = malloc(tamanio);
+                memset(datos, 0xAA, tamanio);
+                
+                t_paquete* respuesta = crear_paquete(HANDSHAKE_OK);
+                agregar_a_paquete(respuesta, &tamanio, sizeof(int));
+                agregar_a_paquete(respuesta, datos, tamanio);
+                
+                log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", 
+                        pid, dir_fisica, tamanio);
+                
+                enviar_paquete(respuesta, fd_cpu);
+                free(datos);
+                eliminar_paquete(paquete);
+                break;
+            }
+            case SOLICITUD_WRITE: {
+                int pid, dir_fisica, tamanio; //con llaves por las variables locales
+                recv(fd_cpu, &pid, sizeof(int), 0);
+                recv(fd_cpu, &dir_fisica, sizeof(int), 0);
+                recv(fd_cpu, &tamanio, sizeof(int), 0);
+                
+                // Recibir datos
+                void* datos = malloc(tamanio);
+                recv(fd_cpu, datos, tamanio, 0);
+                
+                log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", 
+                        pid, dir_fisica, tamanio);
+                free(datos);
+                
+                enviar_header(HANDSHAKE_OK, fd_cpu);
+                break;
+            }*/
       case PAQUETE:
         //
         break;
