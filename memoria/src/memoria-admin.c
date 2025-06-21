@@ -1,31 +1,18 @@
-#include <memoria-admin.h>
+#include "memoria-admin.h"
 #include "memoria-estructuras.h"
 #include "memoria-swap.h"
 #include "entrada-m.h"
 #include <commons/collections/list.h>
 #include <commons/log.h>
 #include <stdlib.h>
-#include "entrada-m.h"
 #include <stdio.h>
 #include <unistd.h>
 #include <pthread.h>
 
-//preguntar dsp si fusionar memprincipal con mem system
-/* t_memoria_system* inicializar_memoria_system(t_config_memoria* config) {
-    t_memoria_system* sistema = malloc(sizeof(t_memoria_system));
-    if (!sistema) {
-        perror("No se pudo alocar memoria para el sistema");
-        exit(EXIT_FAILURE);
-    }
+// Prototipos de funciones auxiliares si no están en un header
+void recorrer_tabla_paginas_rec(t_tabla_pagina* tabla, int nivel, int* indices, void (*callback)(t_entrada_tabla_paginas*, int, int*, void*), void* ctx);
+void log_metricas_proceso(uint32_t pid);
 
-    sistema->memoria_principal = crear_memoria_principal(config); // función ya definida
-    sistema->procesos = list_create(); // lista de procesos activa (t_proceso_memoria*)
-    pthread_mutex_init(&sistema->mutex, NULL); // inicializar mutex
-
-    return sistema;
-} */
-
-// ----- ATENDER CLIENTE -----
 #define OP_INIT_PROCESO 1
 #define OP_FINALIZAR_PROCESO 2
 
@@ -73,14 +60,12 @@ void* atender_memoria_cliente(void* fd_ptr) {
     return NULL;
 }
 
-// ----- RESPUESTA SIMPLE -----
 void enviar_respuesta_simple(int fd, int codigo_op, uint32_t ok) {
     send(fd, &codigo_op, sizeof(int), 0);
     send(fd, &ok, sizeof(uint32_t), 0);
     log_info(memoria_log, "[MEMORIA] Enviada respuesta simple (fd=%d, codigo_op=%d, ok=%u)", fd, codigo_op, ok);
 }
 
-// ----- HAY ESPACIO -----
 bool hay_espacio(uint32_t tamanio_proceso) {
     int frames_requeridos = (tamanio_proceso + TAM_PAGINA - 1) / TAM_PAGINA;
     pthread_mutex_lock(&memoria_global->mutex);
@@ -91,7 +76,6 @@ bool hay_espacio(uint32_t tamanio_proceso) {
     return frames_requeridos <= libres;
 }
 
-// ----- CREAR TABLA DE PÁGINAS MULTINIVEL -----
 t_tabla_pagina* crear_tabla_pagina_nivel(int nivel_actual, int niveles_totales) {
     t_tabla_pagina* tabla = malloc(sizeof(t_tabla_pagina));
     if (!tabla) {
@@ -117,14 +101,11 @@ t_tabla_pagina* crear_tabla_pagina_nivel(int nivel_actual, int niveles_totales) 
             tabla->entradas[i].subtabla = NULL;
         }
     }
-
     return tabla;
 }
 
-// ----- LIBERAR TABLA DE PÁGINAS MULTINIVEL -----
 void liberar_tabla_pagina_nivel(t_tabla_pagina* tabla, int nivel_actual, int niveles_totales) {
     if (!tabla) return;
-
     for (int i = 0; i < ENTRADAS_POR_TABLA; i++) {
         if (nivel_actual + 1 < niveles_totales && tabla->entradas[i].subtabla) {
             liberar_tabla_pagina_nivel(tabla->entradas[i].subtabla, nivel_actual + 1, niveles_totales);
@@ -134,7 +115,6 @@ void liberar_tabla_pagina_nivel(t_tabla_pagina* tabla, int nivel_actual, int niv
     free(tabla);
 }
 
-// ----- BUSCAR PROCESO POR PID (USA ESTRUCTURA Y LISTA CORRECTA) -----
 t_proceso_memoria* buscar_proceso(uint32_t pid) {
     for (int i = 0; i < list_size(memoria_global->procesos); i++) {
         t_proceso_memoria* proceso = list_get(memoria_global->procesos, i);
@@ -145,7 +125,6 @@ t_proceso_memoria* buscar_proceso(uint32_t pid) {
     return NULL;
 }
 
-// ----- FINALIZAR PROCESO EN MEMORIA (USA ESTRUCTURA Y LISTA CORRECTA) -----
 bool finalizar_proceso_en_memoria(uint32_t pid) {
     int index = -1;
     for (int i = 0; i < list_size(memoria_global->procesos); i++) {
@@ -158,18 +137,45 @@ bool finalizar_proceso_en_memoria(uint32_t pid) {
     if (index == -1) return false; // No encontrado
 
     t_proceso_memoria* proceso = list_remove(memoria_global->procesos, index);
+
     if (proceso != NULL) {
+        // 1. Liberar todos los frames en RAM y slots de swap usados por el proceso
+        int* indices = calloc(CANTIDAD_NIVELES, sizeof(int));
+        recorrer_tabla_paginas_rec(proceso->tabla_raiz, 0, indices, liberar_frames_y_swap_callback, NULL);
+        free(indices);
+
+        // 2. Eliminar tablas de páginas multinivel
         liberar_tabla_pagina_nivel(proceso->tabla_raiz, 0, CANTIDAD_NIVELES);
+
+        // 3. Liberar instrucciones asociadas
         if (proceso->instrucciones != NULL) {
             for (int i = 0; i < proceso->cantidad_instrucciones; i++) {
                 free(proceso->instrucciones[i]);
             }
             free(proceso->instrucciones);
         }
+
+        // 4. Loguear métricas finales antes de liberar la estructura
+        log_metricas_proceso(proceso->pid);
+
+        // 5. Liberar la estructura del proceso
         free(proceso);
-        return true; // Proceso finalizado correctamente
+
+        return true;
     }
-    return false; // Por si acaso
+    return false;
+}
+
+void liberar_frames_y_swap_callback(t_entrada_tabla_paginas* entrada, int nivel, int* indices, void* ctx) {
+    if (entrada->presente && entrada->frame != -1) {
+        bitmap_frames[entrada->frame] = false;
+        entrada->presente = false;
+        entrada->frame = -1;
+    }
+    if (entrada->swap_offset != -1) {
+        bitmap_swap[entrada->swap_offset] = false;
+        entrada->swap_offset = -1;
+    }
 }
 
 /* void cargar_instrucciones(t_memoria* memoria, int pid, const char* filename) {

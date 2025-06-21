@@ -50,6 +50,9 @@ extern t_log* memoria_log;            // Tu logger
 extern int CANTIDAD_NIVELES;          // Niveles de paginación
 extern int ENTRADAS_POR_TABLA;        // Entradas por tabla
 
+extern int TAM_PAGINA;
+extern bool* bitmap_frames; // array de frames libres/ocupados
+
 #endif // GESTOR_MEMORIA_H_
 
 /* typedef struct {

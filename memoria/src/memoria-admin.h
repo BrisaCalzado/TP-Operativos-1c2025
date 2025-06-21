@@ -2,7 +2,7 @@
 #define MEMORIA_ADMIN_H_
 
 
-#include <gestor-memoria.h>
+#include "gestor-memoria.h"
 #include <entrada-m.h>
 #include <memoria-kernel.h>
 #include <memoria-cpu.h>
@@ -22,6 +22,8 @@ void escribir_pagina_swap(int swap_offset, void* origen, size_t tamanio);
 bool finalizar_proceso_en_memoria(uint32_t pid);
 bool finalizar_proceso_en_memoria(uint32_t pid);
 void liberar_tabla_pagina_nivel(t_tabla_pagina* tabla, int nivel_actual, int niveles_totales);
+void liberar_frames_y_swap_callback(t_entrada_tabla_paginas* entrada, int nivel, int* indices, void* ctx);
+
 
 //t_memoria* crear_memoria();
 //void cargar_instrucciones(t_memoria* memoria, int pid, const char* filename);
