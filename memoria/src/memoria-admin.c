@@ -104,6 +104,36 @@ bool finalizar_proceso_en_memoria(uint32_t pid) {
     return true;
 }
 
+t_tabla_pagina* crear_tabla_pagina_nivel(int nivel_actual, int niveles_totales) {
+    // Usá la variable global ENTRADAS_POR_TABLA para saber cuántas entradas tiene cada nivel
+    t_tabla_pagina* tabla = malloc(sizeof(t_tabla_pagina));
+    if (!tabla) {
+        perror("No se pudo alocar memoria para la tabla de páginas");
+        exit(EXIT_FAILURE);
+    }
+
+    tabla->entradas = malloc(sizeof(t_entrada_tabla_paginas) * ENTRADAS_POR_TABLA);
+    if (!tabla->entradas) {
+        perror("No se pudo alocar memoria para las entradas de la tabla");
+        free(tabla);
+        exit(EXIT_FAILURE);
+    }
+
+    for (int i = 0; i < ENTRADAS_POR_TABLA; i++) {
+        tabla->entradas[i].frame = -1;
+        tabla->entradas[i].presente = false;
+        tabla->entradas[i].modificada = false;
+        tabla->entradas[i].swap_offset = -1;
+        if (nivel_actual + 1 < niveles_totales) {
+            tabla->entradas[i].subtabla = crear_tabla_pagina_nivel(nivel_actual + 1, niveles_totales);
+        } else {
+            tabla->entradas[i].subtabla = NULL;
+        }
+    }
+
+    return tabla;
+}
+
 /* void cargar_instrucciones(t_memoria* memoria, int pid, const char* filename) {
     FILE* file = fopen(filename, "r");
     if (!file) {
