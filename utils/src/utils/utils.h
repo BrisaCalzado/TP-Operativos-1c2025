@@ -53,6 +53,7 @@ typedef enum {
 typedef struct {
 	int size;
 	void* stream; //puntero al bloque de memoria donde están los datos serializados (pid, duración, etc.).
+    //uint32_t offset; // inicializado en 0, necesitamos esto?
 } t_buffer;
 
 typedef struct {

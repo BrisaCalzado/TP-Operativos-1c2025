@@ -60,6 +60,7 @@ uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
 
         // Enviar solicitud a memoria
         t_paquete* paquete = crear_paquete(OPCODE_OBTENER_MARCO, buffer);
+log_info(cpu_log_debug, "enviando opcode_obtener_marco");
         enviar_paquete(paquete, fd_memoria);
         destruir_paquete(paquete);
 

@@ -123,6 +123,13 @@ int recibir_operacion(int socket_cliente)
 }
 
 // Buffer ------------------------------------------------------------
+/*t_buffer* crear_buffer() {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+    buffer->stream = NULL;
+    buffer->size = 0;
+    buffer->offset = 0;
+    return buffer;
+}prueba con offset Die 21/06*/ 
 
 t_buffer* crear_buffer(){
 	t_buffer* un_buffer = malloc(sizeof(t_buffer));
@@ -167,7 +174,7 @@ void cargar_string_buffer(t_buffer* un_buffer, char* un_string){
 } 
 
 void* extraer_info_buffer(t_buffer* un_buffer){
-	if(un_buffer->size == 0){
+	if(un_buffer->size == 0){ // el segmentation fault aparece acà no puede extraer el pid y el pc
 		printf("\n[ERROR] Al intentar extraer contenido de un t_buffer vacío\n");
 		exit(EXIT_FAILURE);
 	}
