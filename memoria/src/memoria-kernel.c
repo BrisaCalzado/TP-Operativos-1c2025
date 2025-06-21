@@ -2,7 +2,7 @@
 #include "memoria-admin.h"
 #include "memoria-suspender.h"
 #include "memoria-desuspender.h"
-#include <utils.h> 
+#include "utils.h"
 
 
 void* atender_memoria_kernel(int fd_kernel) {

@@ -6,7 +6,7 @@
         "${workspaceFolder}/memoria/src",
         "${workspaceFolder}/memoria/include",
         "${workspaceFolder}/utils/src",
-        "${workspaceFolder}/utils/src/utils",
+        "${workspaceFolder}/utils/include",
         "${workspaceFolder}/cpu/src",
         "${workspaceFolder}/cpu/include",
         "${workspaceFolder}/kernel/src",
