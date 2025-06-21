@@ -3,6 +3,8 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include "memoria-desuspender.h"
+#include "memoria-suspender.h"
 
 // Descriptor global del archivo swap
 extern int swap_fd;
@@ -29,5 +31,14 @@ void liberar_slot_swap(int slot);
 int get_swap_slot_libre(void);
 
 int abrir_swap(const char* path_swap);
+
+bool leer_pagina_swap(int swap_offset, void* buffer, size_t tamanio_pagina);
+
+bool traer_pagina_de_swap(t_proceso_memoria* proceso, uint32_t nro_pagina);
+
+bool escribir_pagina_entera(uint32_t pid, uint32_t nro_pagina, void* buffer);
+
+bool leer_pagina_entera(uint32_t pid, uint32_t nro_pagina, void* buffer);
+
 
 #endif // MEMORIA_SWAP_H_

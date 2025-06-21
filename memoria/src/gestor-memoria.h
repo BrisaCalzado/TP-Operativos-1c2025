@@ -1,7 +1,5 @@
 #ifndef MEMORIA_GESTOR_H_
 #define MEMORIA_GESTOR_H_
-#ifndef GESTOR_MEMORIA_H_
-#define GESTOR_MEMORIA_H_
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -16,9 +14,7 @@
 #include <config.h>
 #include <memoria-estructuras.h>
 
-
 // Variables globales (SOLO DECLARACIÓN, nunca inicialización aquí)
-
 extern t_log* memoria_log;
 extern t_log* memoria_log_debug;
 extern t_config* memoria_config;
@@ -39,21 +35,19 @@ extern char* LOG_LEVEL;
 extern char* DUMP_PATH;
 extern char* PATH_INSTRUCCIONES;
 
-
 // Estructuras globales de memoria
 extern t_memoria_system* memoria_global;
 extern uint32_t CANTIDAD_FRAMES;
 extern bool* bitmap_frames;
 
-extern t_list* lista_global_procesos; // Tu lista de procesos
-extern t_log* memoria_log;            // Tu logger
-extern int CANTIDAD_NIVELES;          // Niveles de paginación
-extern int ENTRADAS_POR_TABLA;        // Entradas por tabla
-
+extern t_list* lista_global_procesos;
+extern int CANTIDAD_NIVELES;
+extern int ENTRADAS_POR_TABLA;
 extern int TAM_PAGINA;
-extern bool* bitmap_frames; // array de frames libres/ocupados
+extern bool* bitmap_frames;
+extern bool* bitmap_swap;
 
-#endif // GESTOR_MEMORIA_H_
+#endif // MEMORIA_GESTOR_H_
 
 /* typedef struct {
     int pid;
@@ -68,7 +62,3 @@ typedef struct {
 } t_memoria;
  */
 
-
-
-
-#endif 

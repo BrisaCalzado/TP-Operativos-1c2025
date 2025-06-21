@@ -180,7 +180,7 @@ void liberar_frames_y_swap_callback(t_entrada_tabla_paginas* entrada, int nivel,
 }
 
 void leer_memoria(uint32_t pid, uint32_t direccion_fisica, size_t tamanio, void* destino) {
-    // Validación básica de existencia de memoria y proceso
+    // Validación de memoria y proceso
     if (!memoria_global || !memoria_global->espacio_usuario) {
         log_error(memoria_log, "[leer_memoria] Memoria física no inicializada");
         return;
@@ -192,16 +192,24 @@ void leer_memoria(uint32_t pid, uint32_t direccion_fisica, size_t tamanio, void*
         return;
     }
 
-    // Verificar que el rango de lectura esté dentro de los límites de la memoria física
+    // Verificar límites de memoria física
     if (direccion_fisica + tamanio > TAM_MEMORIA) {
-        log_error(memoria_log, "[leer_memoria] Lectura fuera de rango. PID:%u Direccion:%u Tamaño:%zu", pid, direccion_fisica, tamanio);
+        log_error(memoria_log, "[leer_memoria] Lectura fuera de rango. PID:%u Direccion:%u Tamaño:%zu",
+            pid, direccion_fisica, tamanio);
         return;
     }
 
+    // Simular retardo de acceso a memoria
+    if (RETARDO_MEMORIA > 0) usleep(RETARDO_MEMORIA * 1000);
+
+    // Copiar de la memoria física al buffer destino
     memcpy(destino, (uint8_t*)memoria_global->espacio_usuario + direccion_fisica, tamanio);
 
-    log_info(memoria_log, "[MEMORIA] PID:%u Lectura DireccionFisica:%u Tamaño:%zu", pid, direccion_fisica, tamanio);
+    // Log obligatorio de acceso
+    log_info(memoria_log, "## PID: %u - Lectura - Dir. Física: %u - Tamaño: %zu",
+        pid, direccion_fisica, tamanio);
 
+    // Métrica de lectura por proceso
     proceso->lecturas_mem++;
 }
 
@@ -248,6 +256,40 @@ bool escribir_memoria(uint32_t pid, uint32_t direccion_fisica, void* datos, size
     proceso->escrituras_mem++;
 
     pthread_mutex_unlock(&memoria_global->mutex);
+    return true;
+}
+
+bool generar_memory_dump(uint32_t pid) {
+    t_proceso_memoria* proceso = buscar_proceso(pid);
+    if (!proceso) {
+        log_error(memoria_log, "[MEMORY_DUMP] Proceso PID %u no encontrado", pid);
+        return false;
+    }
+
+    char filename[64];
+    snprintf(filename, sizeof(filename), "dump-%u.bin", pid);
+
+    FILE* f = fopen(filename, "wb");
+    if (!f) {
+        log_error(memoria_log, "[MEMORY_DUMP] No se pudo crear archivo %s", filename);
+        return false;
+    }
+
+    uint32_t paginas = (proceso->tamanio + TAM_PAGINA - 1) / TAM_PAGINA;
+    for (uint32_t p = 0; p < paginas; ++p) {
+        t_entrada_tabla_paginas* entrada = buscar_entrada_tabla_pagina(proceso->tabla_raiz, p, CANTIDAD_NIVELES, ENTRADAS_POR_TABLA);
+        void* buffer_pagina = calloc(1, TAM_PAGINA);
+        if (entrada && entrada->presente && entrada->frame != -1) {
+            // Página en RAM: copiar contenido real
+            memcpy(buffer_pagina, (uint8_t*)memoria_global->espacio_usuario + entrada->frame * TAM_PAGINA, TAM_PAGINA);
+        }
+        // Si la página no está presente (swap), se vuelca basura/cero
+        fwrite(buffer_pagina, 1, TAM_PAGINA, f);
+        free(buffer_pagina);
+    }
+
+    fclose(f);
+    log_info(memoria_log, "[MEMORY_DUMP] Proceso %u volcado a %s", pid, filename);
     return true;
 }
 

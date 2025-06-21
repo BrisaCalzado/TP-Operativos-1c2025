@@ -26,6 +26,7 @@ void liberar_frames_y_swap_callback(t_entrada_tabla_paginas* entrada, int nivel,
 void log_metricas_proceso(uint32_t pid);
 void leer_memoria(uint32_t pid, uint32_t direccion_fisica, size_t tamanio, void* destino);
 bool escribir_memoria(uint32_t pid, uint32_t direccion_fisica, void* datos, size_t tamanio);
+bool generar_memory_dump(uint32_t pid);
 
 #endif // MEMORIA_ADMIN_H_
 
