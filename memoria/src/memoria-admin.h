@@ -24,6 +24,8 @@ void liberar_tabla_pagina_nivel(t_tabla_pagina* tabla, int nivel_actual, int niv
 void liberar_frames_y_swap_callback(t_entrada_tabla_paginas* entrada, int nivel, int* indices, void* ctx);
 void log_metricas_proceso(uint32_t pid);
 void log_metricas_proceso(uint32_t pid);
+void leer_memoria(uint32_t pid, uint32_t direccion_fisica, size_t tamanio, void* destino);
+bool escribir_memoria(uint32_t pid, uint32_t direccion_fisica, void* datos, size_t tamanio);
 
 
 #endif

@@ -179,6 +179,78 @@ void liberar_frames_y_swap_callback(t_entrada_tabla_paginas* entrada, int nivel,
     }
 }
 
+void leer_memoria(uint32_t pid, uint32_t direccion_fisica, size_t tamanio, void* destino) {
+    // Validación básica de existencia de memoria y proceso
+    if (!memoria_global || !memoria_global->espacio_usuario) {
+        log_error(memoria_log, "[leer_memoria] Memoria física no inicializada");
+        return;
+    }
+
+    t_proceso_memoria* proceso = buscar_proceso(pid);
+    if (!proceso) {
+        log_error(memoria_log, "[leer_memoria] Proceso PID %u no encontrado", pid);
+        return;
+    }
+
+    // Verificar que el rango de lectura esté dentro de los límites de la memoria física
+    if (direccion_fisica + tamanio > TAM_MEMORIA) {
+        log_error(memoria_log, "[leer_memoria] Lectura fuera de rango. PID:%u Direccion:%u Tamaño:%zu", pid, direccion_fisica, tamanio);
+        return;
+    }
+
+    memcpy(destino, (uint8_t*)memoria_global->espacio_usuario + direccion_fisica, tamanio);
+
+    log_info(memoria_log, "[MEMORIA] PID:%u Lectura DireccionFisica:%u Tamaño:%zu", pid, direccion_fisica, tamanio);
+
+    proceso->lecturas_mem++;
+}
+
+// Valida que [direccion_fisica, direccion_fisica+tamanio) esté dentro del espacio de usuario
+static bool validar_rango_memoria(uint32_t direccion_fisica, size_t tamanio) {
+    if ((direccion_fisica + tamanio) > (uint32_t)TAM_MEMORIA) return false;
+    return true;
+}
+
+// Función principal para escribir en memoria física simulada
+bool escribir_memoria(uint32_t pid, uint32_t direccion_fisica, void* datos, size_t tamanio) {
+    if (datos == NULL || tamanio == 0) {
+        log_error(memoria_log, "PID: %u - Error de escritura: datos nulos o tamanio 0", pid);
+        return false;
+    }
+
+    pthread_mutex_lock(&memoria_global->mutex);
+
+    // Buscar proceso y validar existencia
+    t_proceso_memoria* proceso = buscar_proceso(pid);
+    if (!proceso) {
+        pthread_mutex_unlock(&memoria_global->mutex);
+        log_error(memoria_log, "PID: %u - Error de escritura: proceso no encontrado", pid);
+        return false;
+    }
+
+    // Validar rango de memoria
+    if (!validar_rango_memoria(direccion_fisica, tamanio)) {
+        pthread_mutex_unlock(&memoria_global->mutex);
+        log_error(memoria_log, "PID: %u - Error de escritura: dirección fuera de rango (%u, %zu)", pid, direccion_fisica, tamanio);
+        return false;
+    }
+
+    // Log obligatorio (nivel INFO)
+    log_info(memoria_log,
+        "## PID: %u - Escritura - Dir. Física: %u - Tamaño: %zu",
+        pid, direccion_fisica, tamanio
+    );
+
+    // Realizar la escritura
+    memcpy(memoria_global->espacio_usuario + direccion_fisica, datos, tamanio);
+
+    // Actualizar métrica del proceso
+    proceso->escrituras_mem++;
+
+    pthread_mutex_unlock(&memoria_global->mutex);
+    return true;
+}
+
 /* void cargar_instrucciones(t_memoria* memoria, int pid, const char* filename) {
     FILE* file = fopen(filename, "r");
     if (!file) {
