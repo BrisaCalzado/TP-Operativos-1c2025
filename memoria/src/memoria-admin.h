@@ -1,14 +1,14 @@
 #ifndef MEMORIA_ADMIN_H_
 #define MEMORIA_ADMIN_H_
 
-
 #include "gestor-memoria.h"
 #include <entrada-m.h>
 #include <memoria-kernel.h>
 #include <memoria-cpu.h>
 #include <memoria-estructuras.h>
 #include "memoria-global.h"
-
+#include "memoria-suspender.h"
+#include "memoria-desuspender.h"
 
 t_memoria_system* inicializar_memoria_system(t_config_memoria* config);
 void* atender_memoria_cliente(void* fd_ptr);
@@ -20,14 +20,16 @@ t_proceso_memoria* buscar_proceso(uint32_t pid);
 int get_swap_slot_libre(void);
 void escribir_pagina_swap(int swap_offset, void* origen, size_t tamanio);
 bool finalizar_proceso_en_memoria(uint32_t pid);
-bool finalizar_proceso_en_memoria(uint32_t pid);
 void liberar_tabla_pagina_nivel(t_tabla_pagina* tabla, int nivel_actual, int niveles_totales);
 void liberar_frames_y_swap_callback(t_entrada_tabla_paginas* entrada, int nivel, int* indices, void* ctx);
+void log_metricas_proceso(uint32_t pid);
+void log_metricas_proceso(uint32_t pid);
+
+
+#endif
 
 
 //t_memoria* crear_memoria();
 //void cargar_instrucciones(t_memoria* memoria, int pid, const char* filename);
 //char** obtener_instrucciones(t_memoria* memoria, int pid, int* cantidad);
 //int obtener_espacio_libre(t_memoria* memoria);
-
-#endif

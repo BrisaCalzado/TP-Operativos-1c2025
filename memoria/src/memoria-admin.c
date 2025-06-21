@@ -9,10 +9,6 @@
 #include <unistd.h>
 #include <pthread.h>
 
-// Prototipos de funciones auxiliares si no están en un header
-void recorrer_tabla_paginas_rec(t_tabla_pagina* tabla, int nivel, int* indices, void (*callback)(t_entrada_tabla_paginas*, int, int*, void*), void* ctx);
-void log_metricas_proceso(uint32_t pid);
-
 #define OP_INIT_PROCESO 1
 #define OP_FINALIZAR_PROCESO 2
 
@@ -125,6 +121,11 @@ t_proceso_memoria* buscar_proceso(uint32_t pid) {
     return NULL;
 }
 
+void log_metricas_proceso(uint32_t pid) {
+    log_info(memoria_log, "[MÉTRICAS] Proceso finalizado PID=%u", pid);
+    
+}
+
 bool finalizar_proceso_en_memoria(uint32_t pid) {
     int index = -1;
     for (int i = 0; i < list_size(memoria_global->procesos); i++) {
@@ -173,7 +174,7 @@ void liberar_frames_y_swap_callback(t_entrada_tabla_paginas* entrada, int nivel,
         entrada->frame = -1;
     }
     if (entrada->swap_offset != -1) {
-        bitmap_swap[entrada->swap_offset] = false;
+        bitmap_swap_slots[entrada->swap_offset] = false;
         entrada->swap_offset = -1;
     }
 }
