@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <stdlib.h>
 #include <sys/types.h>
+#include <stdio.h>
 
 int swap_fd = -1;
 bool* bitmap_swap_slots = NULL;
@@ -16,16 +17,18 @@ void inicializar_bitmap_swap(int n_slots) {
     bitmap_swap_slots = calloc(N_SLOTS, sizeof(bool));
 }
 
-void escribir_pagina_swap(int swap_offset, void* origen, size_t tamanio) {
-    off_t pos = lseek(swap_fd, swap_offset, SEEK_SET);
+bool escribir_pagina_swap(int swap_offset, void* page_data, size_t tamanio_pagina) {
+    off_t pos = lseek(swap_fd, swap_offset * tamanio_pagina, SEEK_SET);
     if (pos == (off_t)-1) {
         // Manejar error de posicionamiento
-        return;
+        return false;
     }
-    ssize_t escritos = write(swap_fd, origen, tamanio);
-    if (escritos != (ssize_t)tamanio) {
+    ssize_t escritos = write(swap_fd, page_data, tamanio_pagina);
+    if (escritos != (ssize_t)tamanio_pagina) {
         // Manejar error de escritura
+        return false;
     }
+    return true;
 }
 
 int reservar_slot_swap(void) {
@@ -65,4 +68,15 @@ bool leer_pagina_swap(int swap_offset, void* buffer, size_t tamanio_pagina) {
         return false;
     }
     return true;
+}
+
+int abrir_swap(const char* path_swap) {
+    // O_CREAT solo crea si no existe. 0664: permisos rw-rw-r--
+    int fd = open(path_swap, O_RDWR | O_CREAT, 0664);
+    if (fd == -1) {
+        perror("Error abriendo archivo swap");
+        return -1;
+    }
+    swap_fd = fd;
+    return 0;
 }
