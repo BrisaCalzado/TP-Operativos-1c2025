@@ -17,8 +17,10 @@ bool hay_espacio(uint32_t tamanio_proceso);
 void cargar_instrucciones(t_proceso_memoria* proceso, const char* path);
 t_tabla_pagina* crear_tabla_pagina_nivel(int nivel_actual, int niveles_totales);
 t_proceso_memoria* buscar_proceso(uint32_t pid);
-int get_swap_slot_libre(t_proceso_memoria* proceso);
+int get_swap_slot_libre(void);
 void escribir_pagina_swap(int swap_offset, void* origen, size_t tamanio);
+bool finalizar_proceso_en_memoria(uint32_t pid);
+bool finalizar_proceso_en_memoria(uint32_t pid);
 
 //t_memoria* crear_memoria();
 //void cargar_instrucciones(t_memoria* memoria, int pid, const char* filename);

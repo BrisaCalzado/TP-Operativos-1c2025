@@ -39,10 +39,16 @@ extern char* LOG_LEVEL;
 extern char* DUMP_PATH;
 extern char* PATH_INSTRUCCIONES;
 
+
 // Estructuras globales de memoria
 extern t_memoria_system* memoria_global;
 extern uint32_t CANTIDAD_FRAMES;
 extern bool* bitmap_frames;
+
+extern t_list* lista_global_procesos; // Tu lista de procesos
+extern t_log* memoria_log;            // Tu logger
+extern int CANTIDAD_NIVELES;          // Niveles de paginación
+extern int ENTRADAS_POR_TABLA;        // Entradas por tabla
 
 #endif // GESTOR_MEMORIA_H_
 

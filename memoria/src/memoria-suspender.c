@@ -4,10 +4,6 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-extern int TAM_PAGINA;
-extern bool* bitmap_frames; // array de frames libres/ocupados
-
-
 // Callback para suspender una página si está presente
 void suspender_pagina_si_presente(t_entrada_tabla_paginas* entrada, int nivel, int* indices, void* context) {
     t_suspend_context* ctx = (t_suspend_context*)context;
@@ -19,7 +15,7 @@ void suspender_pagina_si_presente(t_entrada_tabla_paginas* entrada, int nivel, i
         void* origen = memoria_global->espacio_usuario + frame * TAM_PAGINA;
 
         // Obtener o asignar offset de swap
-        int swap_offset = (entrada->swap_offset == -1) ? get_swap_slot_libre(proceso) : entrada->swap_offset;
+        int swap_offset = (entrada->swap_offset == -1) ? get_swap_slot_libre() : entrada->swap_offset;
         if (swap_offset == -1) {
             log_error(memoria_log, "No hay espacio en SWAP para suspender la página del proceso %d (frame %d)", proceso->pid, frame);
             *error = true;
