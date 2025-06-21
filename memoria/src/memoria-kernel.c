@@ -1,4 +1,9 @@
 #include <memoria-kernel.h>
+#include "memoria-admin.h"
+#include "memoria-suspender.h"
+#include "memoria-desuspender.h"
+#include <utils.h> 
+
 
 void* atender_memoria_kernel(int fd_kernel) {
     
@@ -12,49 +17,43 @@ void* atender_memoria_kernel(int fd_kernel) {
     // Procesar el pedido (INICIAR_PROCESO, FINALIZAR_PROCESO, etc.)
     switch (paquete->codigo_operacion) {
         case INICIAR_PROCESO: { 
-                    log_info(memoria_log_debug, "reconocio inic proc"); 
-          atender_kernel_iniciar_proceso(fd_kernel, paquete);
-          close(fd_kernel);
-          break;
+            log_info(memoria_log_debug, "reconocio inic proc"); 
+            atender_kernel_iniciar_proceso(fd_kernel, paquete);
+            close(fd_kernel);
+            break;
         }
 
-        /* case SUSPENDER_PROCESO: {
-            // --- SUSPENSIÓN DE PROCESO ---
+        case SUSPENDER_PROCESO: {
             uint32_t pid = extraer_uint32_buffer(paquete->buffer);
             log_info(memoria_log, "Solicitada suspensión de PID: %d", pid);
 
-            if (suspender_proceso(pid)) { // Debe guardar en swap lo necesario y liberar RAM
-                enviar_respuesta_simple(fd, RESPUESTA_SUSPENDER_PROCESO, 1);
+            if (suspender_proceso(pid)) {
+                enviar_respuesta_simple(fd_kernel, RESPUESTA_SUSPENDER_PROCESO, 1);
             } else {
-                enviar_respuesta_simple(fd, RESPUESTA_SUSPENDER_PROCESO, 0);
+                enviar_respuesta_simple(fd_kernel, RESPUESTA_SUSPENDER_PROCESO, 0);
             }
             break;
         }
 
         case DESUSPENDER_PROCESO: {
-            // --- DES-SUSPENSIÓN DE PROCESO ---
             uint32_t pid = extraer_uint32_buffer(paquete->buffer);
             log_info(memoria_log, "Solicitada des-suspensión de PID: %d", pid);
 
-            if (desuspender_proceso(pid)) { // Lee de swap, reserva, actualiza estructuras
-                enviar_respuesta_simple(fd, RESPUESTA_DESUSPENDER_PROCESO, 1);
+            if (desuspender_proceso(pid)) {
+                enviar_respuesta_simple(fd_kernel, RESPUESTA_DESUSPENDER_PROCESO, 1);
             } else {
-                enviar_respuesta_simple(fd, RESPUESTA_DESUSPENDER_PROCESO, 0);
+                enviar_respuesta_simple(fd_kernel, RESPUESTA_DESUSPENDER_PROCESO, 0);
             }
             break;
-        } */
+        }
 
         case FINALIZAR_PROCESO: {
             // --- FINALIZACIÓN DE PROCESO ---
             uint32_t pid = extraer_uint32_buffer(paquete->buffer);
             log_info(memoria_log, "Solicitud de finalización para PID: %d", pid);
 
-            /* if (finalizar_proceso_en_memoria(pid)) { // Libera RAM, libera swap, loguea métricas
-                enviar_respuesta_simple(fd_kernel, RESPUESTA_FIN_PROCESO, 1);
-                log_metricas_proceso(pid); // Obligatorio 
-            }  else { */
-                enviar_respuesta_simple(fd_kernel, RESPUESTA_FIN_PROCESO, 0);
-            //}
+            bool exito = finalizar_proceso_en_memoria(pid); // Libera RAM, libera swap, loguea métricas
+            enviar_respuesta_simple(fd_kernel, RESPUESTA_FIN_PROCESO, exito ? 1 : 0);
             break;
         }
 

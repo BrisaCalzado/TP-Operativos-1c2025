@@ -3,15 +3,23 @@
     {
       "name": "Linux",
       "includePath": [
-        "${workspaceFolder}/src",
-        "${workspaceFolder}/../utils/src",
+        "${workspaceFolder}/memoria/src",
         "${workspaceFolder}/memoria/include",
-        "${workspaceFolder}/memoria/utils"
+        "${workspaceFolder}/utils/src",
+        "${workspaceFolder}/utils/src/utils",
+        "${workspaceFolder}/cpu/src",
+        "${workspaceFolder}/cpu/include",
+        "${workspaceFolder}/kernel/src",
+        "${workspaceFolder}/kernel/include",
+        "${workspaceFolder}/shared/include",
+        "${workspaceFolder}/commons",
+        "/usr/include",
+        "/usr/local/include"
       ],
       "defines": [],
       "compilerPath": "/usr/bin/gcc",
-      "cStandard": "gnu17",
-      "cppStandard": "gnu++17",
+      "cStandard": "c11",
+      "cppStandard": "c++17",
       "intelliSenseMode": "linux-gcc-x64"
     }
   ],
