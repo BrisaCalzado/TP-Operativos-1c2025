@@ -1,9 +1,12 @@
 //////////////////////////////////PAGINAS
 #ifndef MEMORIA_ESTRUCTURAS_H
 #define MEMORIA_ESTRUCTURAS_H
+
+#include <commons/collections/list.h>
 // Estructura para tablas de páginas multinivel
 typedef struct t_tabla_pagina t_tabla_pagina; // Forward declaration (Anunciar al compilador que existe un struct con un nombre específico, pero sin dar su definición completa en ese momento. 
 //esto lo hago pq se referencian mutuamente
+
 
 typedef struct {
     int frame;                  // -1 si no tiene marco asignado (último nivel)
@@ -54,6 +57,12 @@ typedef struct {
     int frames_totales; // Marcos totales
     pthread_mutex_t mutex; // Para concurrencia
 } t_memoria_system;
+
+// Estructura de contexto auxiliar para callbacks de suspensión
+typedef struct {
+    t_proceso_memoria* proceso;
+    bool* error;
+} t_suspend_context;
 
 //copy de struct de diego
 /* typedef struct {

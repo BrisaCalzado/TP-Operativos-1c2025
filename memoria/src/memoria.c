@@ -1,5 +1,29 @@
 #include <memoria.h>
+#include "memoria.h"
 
+// Definiciones REALES de variables globales:
+t_log* memoria_log = NULL;
+t_log* memoria_log_debug = NULL;
+t_config* memoria_config = NULL;
+
+int fd_memoria = 0;
+int fd_cpu = 0;
+int fd_kernel = 0;
+char* PUERTO_ESCUCHA = NULL;
+int TAM_MEMORIA = 0;
+int TAM_PAGINA = 0;
+int ENTRADAS_POR_TABLA = 0;
+int CANTIDAD_NIVELES = 0;
+int RETARDO_MEMORIA = 0;
+char* PATH_SWAPFILE = NULL;
+int RETARDO_SWAP = 0;
+char* LOG_LEVEL = NULL;
+char* DUMP_PATH = NULL;
+char* PATH_INSTRUCCIONES = NULL;
+
+t_memoria_system* memoria_global = NULL;
+uint32_t CANTIDAD_FRAMES = 0;
+bool* bitmap_frames = NULL;
 
 int main(int argc, char* argv[]) {
     

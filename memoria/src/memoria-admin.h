@@ -7,6 +7,7 @@
 #include <memoria-kernel.h>
 #include <memoria-cpu.h>
 #include <memoria-estructuras.h>
+#include "memoria-global.h"
 
 
 t_memoria_system* inicializar_memoria_system(t_config_memoria* config);

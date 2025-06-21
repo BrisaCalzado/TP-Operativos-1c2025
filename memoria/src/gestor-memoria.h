@@ -1,5 +1,7 @@
 #ifndef MEMORIA_GESTOR_H_
 #define MEMORIA_GESTOR_H_
+#ifndef GESTOR_MEMORIA_H_
+#define GESTOR_MEMORIA_H_
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -14,7 +16,8 @@
 #include <config.h>
 #include <memoria-estructuras.h>
 
-//Variables Globales
+
+// Variables globales (SOLO DECLARACIÓN, nunca inicialización aquí)
 
 extern t_log* memoria_log;
 extern t_log* memoria_log_debug;
@@ -36,11 +39,12 @@ extern char* LOG_LEVEL;
 extern char* DUMP_PATH;
 extern char* PATH_INSTRUCCIONES;
 
-// Lista global de procesos en memoria
-
-extern t_memoria_system* memoria_global;  // tiraba error de estructuras duplicadas
+// Estructuras globales de memoria
+extern t_memoria_system* memoria_global;
 extern uint32_t CANTIDAD_FRAMES;
-extern bool* bitmap_frames; 
+extern bool* bitmap_frames;
+
+#endif // GESTOR_MEMORIA_H_
 
 /* typedef struct {
     int pid;
