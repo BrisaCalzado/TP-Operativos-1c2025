@@ -19,13 +19,15 @@
 #include <math.h>
 
 typedef enum {
-	MENSAJE,
+	MENSAJE = 0,
 	PAQUETE,
     HANDSHAKE_IO,
     FIN_IO,
     INICIAR_PROCESO, // Kernel -> Memoria: Solicitud para iniciar proceso
     RESPUESTA_INICIO_PROCESO,  // Kernel -> Memoria: Notificar fin de proceso
     FINALIZAR_PROCESO,
+    SUSPENDER_PROCESO,
+    DESUSPENDER_PROCESO,
     RESPUESTA_FIN_PROCESO,
     DISPATCH_PROCESO,
     RESPUESTA_DISPATCH,
