@@ -649,4 +649,5 @@ t_cpu* buscar_cpu_por_id(uint32_t id_cpu) {
     return cpu_encontrada;
 }
 
+// --------------- PLANIFICADOR CORTO PLAZO ----------------
     
