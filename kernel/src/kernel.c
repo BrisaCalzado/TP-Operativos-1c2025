@@ -44,6 +44,8 @@ int main(int argc, char* argv[]) {
     cola_new = squeue_create();
     cola_ready = squeue_create();
     cola_susp_ready = squeue_create();
+    cola_susp_blocked = squeue_create();
+    cola_blocked = squeue_create();
 
     //Inicializar semáforo para planificador de largo plazo
     sem_init(&sem_nuevo_proceso, 0, 0);
@@ -63,6 +65,10 @@ int main(int argc, char* argv[]) {
     //Lanzar hilo planificador de corto plazo
     pthread_t hilo_planificador_corto_plazo;
     pthread_create(&hilo_planificador_corto_plazo, NULL, (void*)planificador_corto_plazo, NULL);
+
+    //Lanzar hilo planificador de mediano plazo
+    pthread_t hilo_planificador_mediano_plazo;
+    pthread_create(&hilo_planificador_mediano_plazo, NULL, (void*)planificador_mediano_plazo, NULL);
 
     //Iniciar server de Kernel (sockets pasivos)
     fd_cpu_dispatch_listener = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_log, "CPU: Dispatch");
@@ -95,10 +101,9 @@ int main(int argc, char* argv[]) {
     //Esperar al planificador de largo plazo (opcional si nunca termina)
     pthread_join(hilo_planificador_largo_plazo, NULL);
     pthread_join(hilo_planificador_corto_plazo, NULL);
+    pthread_join(hilo_planificador_mediano_plazo, NULL);
 
     return EXIT_SUCCESS;
-
-    
 }
 
 

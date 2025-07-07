@@ -20,6 +20,8 @@ t_config* kernel_config;
 t_squeue* cola_new;
 t_squeue* cola_ready;
 t_squeue *cola_susp_ready;
+t_squeue* cola_susp_blocked;
+t_squeue* cola_blocked;
 
 char* archivo_pseudocodigo;
 int tamanio_proceso;

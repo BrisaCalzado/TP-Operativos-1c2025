@@ -13,6 +13,7 @@ void *planificador_largo_plazo(void* arg) {
         sem_wait(&sem_nuevo_proceso); // // Espera hasta que haya un proceso en NEW
         //sem_wait(&sem_espacio_memoria); // OJO SI PONGO ESTE SEMAFORO NO AVANZA EN LA CONSOLA
         //VER SI ESTA BIEN PONER LOS 2 SEMAFOROS (EN ESPECIAL VER SI ESTA BIEN EL 2DO SEMAFORO)
+        // SUPONGO Q SI VA EL 2DO SEM XQ EN MEDIANO PLAZO HAGO EL POST DE ESTE --> LEER ULTIMO RENGLOS DEL PRIMER PARRAFO DE PLANIFICADOR MEDIANO PLAZO
         log_info(kernel_log, "Despertado: hay un proceso en NEW.");
 
         // Prioridad 1: Reintentar SUSP_READY antes que NEW
@@ -649,5 +650,75 @@ t_cpu* buscar_cpu_por_id(uint32_t id_cpu) {
     return cpu_encontrada;
 }
 
-// --------------- PLANIFICADOR CORTO PLAZO ----------------
+// --------------- PLANIFICADOR MEDIANO PLAZO ----------------
+
+void* planificador_mediano_plazo() {
+    while(1) {
+        // Esperar el tiempo configurado antes de suspender
+        usleep(TIEMPO_SUSPENSION * 1000);
+        
+        // Revisar procesos en BLOCKED para suspender
+        pthread_mutex_lock(cola_blocked->mutex);
+        for (int i = 0; i < list_size(cola_blocked->cola->elements); i++) {
+            t_pcb* pcb = list_get(cola_blocked->cola->elements, i);
+            if (debe_suspender(pcb)) {
+                suspender_proceso(pcb);
+                list_remove(cola_blocked->cola->elements, i);
+                i--; // Ajustar índice después de remover
+            }
+        }
+        pthread_mutex_unlock(cola_blocked->mutex);
+    }
+    return NULL;
+}
+ // LO QUE HICE FUE QUE CADA TIEMPO_SUSPENSION REVISA TODO LOS PROCESOS BLOQUEADOS Y SE FIJA UNO POR UNO SI HAY QUE SUSPENDERLOS O NO. lO HICE ASI PORQUE ERA MAS FACIL DE IMPLEMENTAR
+ // OTRA ALTERNATIVA: CADA VEZ QUE UN PROCESO SE BLOQUEA, CON UN SEMAFORO BINARIO LLAMA AL PLANIFICADR DE MEDIANO PLAZO Y ACA SE HACE UN HILO POR PROCESO BLOQUEADO PARA SUSPENDER Y DESUSPENDER
+
+bool debe_suspender(t_pcb* pcb) {
+    // Verificar si el proceso lleva más tiempo del configurado en BLOCKED
+    clock_t ahora = clock();
+    double tiempo_bloqueado = (double)(ahora - pcb->tiempo_inicio_bloqueo) / CLOCKS_PER_SEC * 1000;
+    return tiempo_bloqueado > TIEMPO_SUSPENSION;
+}
+
+void suspender_proceso(t_pcb* pcb) {
+    // 1. Cambiar estado a SUSP_BLOCKED
+    pcb_cambio_estado(pcb, SUSP_BLOCKED);
     
+    // 2. Enviar a SWAP (comunicación con Memoria)
+    enviar_a_swap(pcb->pid);
+    
+    // 3. Mover a cola de SUSP_BLOCKED
+    squeue_push(cola_susp_blocked, pcb);
+    
+    // 4. Intentar cargar nuevos procesos ahora que hay más memoria libre
+    sem_post(&sem_espacio_memoria);
+}
+
+bool enviar_a_swap(uint32_t pid) {
+    // EN COMPARACION CON LAS PRIMERA CONEXIONES A MEMORIA HICE POCAS VERIFICACIONES, TAL VEZ DEBA AGREGARLAS
+    int socket_memoria = conectar_a_memoria();
+    if (socket_memoria == -1) return false;
+
+    t_buffer* buffer = crear_buffer();
+    cargar_uint32_buffer(buffer, pid);  
+    
+    t_paquete* paquete = crear_paquete(SUSPENSION_PROCESO, buffer); // SI YA EXISITIA E CODE OP CAMBIARLO Y SACARLO DEL UTILS
+    enviar_paquete(paquete, socket_memoria);
+    destruir_paquete(paquete);
+    
+    // Esperar respuesta
+    t_paquete* respuesta = recibir_paquete(socket_memoria);
+    bool resultado = false;
+    
+    if (respuesta && respuesta->codigo_operacion == RESPUESTA_SUSPENSION) {  // SI YA EXISITIA E CODE OP CAMBIARLO Y SACARLO DEL UTILS
+        resultado = extraer_int_buffer(respuesta->buffer);
+    }
+    
+    if (respuesta) destruir_paquete(respuesta);
+    desconectar_de_memoria(socket_memoria);
+    
+    return resultado;
+}
+
+// HICE TODO EL PRIMER PARRAFO DE PLANIFICADOR MEDIOANOO PLAZO

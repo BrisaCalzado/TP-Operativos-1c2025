@@ -49,6 +49,8 @@ extern t_list* dispositivos_io;
 extern t_squeue* cola_new;
 extern t_squeue* cola_ready;
 extern t_squeue *cola_susp_ready;
+extern t_squeue* cola_susp_blocked;
+extern t_squeue* cola_blocked;
 
 extern sem_t sem_nuevo_proceso;    
 extern sem_t sem_espacio_memoria;  

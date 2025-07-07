@@ -5,7 +5,7 @@
 #include <kernel-pcb.h>
 #include <kernel-memoria.h>
 
-// Largo Plazo - FIFO
+// Largo Plazo 
 void *planificador_largo_plazo(void* arg);
 void manejar_fifo();
 void manejar_pmcp();
@@ -15,7 +15,7 @@ bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso);
 void finalizar_proceso(t_pcb* pcb);
 void enviar_finalizacion_a_memoria(uint32_t pid);
 
-//Corto Plazo - FIFO
+//Corto Plazo 
 void *planificador_corto_plazo();
 t_pcb* obtener_proceso_sjf(t_squeue* cola_ready);
 t_pcb* obtener_proceso_srt(t_squeue* cola_ready);
@@ -28,6 +28,11 @@ void actualizar_estimacion_rafaga(t_pcb* pcb);
 void enviar_interrupcion_cpu(uint32_t pid, uint32_t id_cpu);
 t_cpu* buscar_cpu_por_id(uint32_t id_cpu);
 
+//Mediano Plazo
+void* planificador_mediano_plazo();
+bool debe_suspender(t_pcb* pcb);
+void suspender_proceso(t_pcb* pcb);
+bool enviar_a_swap(uint32_t pid);
 
 // ojo revisar
 //void registrar_nueva_cpu(int fd_dispatch, int fd_interrupt, uint32_t id_cpu);
