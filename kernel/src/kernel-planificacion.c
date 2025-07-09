@@ -11,7 +11,7 @@ void *planificador_largo_plazo(void* arg) {
     while (1) {
         log_info(kernel_log, "Buscando procesos en NEW");
         sem_wait(&sem_nuevo_proceso); // // Espera hasta que haya un proceso en NEW
-        //sem_wait(&sem_espacio_memoria); // OJO SI PONGO ESTE SEMAFORO NO AVANZA EN LA CONSOLA
+        sem_wait(&sem_espacio_memoria); // OJO SI PONGO ESTE SEMAFORO NO AVANZA EN LA CONSOLA
         //VER SI ESTA BIEN PONER LOS 2 SEMAFOROS (EN ESPECIAL VER SI ESTA BIEN EL 2DO SEMAFORO)
         // SUPONGO Q SI VA EL 2DO SEM XQ EN MEDIANO PLAZO HAGO EL POST DE ESTE --> LEER ULTIMO RENGLOS DEL PRIMER PARRAFO DE PLANIFICADOR MEDIANO PLAZO
         log_info(kernel_log, "Despertado: hay un proceso en NEW.");
