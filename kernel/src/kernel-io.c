@@ -148,11 +148,20 @@ void eliminar_dispositivo_io(char* nombre) {
     if (idx != -1) {
         t_dispositivo_io* io = list_remove(dispositivos_io, idx);
         pthread_mutex_lock(&io->mutex);
-        // Poner todos los procesos en EXIT o como corresponda
-        while (io->cola_bloqueados != NULL) {
-            t_pcb* pcb = squeue_pop(io->cola_bloqueados);
-            // Cambiar pcb a EXIT
-            log_warning(kernel_log, "Proceso %d a EXIT por desconexión IO: %s", pcb->pid, nombre);
+        
+        // 1. Proceso actual en ejecución
+        if (io->proceso_actual != NULL) {
+            pcb_cambio_estado(io->proceso_actual, EXIT);
+            log_warning(kernel_log, "Proceso %d a EXIT por desconexión IO: %s", 
+                       io->proceso_actual->pid, nombre);
+        }
+        
+        // 2. Procesos en cola de espera
+        while (!squeue_is_empty(io->cola_bloqueados)) {
+            t_bloqueado_io* bloqueado = squeue_pop(io->cola_bloqueados);
+            pcb_cambio_estado(bloqueado->pcb, EXIT);
+            log_warning(kernel_log, "Proceso %d a EXIT por desconexión IO: %s", bloqueado->pcb->pid, nombre);
+            free(bloqueado);
         }
         pthread_mutex_unlock(&io->mutex);
         pthread_mutex_destroy(&io->mutex);

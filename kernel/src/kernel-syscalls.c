@@ -61,25 +61,32 @@ void syscall_exit(t_pcb* pcb) {
 void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     log_info(kernel_log, "## (%d) - Bloqueado por IO: %s", pcb->pid, dispositivo);
     
-    // 1. Cambiar estado a BLOCKED
-    pcb_cambio_estado(pcb, BLOCKED);
-    
-    // 2. Buscar dispositivo IO
+    // 1. Buscar dispositivo IO
     t_dispositivo_io* disp = buscar_dispositivo_io(dispositivo);
     if (disp == NULL) {
         log_error(kernel_log, "Dispositivo %s no encontrado", dispositivo);
         pcb_cambio_estado(pcb, EXIT);
         return;
     }
-    
-    // 3. Manejar cola de IO
+
+    // 2. Cambiar estado a BLOCKED
+    pcb_cambio_estado(pcb, BLOCKED);
+
+    // 3. Crear estructura de bloqueo
+    t_bloqueado_io* bloqueado = malloc(sizeof(t_bloqueado_io));
+    bloqueado->pcb = pcb;
+    bloqueado->duracion_io = tiempo;
+        
+    // 4. Manejar cola de IO
     pthread_mutex_lock(&disp->mutex);
     if (disp->ocupado) {
-        squeue_push(disp->cola_bloqueados, pcb);
+        squeue_push(disp->cola_bloqueados, bloqueado);
         log_info(kernel_log, "PID %d en cola de %s", pcb->pid, dispositivo);
     } else {
         disp->ocupado = true;
+        disp->proceso_actual = pcb;
         enviar_pedido_a_io(disp, pcb->pid, tiempo);
+        log_info(kernel_log, "PID %d enviado directamente a IO %s", pcb->pid, dispositivo);
     }
     pthread_mutex_unlock(&disp->mutex);
 }
