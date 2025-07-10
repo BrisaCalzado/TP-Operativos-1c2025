@@ -14,9 +14,9 @@ void manejar_syscall(t_pcb* pcb, char* tipo_syscall, t_buffer* buffer) {
         syscall_io(pcb, dispositivo, tiempo);
         free(dispositivo);
     }
-    /*else if (strcmp(tipo_syscall, "DUMP_MEMORY") == 0) {
+    else if (strcmp(tipo_syscall, "DUMP_MEMORY") == 0) {
         syscall_dump_memory(pcb);
-    }*/
+    }
     else if (strcmp(tipo_syscall, "EXIT") == 0) {
         syscall_exit(pcb);
     }
@@ -42,21 +42,39 @@ void syscall_exit(t_pcb* pcb) {
     finalizar_proceso(pcb);
 }
 
-/*void syscall_dump_memory(t_pcb* pcb) {
-    // Enviar solicitud a memoria
+void syscall_dump_memory(t_pcb* pcb) {
     int socket = conectar_a_memoria();
+    if (socket == -1) {
+        log_error(kernel_log, "Error al conectar con memoria para DUMP_MEMORY");
+        pcb_cambio_estado(pcb, EXIT);
+        return;
+    }
+    
     t_buffer* buffer = crear_buffer();
     cargar_uint32_buffer(buffer, pcb->pid);
     
-    t_paquete* paquete = crear_paquete(OPCODE_DUMP_MEMORY, buffer);
+    t_paquete* paquete = crear_paquete(DUMP_MEMORY, buffer);
     enviar_paquete(paquete, socket);
     destruir_paquete(paquete);
-    desconectar_de_memoria(socket);
-    
-    // Bloquear proceso
+
     pcb_cambio_estado(pcb, BLOCKED);
     log_info(kernel_log, "PID %d bloqueado por DUMP_MEMORY", pcb->pid);
-}*/
+
+    //Esperar respuesta --> puse que no me mando info aparte del code op, si en memoria ponen algo mas lo debo modificar, osea extraerlo (si es necesario)
+    t_paquete* respuesta = recibir_paquete(socket);
+    if (respuesta -> codigo_operacion == DUMP_MEMORY_OK) {
+        log_info(kernel_log, "## (%d) - DUMP_MEMORY completado", pcb->pid);
+        pcb_cambio_estado(pcb, READY);
+        squeue_push(cola_ready, pcb);
+        evaluar_desalojo_srt(pcb);
+        sem_post(&sem_procesos_en_ready);
+    } else {
+        log_error(kernel_log, "## (%d) - Error en DUMP_MEMORY", pcb->pid);
+        pcb_cambio_estado(pcb, EXIT);
+    }
+
+    desconectar_de_memoria(socket);
+}
 
 void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     log_info(kernel_log, "## (%d) - Bloqueado por IO: %s", pcb->pid, dispositivo);
