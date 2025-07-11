@@ -70,7 +70,9 @@ typedef enum {
     INTERRUPCION_IO,     // Solicitó operación I/O
     INTERRUPCION_SRT,    // Desalojo por SRT (aunque no aplica para FIFO)
     FIN_PROCESO,         // Ejecutó EXIT
-    ERROR_PROCESO        // Ocurrió un error
+    ERROR_PROCESO,       // Ocurrió un error
+    SYS_DUMP_MEMORY,     //devoluciòn por sys
+    SYS_INIT_PROC        //devoluciòn por sys
 } t_motivo_devolucion;
 
 //estructura de la respuesta de CPU
@@ -79,6 +81,8 @@ typedef struct {
     uint32_t pc_actualizado;
     t_motivo_devolucion motivo;
     uint32_t rafaga_ejecutada;
+    uint32_t archivo; //prueba 11/7   debe ser char*
+    uint32_t tamanio; //prueba 11/7
 } t_respuesta_cpu;
 
 int crear_conexion(char *ip, char* puerto); // OJOO CHAR

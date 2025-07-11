@@ -470,6 +470,9 @@ void* manejar_respuesta_cpu(void* args) {
     respuesta.pc_actualizado = extraer_uint32_buffer(paquete->buffer);
     respuesta.motivo = extraer_uint32_buffer(paquete->buffer);
     respuesta.rafaga_ejecutada = extraer_uint32_buffer(paquete->buffer);
+    respuesta.archivo = extraer_uint32_buffer(paquete->buffer);
+    respuesta.archivo = extraer_string_buffer(paquete->buffer);//no se si usa char*
+    respuesta.tamanio = extraer_uint32_buffer(paquete->buffer);
     
     if (paquete != NULL) {
         destruir_paquete(paquete);
@@ -538,6 +541,18 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             finalizar_proceso(pcb);
             break;
 
+        case SYS_DUMP_MEMORY:
+            log_info(kernel_log, "## (%d) - Proceso devuelto por DUMP_MEMORY", pcb->pid);
+            //pcb_cambio_estado(pcb, BLOCKED); 
+            //agregar_a_dump_blocked(pcb); //supongo que no hay lista de bloqueados por dump
+            syscall_dump_memory(pcb);
+            //solicitar_dump_a_memoria(pcb->pid);//solicitar dump a Memoria (PID del proceso que pidió dump)
+            break;
+        case SYS_INIT_PROC:
+            log_info(kernel_log, "## (%d) - Proceso devuelto por INIT_PROC", pcb->pid);
+            syscall_init_proc(respuesta.archivo, respuesta.tamanio);
+            free(respuesta.archivo);
+            break;
         case INTERRUPCION_SRT:
             log_info(kernel_log, "## (%d) - Proceso devuelto por INTERRUPCION_SRT", pcb->pid);
             pcb_cambio_estado(pcb, READY);
@@ -554,6 +569,55 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             sem_post(&sem_procesos_en_ready);
             break;
     }
+}
+
+void syscall_dump_memory(t_pcb* pcb) {
+    int socket = conectar_a_memoria();
+    if (socket == -1) {
+        log_error(kernel_log, "Error al conectar con memoria para DUMP_MEMORY");
+        pcb_cambio_estado(pcb, EXIT);
+        return;
+    }
+    
+    t_buffer* buffer = crear_buffer();
+    cargar_uint32_buffer(buffer, pcb->pid);
+    
+    t_paquete* paquete = crear_paquete(DUMP_MEMORY, buffer);
+    enviar_paquete(paquete, socket);
+    destruir_paquete(paquete);
+
+    pcb_cambio_estado(pcb, BLOCKED);
+    log_info(kernel_log, "PID %d bloqueado por DUMP_MEMORY", pcb->pid);
+
+    //Esperar respuesta --> puse que no me mando info aparte del code op, si en memoria ponen algo mas lo debo modificar, osea extraerlo (si es necesario)
+    t_paquete* respuesta = recibir_paquete(socket);
+    if (respuesta -> codigo_operacion == DUMP_MEMORY_OK) {
+        log_info(kernel_log, "## (%d) - DUMP_MEMORY completado", pcb->pid);
+        pcb_cambio_estado(pcb, READY);
+        squeue_push(cola_ready, pcb);
+        evaluar_desalojo_srt(pcb);
+        sem_post(&sem_procesos_en_ready);
+    } else {
+        log_error(kernel_log, "## (%d) - Error en DUMP_MEMORY", pcb->pid);
+        pcb_cambio_estado(pcb, EXIT);
+    }
+
+    desconectar_de_memoria(socket);
+}
+
+void syscall_init_proc(char* archivo, uint32_t tamanio) {
+    // Crear nuevo PCB
+    static uint32_t next_pid = 1;
+    t_pcb* nuevo = crear_pcb(next_pid++, archivo, tamanio); 
+    /*
+    next_pid++ hace dos cosas: 
+        1) Usa el valor actual de next_pid para crear el PCB, 
+        2)Luego incrementa next_pid en 1 para la próxima llamada
+    */
+    
+    // Agregar a cola NEW
+    squeue_push(cola_new, nuevo);
+    sem_post(&sem_nuevo_proceso);
 }
 
 void evaluar_desalojo_srt(t_pcb* pcb_nuevo) {
