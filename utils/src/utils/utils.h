@@ -83,6 +83,8 @@ typedef struct {
     uint32_t rafaga_ejecutada;
     uint32_t archivo; //prueba 11/7   debe ser char*
     uint32_t tamanio; //prueba 11/7
+    uint32_t dispositivo; //prueba 11/7
+    uint32_t tiempo //prueba 11/7
 } t_respuesta_cpu;
 
 int crear_conexion(char *ip, char* puerto); // OJOO CHAR

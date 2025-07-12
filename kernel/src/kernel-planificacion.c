@@ -1,4 +1,5 @@
 #include <kernel-planificacion.h>
+#include <kernel-io.h>
 
 void *planificador_largo_plazo(void* arg) {
     char* algoritmo = (char*)arg;
@@ -470,9 +471,11 @@ void* manejar_respuesta_cpu(void* args) {
     respuesta.pc_actualizado = extraer_uint32_buffer(paquete->buffer);
     respuesta.motivo = extraer_uint32_buffer(paquete->buffer);
     respuesta.rafaga_ejecutada = extraer_uint32_buffer(paquete->buffer);
-    respuesta.archivo = extraer_uint32_buffer(paquete->buffer);
+    //respuesta.archivo = extraer_uint32_buffer(paquete->buffer);
     respuesta.archivo = extraer_string_buffer(paquete->buffer);//no se si usa char*
     respuesta.tamanio = extraer_uint32_buffer(paquete->buffer);
+    respuesta.dispositivo = extraer_uint32_buffer(paquete->buffer);
+    respuesta.tiempo = extraer_uint32_buffer(paquete->buffer);
     
     if (paquete != NULL) {
         destruir_paquete(paquete);
@@ -532,7 +535,8 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             
         case INTERRUPCION_IO:
             log_info(kernel_log, "## (%d) - Proceso devuelto por INTERRUPCION_IO", pcb->pid);
-            pcb_cambio_estado(pcb, BLOCKED);
+            //pcb_cambio_estado(pcb, BLOCKED); //tambièn lo hacen adentro?
+            syscall_io(pcb, respuesta.dispositivo, respuesta.tiempo);
             // Aquí deberías agregarlo a la cola de I/O correspondiente
             break;
             
@@ -619,6 +623,40 @@ void syscall_init_proc(char* archivo, uint32_t tamanio) {
     squeue_push(cola_new, nuevo);
     sem_post(&sem_nuevo_proceso);
 }
+void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
+    log_info(kernel_log, "## (%d) - Bloqueado por IO: %s", pcb->pid, dispositivo);
+    
+    // 1. Buscar dispositivo IO
+    t_dispositivo_io* disp = buscar_dispositivo_io(dispositivo);//valido dispositivo sino finalizar proceso
+    if (disp == NULL) {
+        log_error(kernel_log, "Dispositivo %s no encontrado", dispositivo);
+        pcb_cambio_estado(pcb, EXIT);
+        return;
+    }
+
+    // 2. Cambiar estado a BLOCKED
+    pcb_cambio_estado(pcb, BLOCKED);
+
+    // 3. Estructura para bloquear el proceso
+    t_bloqueado_io* bloqueado = malloc(sizeof(t_bloqueado_io));
+    bloqueado->pcb = pcb;
+    bloqueado->duracion_io = tiempo;
+        
+    // 4. Manejar cola de IO //Si está ocupado, el proceso se encola.
+    //Si está libre, se envía inmediatamente el pedido al módulo IO.
+    pthread_mutex_lock(&disp->mutex);
+    if (disp->ocupado) {
+        squeue_push(disp->cola_bloqueados, bloqueado); //var compartida
+        log_info(kernel_log, "PID %d en cola de %s", pcb->pid, dispositivo);
+    } else {
+        disp->ocupado = true; //var compartida
+        disp->proceso_actual = pcb; //var compartida
+        enviar_pedido_a_io(disp, pcb->pid, tiempo);
+        log_info(kernel_log, "PID %d enviado directamente a IO %s", pcb->pid, dispositivo);
+    }
+    pthread_mutex_unlock(&disp->mutex);
+}
+
 
 void evaluar_desalojo_srt(t_pcb* pcb_nuevo) {
     if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") != 0) {
