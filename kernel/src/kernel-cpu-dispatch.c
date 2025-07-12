@@ -20,7 +20,11 @@ void* atender_kernel_cpu_dispatch(void*fd_ptr) {
     // guardar la relación
     registrar_fd(id_cpu, fd_cpu_dispatch,true);
 
+    return NULL;
+}
+
     // Procesar el resto de mensajes
+    /*
     while (1) {
         t_paquete* paquete = recibir_paquete(fd_cpu_dispatch);
         if (paquete == NULL) {
@@ -48,7 +52,7 @@ void* atender_kernel_cpu_dispatch(void*fd_ptr) {
     }
     return NULL;
 }
-
+*/
 void* aceptar_conexiones_dispatch(void* _) {
     while (1) {
         int fd_nuevo = esperar_cliente(fd_cpu_dispatch_listener, kernel_log, "DISPATCH");
@@ -81,6 +85,7 @@ t_pcb* buscar_en_cola(t_squeue* cola, uint32_t pid) {
     }
     return NULL;
 }
+
 /*
 t_pcb* buscar_en_cola(t_squeue* cola, uint32_t pid) {
     void _buscar_pid(t_pcb* pcb, void* result) {
@@ -116,5 +121,4 @@ void* atender_kernel_cpu_dispatch() {
     }
 
     return NULL;
-}
-*/
+} */
