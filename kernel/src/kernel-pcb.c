@@ -20,7 +20,7 @@ t_pcb* crear_pcb(uint32_t pid, char* archivo_pseudocodigo, uint32_t tamanio_proc
     // Inicializar campos nuevos para SJF/SRT
     pcb->estimacion_rafaga = ESTIMACION_INICIAL; // Inicialmente es la del archivo de pseudocodigo
     pcb->tiempo_ejecutado = 0;
-    pcb->tiempo_inicio_bloqueo = 0;
+    pthread_mutex_init(&pcb->mutex, NULL);
 
     log_info(kernel_log, "## (%d) Se crea el proceso - Estado: NEW", pcb->pid); // Log obligatorio de creación de proceso
 
@@ -31,6 +31,7 @@ void destruir_pcb(t_pcb* pcb) {
     if(pcb == NULL) return;
 
     free(pcb->archivo_pseudocodigo);
+    pthread_mutex_destroy(&pcb->mutex);
     free(pcb);
 }
 
@@ -50,11 +51,6 @@ void pcb_cambio_estado(t_pcb* pcb, t_estado nuevo_estado) {
     
     // Cambia estado_actual al nuevo estado
     pcb->estado_actual = nuevo_estado;
-
-    // Si entra en estado BLOCKED, guardar momento del inicio del bloqueo
-    if (nuevo_estado == BLOCKED) {
-        pcb->tiempo_inicio_bloqueo = clock();
-    }
     
     // Reinicia tiempo_inicio_estado con el tiempo actual.
     pcb->tiempo_inicio_estado = clock();

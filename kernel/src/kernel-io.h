@@ -3,6 +3,7 @@
 
 #include <gestor-kernel.h>
 #include <kernel-pcb.h>
+#include <kernel-planificacion.h>
 
 typedef struct {
     char* nombre;

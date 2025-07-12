@@ -25,7 +25,7 @@ typedef struct {
     // Campos nuevos para planificación SJF/SRT
     double estimacion_rafaga;      // Estimación actual de la ráfaga de CPU
     double tiempo_ejecutado;      // Para SRT (lleva cuenta del tiempo ya ejecutado)
-    clock_t tiempo_inicio_bloqueo;
+    pthread_mutex_t mutex;      // mutex para proteger los estados para no leer uno que se este modificando por ej
 } t_pcb;
 
 t_pcb* crear_pcb(uint32_t pid, char* archivo_pseudocodigo, uint32_t tamanio_proceso);

@@ -66,10 +66,6 @@ int main(int argc, char* argv[]) {
     pthread_t hilo_planificador_corto_plazo;
     pthread_create(&hilo_planificador_corto_plazo, NULL, (void*)planificador_corto_plazo, NULL);
 
-    //Lanzar hilo planificador de mediano plazo
-    pthread_t hilo_planificador_mediano_plazo;
-    pthread_create(&hilo_planificador_mediano_plazo, NULL, (void*)planificador_mediano_plazo, NULL);
-
     //Iniciar server de Kernel (sockets pasivos)
     fd_cpu_dispatch_listener = iniciar_servidor(PUERTO_ESCUCHA_DISPATCH, kernel_log, "CPU: Dispatch");
     fd_cpu_interrupt_listener = iniciar_servidor(PUERTO_ESCUCHA_INTERRUPT, kernel_log, "CPU: Interrupt");
@@ -101,7 +97,6 @@ int main(int argc, char* argv[]) {
     //Esperar al planificador de largo plazo (opcional si nunca termina)
     pthread_join(hilo_planificador_largo_plazo, NULL);
     pthread_join(hilo_planificador_corto_plazo, NULL);
-    pthread_join(hilo_planificador_mediano_plazo, NULL);
 
     return EXIT_SUCCESS;
 }

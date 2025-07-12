@@ -1,5 +1,7 @@
 #include <kernel-io.h>
 
+//EN TODOS LOS LUGARES EN EL CUAL EL ENUNCIADO DECIA QUE HABIA QUE PONER EL ESTADO EN EXIT, EN VEZ DE HACER pcb_cambio_estado(pcb, EXIT); LLAME A finalizar_proceso(pcb); PORQUE DE LA OTRA FORMA CAMBIO EL ESTADO Y NO PASA NADA
+
 t_list* dispositivos_io;
 pthread_mutex_t mutex_dispositivos_io;
 
@@ -89,9 +91,18 @@ void manejar_fin_io(char* nombre_io) {
     // 1. Desbloquear el proceso que terminó la IO
     if (io->proceso_actual != NULL) {
         t_pcb* pcb = io->proceso_actual;
-        pcb_cambio_estado(pcb, READY);
-        squeue_push(cola_ready, pcb);
-        sem_post(&sem_procesos_en_ready);
+
+        if (pcb->estado_actual == SUSP_BLOCKED) {
+            // Proceso estaba suspendido, pasar a SUSP.READY
+            pcb_cambio_estado(pcb, SUSP_READY);
+            squeue_push(cola_susp_ready, pcb);
+        } else {
+            // Proceso no estaba suspendido, pasar a READY
+            pcb_cambio_estado(pcb, READY);
+            squeue_push(cola_ready, pcb);
+            sem_post(&sem_procesos_en_ready);
+        }
+        
         io->proceso_actual = NULL;
     }
 
@@ -151,7 +162,8 @@ void eliminar_dispositivo_io(char* nombre) {
         
         // 1. Proceso actual en ejecución
         if (io->proceso_actual != NULL) {
-            pcb_cambio_estado(io->proceso_actual, EXIT);
+            //pcb_cambio_estado(io->proceso_actual, EXIT);
+            finalizar_proceso(io->proceso_actual);
             log_warning(kernel_log, "Proceso %d a EXIT por desconexión IO: %s", 
                        io->proceso_actual->pid, nombre);
         }
@@ -159,7 +171,8 @@ void eliminar_dispositivo_io(char* nombre) {
         // 2. Procesos en cola de espera
         while (!squeue_is_empty(io->cola_bloqueados)) {
             t_bloqueado_io* bloqueado = squeue_pop(io->cola_bloqueados);
-            pcb_cambio_estado(bloqueado->pcb, EXIT);
+            //pcb_cambio_estado(bloqueado->pcb, EXIT);
+            finalizar_proceso(bloqueado->pcb);
             log_warning(kernel_log, "Proceso %d a EXIT por desconexión IO: %s", bloqueado->pcb->pid, nombre);
             free(bloqueado);
         }

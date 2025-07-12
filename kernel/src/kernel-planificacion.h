@@ -35,8 +35,7 @@ void syscall_dump_memory(t_pcb* pcb);
 
 
 //Mediano Plazo
-void* planificador_mediano_plazo();
-bool debe_suspender(t_pcb* pcb);
+void* planificador_mediano_plazo (void* args);
 void suspender_proceso(t_pcb* pcb);
 bool enviar_a_swap(uint32_t pid);
 

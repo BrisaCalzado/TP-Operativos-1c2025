@@ -1,12 +1,14 @@
 # include <kernel-syscalls.h>
 # include <kernel-io.h>
 
+//EN TODOS LOS LUGARES EN EL CUAL EL ENUNCIADO DECIA QUE HABIA QUE PONER EL ESTADO EN EXIT, EN VEZ DE HACER pcb_cambio_estado(pcb, EXIT); LLAME A finalizar_proceso(pcb); PORQUE DE LA OTRA FORMA CAMBIO EL ESTADO Y NO PASA NADA
 
 void syscall_dump_memory(t_pcb* pcb) {
     int socket = conectar_a_memoria();
     if (socket == -1) {
         log_error(kernel_log, "Error al conectar con memoria para DUMP_MEMORY");
-        pcb_cambio_estado(pcb, EXIT);
+        //pcb_cambio_estado(pcb, EXIT);
+        finalizar_proceso(pcb); // llamo a esta funcion que le cambia de estado a exit
         return;
     }
     
@@ -18,6 +20,7 @@ void syscall_dump_memory(t_pcb* pcb) {
     destruir_paquete(paquete);
 
     pcb_cambio_estado(pcb, BLOCKED);
+    squeue_push(cola_blocked, pcb);
     log_info(kernel_log, "PID %d bloqueado por DUMP_MEMORY", pcb->pid);
 
     //Esperar respuesta --> puse que no me mando info aparte del code op, si en memoria ponen algo mas lo debo modificar, osea extraerlo (si es necesario)
@@ -30,7 +33,8 @@ void syscall_dump_memory(t_pcb* pcb) {
         sem_post(&sem_procesos_en_ready);
     } else {
         log_error(kernel_log, "## (%d) - Error en DUMP_MEMORY", pcb->pid);
-        pcb_cambio_estado(pcb, EXIT);
+        //pcb_cambio_estado(pcb, EXIT);
+        finalizar_proceso(pcb);
     }
 
     desconectar_de_memoria(socket);
@@ -50,6 +54,7 @@ void syscall_init_proc(char* archivo, uint32_t tamanio) {
     squeue_push(cola_new, nuevo);
     sem_post(&sem_nuevo_proceso);
 }
+
 void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     log_info(kernel_log, "## (%d) - Bloqueado por IO: %s", pcb->pid, dispositivo);
     
@@ -57,12 +62,14 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     t_dispositivo_io* disp = buscar_dispositivo_io(dispositivo);//valido dispositivo sino finalizar proceso
     if (disp == NULL) {
         log_error(kernel_log, "Dispositivo %s no encontrado", dispositivo);
-        pcb_cambio_estado(pcb, EXIT);
+        //pcb_cambio_estado(pcb, EXIT);
+        finalizar_proceso(pcb);
         return;
     }
 
     // 2. Cambiar estado a BLOCKED
     pcb_cambio_estado(pcb, BLOCKED);
+    squeue_push(cola_blocked, pcb);
 
     // 3. Estructura para bloquear el proceso
     t_bloqueado_io* bloqueado = malloc(sizeof(t_bloqueado_io));
@@ -82,7 +89,13 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
         log_info(kernel_log, "PID %d enviado directamente a IO %s", pcb->pid, dispositivo);
     }
     pthread_mutex_unlock(&disp->mutex);
+
+    // 5. Crear hilo de mediano plazo para este proceso
+    pthread_t hilo_planificador_mediano_plazo;
+    pthread_create(&hilo_planificador_mediano_plazo, NULL, (void*)planificador_mediano_plazo, (void*)pcb);
+    pthread_detach(hilo_planificador_mediano_plazo);
 }
+
 void syscall_exit(t_pcb* pcb) {
     finalizar_proceso(pcb);
 }
