@@ -539,9 +539,10 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             //pcb_cambio_estado(pcb, BLOCKED); //tambièn lo hacen adentro?
             syscall_io(pcb, respuesta.dispositivo, respuesta.tiempo);
             // Aquí deberías agregarlo a la cola de I/O correspondiente
+            free(respuesta.dispositivo);
             break;
             
-        case FIN_PROCESO:
+        case FIN_PROCESO: //serìa exit??
             log_info(kernel_log, "## (%d) - Proceso devuelto por FIN_PROCESO", pcb->pid);
             finalizar_proceso(pcb);
             break;
