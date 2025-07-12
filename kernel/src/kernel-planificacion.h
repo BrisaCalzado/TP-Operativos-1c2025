@@ -28,6 +28,12 @@ void actualizar_estimacion_rafaga(t_pcb* pcb);
 void enviar_interrupcion_cpu(uint32_t pid, uint32_t id_cpu);
 t_cpu* buscar_cpu_por_id(uint32_t id_cpu);
 
+void syscall_init_proc(char* archivo, uint32_t tamanio);
+void syscall_exit(t_pcb* pcb);
+void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo);
+void syscall_dump_memory(t_pcb* pcb);
+
+
 //Mediano Plazo
 void* planificador_mediano_plazo();
 bool debe_suspender(t_pcb* pcb);

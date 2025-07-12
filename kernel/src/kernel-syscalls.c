@@ -21,27 +21,26 @@ void manejar_syscall(t_pcb* pcb, char* tipo_syscall, t_buffer* buffer) {
         syscall_exit(pcb);
     }
 }
-
+/*
 // Implementación de cada syscall
 void syscall_init_proc(char* archivo, uint32_t tamanio) {
     // Crear nuevo PCB
     static uint32_t next_pid = 1;
     t_pcb* nuevo = crear_pcb(next_pid++, archivo, tamanio); 
-    /*
-    next_pid++ hace dos cosas: 
-        1) Usa el valor actual de next_pid para crear el PCB, 
-        2)Luego incrementa next_pid en 1 para la próxima llamada
-    */
+    
+    //next_pid++ hace dos cosas: 
+      //  1) Usa el valor actual de next_pid para crear el PCB, 
+        //2)Luego incrementa next_pid en 1 para la próxima llamada
     
     // Agregar a cola NEW
     squeue_push(cola_new, nuevo);
     sem_post(&sem_nuevo_proceso);
-}
+}  */
 
 void syscall_exit(t_pcb* pcb) {
     finalizar_proceso(pcb);
 }
-
+/*
 void syscall_dump_memory(t_pcb* pcb) {
     int socket = conectar_a_memoria();
     if (socket == -1) {
@@ -107,4 +106,4 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
         log_info(kernel_log, "PID %d enviado directamente a IO %s", pcb->pid, dispositivo);
     }
     pthread_mutex_unlock(&disp->mutex);
-}
+}*/

@@ -474,7 +474,8 @@ void* manejar_respuesta_cpu(void* args) {
     //respuesta.archivo = extraer_uint32_buffer(paquete->buffer);
     respuesta.archivo = extraer_string_buffer(paquete->buffer);//no se si usa char*
     respuesta.tamanio = extraer_uint32_buffer(paquete->buffer);
-    respuesta.dispositivo = extraer_uint32_buffer(paquete->buffer);
+    //respuesta.dispositivo = extraer_uint32_buffer(paquete->buffer);
+    respuesta.dispositivo = extraer_string_buffer(paquete->buffer);
     respuesta.tiempo = extraer_uint32_buffer(paquete->buffer);
     
     if (paquete != NULL) {
