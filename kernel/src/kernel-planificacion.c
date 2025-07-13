@@ -59,8 +59,6 @@ void manejar_fifo() {
     } 
     else {
         log_debug(kernel_log_debug, "No hay espacio para PID %d. Esperando liberación...", pcb->pid);
-        //sem_wait(&sem_espacio_memoria); // NO SE SI ESTA BIEN ESTO ACA O SI DEBERIA SER UN BREAK
-        // decidi por ahora dejarlo sin semaforo, es decir salimos y esperamos nueva notificacion
     }
 }
 
@@ -174,9 +172,7 @@ bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
     return resultado;
 }
 
-/*
-Cada vez que se finaliza un proceso (libero memoria), se debería hacer: sem_post(&sem_espacio_memoria);  // Notificar al planificador
-*/
+
 void finalizar_proceso(t_pcb* pcb) {
     if (pcb == NULL) return;
 
@@ -209,16 +205,19 @@ void finalizar_proceso(t_pcb* pcb) {
 
     log_info(kernel_log, "%s", buffer_metrica);  // es el obligatorio de las metricas
     
+    //Saco el proceso de la cola en la que estaba
+    remover_de_cola_por_pid(cola_new, pid);
+    remover_de_cola_por_pid(cola_ready, pid);
+    remover_de_cola_por_pid(cola_blocked, pid);
+    remover_de_cola_por_pid(cola_susp_ready, pid);
+    remover_de_cola_por_pid(cola_susp_blocked, pid);
+
     destruir_pcb(pcb);
     
     log_info(kernel_log, "## PID %d - Finaliza el proceso.", pid);
 
     // 5. Notificar al planificador para reintentar cargar procesos
     sem_post(&sem_espacio_memoria);
-    //sem_post(&sem_nuevo_proceso); --> creo que no va
-    // revisar si esta bien que esten los 2 semaforos
-    // NO SE SI VA ESE SEM_POST O SI VA sem_post(&sem_nuevo_proceso); O SI VAN LOS DOS, 
-    // IMPPPPPPPP ---------
 }
 
 void enviar_finalizacion_a_memoria(uint32_t pid) {
@@ -275,7 +274,6 @@ void registrar_nueva_cpu(int fd_dispatch, int fd_interrupt, uint32_t id_cpu) {
 //-- funciones auxiliares nuevas--
 
 
-// ver si le tengo que pasar las variabe¿les con lainfo del archivo de pseudocodigo como parametros !!!!
 void *planificador_corto_plazo() {
     log_debug(kernel_log_debug, "Planificador de corto plazo iniciado - Algoritmo: %s", ALGORITMO_CORTO_PLAZO);
 
@@ -497,34 +495,11 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
     pcb->program_counter = respuesta.pc_actualizado;
     tiempo_ejecucion_actual = respuesta.rafaga_ejecutada;
     pcb->tiempo_ejecutado += respuesta.rafaga_ejecutada;
+
+    actualizar_estimacion_rafaga(pcb);
     
     // Manejar según el motivo de devolución
-    switch (respuesta.motivo) {
-        case FIN_INSTRUCCION:
-            log_debug(kernel_log_debug, "## (%d) - Proceso devuelto por FIN_INSTRUCCION", pcb->pid);
-            actualizar_estimacion_rafaga(pcb);
-            
-            if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
-                //hay que replanificar
-                pcb_cambio_estado(pcb, READY);
-                squeue_push(cola_ready, pcb); 
-                
-                // Obtener el proceso más adecuado (puede ser el mismo)
-                t_pcb* proximo = obtener_proceso_srt(cola_ready);
-                if (proximo != NULL) {
-                    pcb_cambio_estado(proximo, EXEC);
-                    
-                    if(proximo != pcb) {
-                        log_debug(kernel_log_debug, "## (%d) - Desalojado en CPU %d por SRT", pcb->pid, cpu->id_cpu);
-                    }
-                    
-                    enviar_proceso_a_cpu(proximo, cpu); //Usamos misma cpu
-                }
-            } else {
-                enviar_proceso_a_cpu(pcb, cpu); // al no replanificar mando el mismo
-            }
-            break;
-            
+    switch (respuesta.motivo) {          
         case INTERRUPCION_IO:
             log_info(kernel_log, "## (%d) - Solicito syscall: IO", pcb->pid);
             syscall_io(pcb, respuesta.dispositivo, respuesta.tiempo);
@@ -538,7 +513,6 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
 
         case SYS_DUMP_MEMORY:
             log_info(kernel_log, "## (%d) - Solicito syscall: DUMP_MEMORY", pcb->pid);
-            //pcb_cambio_estado(pcb, BLOCKED); 
             //agregar_a_dump_blocked(pcb); //supongo que no hay lista de bloqueados por dump
             syscall_dump_memory(pcb);
             //solicitar_dump_a_memoria(pcb->pid);//solicitar dump a Memoria (PID del proceso que pidió dump)
@@ -547,6 +521,12 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             log_info(kernel_log, "## (%d) - Solicito syscall: INIT_PROC", pcb->pid);
             syscall_init_proc(respuesta.archivo, respuesta.tamanio);
             free(respuesta.archivo);
+            
+            
+            // El proceso sigue ejecutándose → NO liberamos CPU
+            // enviar_proceso_a_cpu(pcb, cpu); --> VER SI LE TENGO QUE MANDAR A LA MISMA CPU O SO SE REPLANIFICA
+            //EN CASO DE REPLANIFICAR 478, 479 480 DEBEN IR AL FINAL DE CADA CASE (MENOS ESTO) 
+            //IMPPPPPPPPPPP
             break;
         case INTERRUPCION_SRT:
             log_debug(kernel_log_debug, "## (%d) - Proceso devuelto por INTERRUPCION_SRT", pcb->pid);
@@ -557,7 +537,7 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             break;
             
         default:
-            log_debug(kernel_log_debug, "## (%d) - Motivo de devolución desconocido: %d", pcb->pid, respuesta.motivo);
+            log_error(kernel_log, "## (%d) - Motivo de devolución desconocido: %d", pcb->pid, respuesta.motivo);
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb);
             evaluar_desalojo_srt(pcb);
@@ -689,15 +669,7 @@ void suspender_proceso(t_pcb* pcb) {
     squeue_push(cola_susp_blocked, pcb);
 
     // 4. Sacar de coda COLA_BLOCKED
-    pthread_mutex_lock(cola_blocked->mutex);
-    for (int i = 0; i < list_size(cola_blocked->cola->elements); i++) {
-        t_pcb* pcb_cola = list_get(cola_blocked->cola->elements, i);
-        if (pcb->pid == pcb_cola->pid){
-            list_remove(cola_blocked->cola->elements, i);
-            break;
-        }
-    }
-    pthread_mutex_unlock(cola_blocked->mutex);
+    remover_de_cola_por_pid(cola_blocked, pcb->pid);
     
     // 5. Intentar cargar nuevos procesos ahora que hay más memoria libre
     sem_post(&sem_espacio_memoria);

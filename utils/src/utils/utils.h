@@ -66,7 +66,6 @@ typedef struct {
 } t_paquete;
 
 typedef enum {
-    FIN_INSTRUCCION,     // Terminó su tiempo de CPU
     INTERRUPCION_IO,     // Solicitó operación I/O
     INTERRUPCION_SRT,    // Desalojo por SRT (aunque no aplica para FIFO)
     FIN_PROCESO,         // Ejecutó EXIT

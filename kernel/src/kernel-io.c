@@ -104,9 +104,9 @@ void manejar_fin_io(char* nombre_io) {
             pthread_mutex_unlock(&pcb->mutex);
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb);
+            evaluar_desalojo_srt(pcb);
             sem_post(&sem_procesos_en_ready);
             log_info(kernel_log, "## (%d) finalizó IO y pasa a READY", pcb->pid);
-            //fijarme si debo evaluar desalojo aca
         }
         
         io->proceso_actual = NULL;
