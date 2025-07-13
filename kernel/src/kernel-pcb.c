@@ -38,6 +38,8 @@ void destruir_pcb(t_pcb* pcb) {
 // actualizamos el estado del proceso y sus metricas
 void pcb_cambio_estado(t_pcb* pcb, t_estado nuevo_estado) {
     if(pcb == NULL) return;
+
+    pthread_mutex_lock(&pcb->mutex);
     
     t_estado estado_anterior = pcb->estado_actual;  // Guardar estado anterior
 
@@ -54,6 +56,8 @@ void pcb_cambio_estado(t_pcb* pcb, t_estado nuevo_estado) {
     
     // Reinicia tiempo_inicio_estado con el tiempo actual.
     pcb->tiempo_inicio_estado = clock();
+
+    pthread_mutex_unlock(&pcb->mutex);
 
     // Log obligatorio según consigna
     log_info(kernel_log, "## (%d) Pasa del estado %s al estado %s", pcb->pid, estado_a_string (estado_anterior), estado_a_string (nuevo_estado));

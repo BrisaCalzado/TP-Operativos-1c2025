@@ -92,16 +92,21 @@ void manejar_fin_io(char* nombre_io) {
     if (io->proceso_actual != NULL) {
         t_pcb* pcb = io->proceso_actual;
 
+        // Sacar de cola_blocked porque el proceso termina la IO
+        remover_de_cola_por_pid(cola_blocked, pcb->pid);
+
+        pthread_mutex_lock(&pcb->mutex);
         if (pcb->estado_actual == SUSP_BLOCKED) {
-            // Proceso estaba suspendido, pasar a SUSP.READY
+            pthread_mutex_unlock(&pcb->mutex);
             pcb_cambio_estado(pcb, SUSP_READY);
             squeue_push(cola_susp_ready, pcb);
         } else {
-            // Proceso no estaba suspendido, pasar a READY
+            pthread_mutex_unlock(&pcb->mutex);
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb);
             sem_post(&sem_procesos_en_ready);
             log_info(kernel_log, "## (%d) finalizó IO y pasa a READY", pcb->pid);
+            //fijarme si debo evaluar desalojo aca
         }
         
         io->proceso_actual = NULL;

@@ -33,6 +33,10 @@ void syscall_dump_memory(t_pcb* pcb) {
         sem_post(&sem_procesos_en_ready);
     } else {
         log_error(kernel_log, "## (%d) - Error en DUMP_MEMORY", pcb->pid);
+        
+        //saco el proceso de la cola de bloqueados antes de finalizarlo
+        remover_de_cola_por_pid(cola_blocked, pcb->pid);
+        
         //pcb_cambio_estado(pcb, EXIT);
         finalizar_proceso(pcb);
     }

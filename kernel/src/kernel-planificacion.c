@@ -85,7 +85,7 @@ void manejar_pmcp() {
         t_pcb* mas_pequeno = list_remove(procesos_ordenados, 0);
         
         if (solicitar_inicio_a_memoria(mas_pequeno->pid, mas_pequeno->tamanio_proceso)) {
-            remover_de_cola_new_por_pid(mas_pequeno->pid);
+            remover_de_cola_por_pid(cola_new, mas_pequeno->pid);
             pcb_cambio_estado(mas_pequeno, READY);
             squeue_push(cola_ready, mas_pequeno);
             log_debug(kernel_log_debug, "Proceso PID %d (tamaño %u) encola en READY", mas_pequeno->pid, mas_pequeno->tamanio_proceso);
@@ -108,19 +108,18 @@ int comparar_tamanio_procesos(t_pcb* a, t_pcb* b) {
     return 0;
 }
 
-void remover_de_cola_new_por_pid(uint32_t pid) {
-    pthread_mutex_lock(cola_new->mutex);
+void remover_de_cola_por_pid(t_squeue* cola, uint32_t pid) {
+    pthread_mutex_lock(cola->mutex);
 
-    for (int i = 0; i < list_size(cola_new->cola->elements); i++) {
-        t_pcb* pcb = list_get(cola_new->cola->elements, i);
+    for (int i = 0; i < list_size(cola->cola->elements); i++) {
+        t_pcb* pcb = list_get(cola->cola->elements, i);
         if (pcb->pid == pid) {
-            list_remove(cola_new->cola->elements, i);
-            // destruir_pcb(pcb); // FIJARME SI TENGO QUE DESTRUIR ACA EL PCB
+            list_remove(cola->cola->elements, i);
             break;
         }
     }
 
-    pthread_mutex_unlock(cola_new->mutex);
+    pthread_mutex_unlock(cola->mutex);
 }
 
 bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
@@ -216,7 +215,7 @@ void finalizar_proceso(t_pcb* pcb) {
 
     // 5. Notificar al planificador para reintentar cargar procesos
     sem_post(&sem_espacio_memoria);
-    sem_post(&sem_nuevo_proceso);
+    //sem_post(&sem_nuevo_proceso); --> creo que no va
     // revisar si esta bien que esten los 2 semaforos
     // NO SE SI VA ESE SEM_POST O SI VA sem_post(&sem_nuevo_proceso); O SI VAN LOS DOS, 
     // IMPPPPPPPP ---------
