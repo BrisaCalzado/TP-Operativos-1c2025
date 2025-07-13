@@ -21,12 +21,12 @@ void syscall_dump_memory(t_pcb* pcb) {
 
     pcb_cambio_estado(pcb, BLOCKED);
     squeue_push(cola_blocked, pcb);
-    log_info(kernel_log, "PID %d bloqueado por DUMP_MEMORY", pcb->pid);
+    log_debug(kernel_log_debug, "PID %d bloqueado por DUMP_MEMORY", pcb->pid);
 
     //Esperar respuesta --> puse que no me mando info aparte del code op, si en memoria ponen algo mas lo debo modificar, osea extraerlo (si es necesario)
     t_paquete* respuesta = recibir_paquete(socket);
     if (respuesta -> codigo_operacion == DUMP_MEMORY_OK) {
-        log_info(kernel_log, "## (%d) - DUMP_MEMORY completado", pcb->pid);
+        log_debug(kernel_log_debug, "## (%d) - DUMP_MEMORY completado", pcb->pid);
         pcb_cambio_estado(pcb, READY);
         squeue_push(cola_ready, pcb);
         evaluar_desalojo_srt(pcb);
@@ -56,8 +56,6 @@ void syscall_init_proc(char* archivo, uint32_t tamanio) {
 }
 
 void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
-    log_info(kernel_log, "## (%d) - Bloqueado por IO: %s", pcb->pid, dispositivo);
-    
     // 1. Buscar dispositivo IO
     t_dispositivo_io* disp = buscar_dispositivo_io(dispositivo);//valido dispositivo sino finalizar proceso
     if (disp == NULL) {
@@ -70,6 +68,7 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     // 2. Cambiar estado a BLOCKED
     pcb_cambio_estado(pcb, BLOCKED);
     squeue_push(cola_blocked, pcb);
+    log_info(kernel_log, "## (%d) - Bloqueado por IO: %s", pcb->pid, dispositivo);
 
     // 3. Estructura para bloquear el proceso
     t_bloqueado_io* bloqueado = malloc(sizeof(t_bloqueado_io));
@@ -81,12 +80,12 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     pthread_mutex_lock(&disp->mutex);
     if (disp->ocupado) {
         squeue_push(disp->cola_bloqueados, bloqueado); //var compartida
-        log_info(kernel_log, "PID %d en cola de %s", pcb->pid, dispositivo);
+        log_debug(kernel_log_debug, "PID %d en cola de %s", pcb->pid, dispositivo);
     } else {
         disp->ocupado = true; //var compartida
         disp->proceso_actual = pcb; //var compartida
         enviar_pedido_a_io(disp, pcb->pid, tiempo);
-        log_info(kernel_log, "PID %d enviado directamente a IO %s", pcb->pid, dispositivo);
+        log_debug(kernel_log_debug, "PID %d enviado directamente a IO %s", pcb->pid, dispositivo);
     }
     pthread_mutex_unlock(&disp->mutex);
 

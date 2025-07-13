@@ -27,7 +27,7 @@ void registrar_fd(int id_cpu, int fd, bool es_dispatch) {
     }
 
     if (cpu->fd_dispatch != -1 && cpu->fd_interrupt != -1) {
-        log_info(kernel_log, "CPU %d completamente conectada: dispatch=%d, interrupt=%d", id_cpu, cpu->fd_dispatch, cpu->fd_interrupt);
+        log_debug(kernel_log_debug, "CPU %d completamente conectada: dispatch=%d, interrupt=%d", id_cpu, cpu->fd_dispatch, cpu->fd_interrupt);
         
         // Solo registrar cuando ambos FDs están disponibles
         registrar_nueva_cpu(cpu->fd_dispatch, cpu->fd_interrupt, id_cpu);

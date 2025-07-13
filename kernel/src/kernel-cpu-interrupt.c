@@ -14,7 +14,7 @@ void* atender_kernel_cpu_interrupt(void* fd_ptr) {
         return NULL;
     }
     int id_cpu = extraer_int_buffer(handshake->buffer);
-    log_info(kernel_log, "Handshake CPU recibido (Interrupt): id_cpu =%d", id_cpu);
+    log_debug(kernel_log_debug, "Handshake CPU recibido (Interrupt): id_cpu =%d", id_cpu);
     destruir_paquete(handshake);
 
     // Registrar la relación

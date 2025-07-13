@@ -1,7 +1,7 @@
 #include <kernel-memoria.h>
 
 int conectar_a_memoria() {
-    log_info(kernel_log, "Conectando a memoria en %s:%s", IP_MEMORIA, PUERTO_MEMORIA);
+    log_debug(kernel_log_debug, "Conectando a memoria en %s:%s", IP_MEMORIA, PUERTO_MEMORIA);
     
     int socket = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
     if(socket == -1) {
@@ -9,11 +9,11 @@ int conectar_a_memoria() {
         return -1;
     }
     enviar_handshake_kernel(socket, 126); //el tamanio 126 para probar, luego lo cambiamos
-    log_info(kernel_log, "Conexión efímera con Memoria establecida");
+    log_debug(kernel_log_debug, "Conexión efímera con Memoria establecida");
     return socket;
 }
 
 void desconectar_de_memoria(int socket) {
     close(socket);
-    log_info(kernel_log, "Conexión efímera con Memoria cerrada");
+    log_debug(kernel_log_debug, "Conexión efímera con Memoria cerrada");
 }

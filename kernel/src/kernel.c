@@ -18,7 +18,7 @@ int main(int argc, char* argv[]) {
     
     //Logs
     kernel_log = iniciar_logger("kernel.log", "KERNEL_LOG", 1, LOG_LEVEL_INFO);
-    kernel_log_debug = iniciar_logger("kernel-debugging.log", "KERNEL_LOG", 0, LOG_LEVEL_DEBUG);
+    kernel_log_debug = iniciar_logger("kernel-debugging.log", "KERNEL_LOG", 1, LOG_LEVEL_DEBUG);
 
     //Valores de configuración
     IP_MEMORIA = config_get_string_value(kernel_config, "IP_MEMORIA");
@@ -81,12 +81,11 @@ int main(int argc, char* argv[]) {
     pthread_t hilo_aceptador_io;
     pthread_create(&hilo_aceptador_io, NULL, aceptar_conexiones_io, NULL);
 
-    log_info(kernel_log, "Esperando a CPU: Dispatch");
+    log_debug(kernel_log_debug, "Esperando a CPU: Dispatch");
     //fd_cpu_dispatch = esperar_cliente(fd_cpu_dispatch_listener, kernel_log, "DISPATCH");
     
-    log_info(kernel_log, "Esperando a CPU: Interrupt");
+    log_debug(kernel_log_debug, "Esperando a CPU: Interrupt");
     //fd_cpu_interrupt = esperar_cliente(fd_cpu_interrupt_listener, kernel_log, "INTERRUPT");
-    
 
 
     // Esperar a que terminen (cuando decidan finalizar)

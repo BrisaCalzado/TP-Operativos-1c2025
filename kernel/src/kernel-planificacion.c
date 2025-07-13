@@ -5,17 +5,17 @@ void *planificador_largo_plazo(void* arg) {
     char* algoritmo = (char*)arg;
 
     // Esperar Enter para comenzar (estado STOP)
-    printf("Presioná Enter para iniciar la planificación de largo plazo...\n");
+    log_debug(kernel_log_debug, "Presioná Enter para iniciar la planificación de largo plazo...\n");
     getchar();
-    printf("Planificador de largo plazo iniciado.\n");
+    log_debug(kernel_log_debug, "Planificador de largo plazo iniciado.\n");
 
     while (1) {
-        log_info(kernel_log, "Buscando procesos en NEW");
+        log_debug(kernel_log_debug, "Buscando procesos en NEW");
         sem_wait(&sem_nuevo_proceso); // // Espera hasta que haya un proceso en NEW
         sem_wait(&sem_espacio_memoria); // OJO SI PONGO ESTE SEMAFORO NO AVANZA EN LA CONSOLA
         //VER SI ESTA BIEN PONER LOS 2 SEMAFOROS (EN ESPECIAL VER SI ESTA BIEN EL 2DO SEMAFORO)
         // SUPONGO Q SI VA EL 2DO SEM XQ EN MEDIANO PLAZO HAGO EL POST DE ESTE --> LEER ULTIMO RENGLOS DEL PRIMER PARRAFO DE PLANIFICADOR MEDIANO PLAZO
-        log_info(kernel_log, "Despertado: hay un proceso en NEW.");
+        log_debug(kernel_log_debug, "Despertado: hay un proceso en NEW.");
 
         // Prioridad 1: Reintentar SUSP_READY antes que NEW
         if (!squeue_is_empty(cola_susp_ready)) {
@@ -44,28 +44,28 @@ void *planificador_largo_plazo(void* arg) {
 }
 
 void manejar_fifo() {
-    log_info(kernel_log, "Algoritmo de largo plazo: FIFO");
+    log_debug(kernel_log_debug, "Algoritmo de largo plazo: FIFO");
 
     t_pcb* pcb = squeue_peek(cola_new);
-    log_info(kernel_log, "Intentando inicializar proceso PID: %d (tamaño: %u)", pcb->pid, pcb->tamanio_proceso);
+    log_debug(kernel_log_debug, "Intentando inicializar proceso PID: %d (tamaño: %u)", pcb->pid, pcb->tamanio_proceso);
     
     if (solicitar_inicio_a_memoria(pcb->pid, pcb->tamanio_proceso)) {
         pcb = squeue_pop(cola_new);
         pcb_cambio_estado(pcb, READY);
         squeue_push(cola_ready, pcb);
-        log_info(kernel_log, "Proceso PID %d encola en READY", pcb->pid);
+        log_debug(kernel_log_debug, "Proceso PID %d encola en READY", pcb->pid);
         evaluar_desalojo_srt(pcb);
         sem_post(&sem_procesos_en_ready);
     } 
     else {
-        log_info(kernel_log, "No hay espacio para PID %d. Esperando liberación...", pcb->pid);
+        log_debug(kernel_log_debug, "No hay espacio para PID %d. Esperando liberación...", pcb->pid);
         //sem_wait(&sem_espacio_memoria); // NO SE SI ESTA BIEN ESTO ACA O SI DEBERIA SER UN BREAK
         // decidi por ahora dejarlo sin semaforo, es decir salimos y esperamos nueva notificacion
     }
 }
 
 void manejar_pmcp() {
-    log_info(kernel_log, "Algoritmo de largo plazo: PMCP");
+    log_debug(kernel_log_debug, "Algoritmo de largo plazo: PMCP");
     
     // Crear lista temporal ordenada por tamaño
     t_list* procesos_ordenados = list_create();
@@ -88,12 +88,12 @@ void manejar_pmcp() {
             remover_de_cola_new_por_pid(mas_pequeno->pid);
             pcb_cambio_estado(mas_pequeno, READY);
             squeue_push(cola_ready, mas_pequeno);
-            log_info(kernel_log, "Proceso PID %d (tamaño %u) encola en READY", mas_pequeno->pid, mas_pequeno->tamanio_proceso);
+            log_debug(kernel_log_debug, "Proceso PID %d (tamaño %u) encola en READY", mas_pequeno->pid, mas_pequeno->tamanio_proceso);
             evaluar_desalojo_srt(mas_pequeno);
             sem_post(&sem_procesos_en_ready);
         } else {
             espacio_disponible = false;
-            log_info(kernel_log, "No hay espacio para PID %d. Esperando liberación...", mas_pequeno->pid); 
+            log_debug(kernel_log_debug, "No hay espacio para PID %d. Esperando liberación...", mas_pequeno->pid); 
             // Devolver a la lista para futuros intentos
             list_add(procesos_ordenados, mas_pequeno);
         }
@@ -124,7 +124,7 @@ void remover_de_cola_new_por_pid(uint32_t pid) {
 }
 
 bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
-    log_info(kernel_log, "[MEM] Intentando conectar con Memoria para PID: %d", pid);
+    log_debug(kernel_log_debug, "[MEM] Intentando conectar con Memoria para PID: %d", pid);
     
     int socket_memoria = conectar_a_memoria();
     if (socket_memoria == -1) {
@@ -132,7 +132,7 @@ bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
         return false;
     }
 
-    log_info(kernel_log, "[MEM] Conectado con Memoria. Enviando solicitud de inicio para PID: %d", pid);
+    log_debug(kernel_log_debug, "[MEM] Conectado con Memoria. Enviando solicitud de inicio para PID: %d", pid);
 
     // Crear y enviar la solicitud de inicio de proceso
     t_buffer* buffer = crear_buffer();
@@ -143,7 +143,7 @@ bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
     enviar_paquete(paquete, socket_memoria);
     destruir_paquete(paquete);  
 
-    log_info(kernel_log, "[MEM] Solicitud enviada. Esperando respuesta...");
+    log_debug(kernel_log_debug, "[MEM] Solicitud enviada. Esperando respuesta...");
 
     // Esperar respuesta de la memoria
     t_paquete* respuesta = recibir_paquete(socket_memoria);
@@ -155,15 +155,15 @@ bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
         desconectar_de_memoria(socket_memoria);
         return false;
     }
-    log_info(kernel_log, "[MEM] Respuesta recibida. Código de operación: %d", respuesta->codigo_operacion);
+    log_debug(kernel_log_debug, "[MEM] Respuesta recibida. Código de operación: %d", respuesta->codigo_operacion);
 
     bool resultado = false;
     if (respuesta->codigo_operacion == RESPUESTA_INICIO_PROCESO) {
         resultado = extraer_int_buffer(respuesta->buffer);
         if (resultado) {
-            log_info(kernel_log, "Memoria aceptó iniciar proceso PID: %d", pid);
+            log_debug(kernel_log_debug, "Memoria aceptó iniciar proceso PID: %d", pid);
         } else {
-            log_info(kernel_log, "Memoria rechazó iniciar proceso PID: %d (sin espacio suficiente)", pid);
+            log_debug(kernel_log_debug, "Memoria rechazó iniciar proceso PID: %d (sin espacio suficiente)", pid);
         }
     } else {
         log_error(kernel_log, "Respuesta inesperada de Memoria para PID: %d. Código: %d", 
@@ -182,43 +182,35 @@ void finalizar_proceso(t_pcb* pcb) {
     if (pcb == NULL) return;
 
     uint32_t pid = pcb->pid; // Guardar PID antes de liberar
-    char* archivo = strdup(pcb->archivo_pseudocodigo); // Copiar nombre
-    uint32_t tamanio = pcb->tamanio_proceso; // Copiar tamaño
 
-    // 1. Calcular tiempo en el estado actual antes de finalizar
-    pcb_cambio_estado(pcb, EXIT);  // Esto actualizará las métricas del estado anterior
+    const char* nombres_estados[] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSP_READY", "SUSP_BLOCKED", "EXIT"};
 
-    // 2. Liberar memoria (comunicación con Memoria)
+    pcb_cambio_estado(pcb, EXIT);  
+
     enviar_finalizacion_a_memoria(pid);
     
-    // 3. Log de métricas
-    log_info(kernel_log, "============================================");
-    log_info(kernel_log, "MÉTRICAS DEL PROCESO PID: %d", pid);
-    log_info(kernel_log, "Archivo: %s", archivo);
-    log_info(kernel_log, "Tamaño: %u bytes", tamanio);
-    log_info(kernel_log, "--------------------------------------------");
-    
-    // Log de cada estado
-    const char* nombres_estados[] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSP_READY", "SUSP_BLOCKED", "EXIT"};
+    char buffer_metrica[1024];
+    snprintf(buffer_metrica, sizeof(buffer_metrica), "## (%d) - Métricas de estado:", pid);
     
     for (int i = 0; i < 7; i++) {
-        log_info(kernel_log, "Estado %s:", nombres_estados[i]);
-        log_info(kernel_log, "  - Veces ingresado: %u", pcb->contador_estados[i]);
-        log_info(kernel_log, "  - Tiempo acumulado: %u ms", pcb->tiempo_estados[i]);
+        char temp[128];
+        snprintf(temp, sizeof(temp), " %s (%u) (%u),", 
+            nombres_estados[i],
+            pcb->contador_estados[i],
+            pcb->tiempo_estados[i]
+        );
+        strncat(buffer_metrica, temp, sizeof(buffer_metrica) - strlen(buffer_metrica) - 1);
     }
-    
-    // Calcular tiempo total de vida del proceso
-    uint32_t tiempo_total = 0;
-    for (int i = 0; i < 7; i++) {
-        tiempo_total += pcb->tiempo_estados[i];
-    }
-    log_info(kernel_log, "--------------------------------------------");
-    log_info(kernel_log, "TIEMPO TOTAL DE VIDA: %u ms", tiempo_total);
-    log_info(kernel_log, "============================================");
 
-    // 4. Liberar PCB y recursos
+    // Eliminar última coma
+    size_t len = strlen(buffer_metrica);
+    if (len > 0 && buffer_metrica[len - 1] == ',') {
+        buffer_metrica[len - 1] = '\0';
+    }
+
+    log_info(kernel_log, "%s", buffer_metrica);  // es el obligatorio de las metricas
+    
     destruir_pcb(pcb);
-    free(archivo);
     
     log_info(kernel_log, "## PID %d - Finaliza el proceso.", pid);
 
@@ -253,7 +245,7 @@ void enviar_finalizacion_a_memoria(uint32_t pid) {
         // Podemos verificar el código de operación si queremos
         if (respuesta->codigo_operacion == RESPUESTA_FIN_PROCESO) {
             int resultado = extraer_int_buffer(respuesta->buffer);
-            log_info(kernel_log, "Memoria %s la liberación de PID: %d", resultado ? "confirmó" : "rechazó", pid);
+            log_debug(kernel_log_debug, "Memoria %s la liberación de PID: %d", resultado ? "confirmó" : "rechazó", pid);
         }
         destruir_paquete(respuesta);
     }
@@ -286,7 +278,7 @@ void registrar_nueva_cpu(int fd_dispatch, int fd_interrupt, uint32_t id_cpu) {
 
 // ver si le tengo que pasar las variabe¿les con lainfo del archivo de pseudocodigo como parametros !!!!
 void *planificador_corto_plazo() {
-    log_info(kernel_log, "Planificador de corto plazo iniciado - Algoritmo: %s", ALGORITMO_CORTO_PLAZO);
+    log_debug(kernel_log_debug, "Planificador de corto plazo iniciado - Algoritmo: %s", ALGORITMO_CORTO_PLAZO);
 
     // Inicialización de estructuras
     cpus_conectadas = list_create();
@@ -319,7 +311,7 @@ void *planificador_corto_plazo() {
         
         // 2. Cambiar estado del proceso
         pcb_cambio_estado(pcb, EXEC);
-        log_info(kernel_log, "## (%d) - Proceso seleccionado para ejecución", pcb->pid);
+        log_debug(kernel_log_debug, "## (%d) - Proceso seleccionado para ejecución", pcb->pid);
 
         // 3. Obtener CPU libre
         t_cpu* cpu_libre = obtener_cpu_libre();
@@ -435,7 +427,7 @@ t_cpu* obtener_cpu_libre() {
 }
 
 void enviar_proceso_a_cpu(t_pcb* pcb, t_cpu* cpu) {
-    log_info(kernel_log, "Enviando proceso PID %d a CPU %d (PC: %d)", 
+    log_debug(kernel_log_debug, "Enviando proceso PID %d a CPU %d (PC: %d)", 
              pcb->pid, cpu->id_cpu, pcb->program_counter);
     
     // Bloquear CPU para actualizar su estado
@@ -510,7 +502,7 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
     // Manejar según el motivo de devolución
     switch (respuesta.motivo) {
         case FIN_INSTRUCCION:
-            log_info(kernel_log, "## (%d) - Proceso devuelto por FIN_INSTRUCCION", pcb->pid);
+            log_debug(kernel_log_debug, "## (%d) - Proceso devuelto por FIN_INSTRUCCION", pcb->pid);
             actualizar_estimacion_rafaga(pcb);
             
             if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
@@ -524,7 +516,7 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
                     pcb_cambio_estado(proximo, EXEC);
                     
                     if(proximo != pcb) {
-                        log_info(kernel_log, "## (%d) - Desalojado en CPU %d por SRT", pcb->pid, cpu->id_cpu);
+                        log_debug(kernel_log_debug, "## (%d) - Desalojado en CPU %d por SRT", pcb->pid, cpu->id_cpu);
                     }
                     
                     enviar_proceso_a_cpu(proximo, cpu); //Usamos misma cpu
@@ -535,30 +527,30 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             break;
             
         case INTERRUPCION_IO:
-            log_info(kernel_log, "## (%d) - Proceso devuelto por INTERRUPCION_IO", pcb->pid);
+            log_info(kernel_log, "## (%d) - Solicito syscall: IO", pcb->pid);
             syscall_io(pcb, respuesta.dispositivo, respuesta.tiempo);
             free(respuesta.dispositivo);
             break;
             
         case FIN_PROCESO: 
-            log_info(kernel_log, "## (%d) - Proceso devuelto por FIN_PROCESO", pcb->pid);
+            log_info(kernel_log, "## (%d) - Solicito syscall: EXIT", pcb->pid);
             syscall_exit(pcb);
             break;
 
         case SYS_DUMP_MEMORY:
-            log_info(kernel_log, "## (%d) - Proceso devuelto por DUMP_MEMORY", pcb->pid);
+            log_info(kernel_log, "## (%d) - Solicito syscall: DUMP_MEMORY", pcb->pid);
             //pcb_cambio_estado(pcb, BLOCKED); 
             //agregar_a_dump_blocked(pcb); //supongo que no hay lista de bloqueados por dump
             syscall_dump_memory(pcb);
             //solicitar_dump_a_memoria(pcb->pid);//solicitar dump a Memoria (PID del proceso que pidió dump)
             break;
         case SYS_INIT_PROC:
-            log_info(kernel_log, "## (%d) - Proceso devuelto por INIT_PROC", pcb->pid);
+            log_info(kernel_log, "## (%d) - Solicito syscall: INIT_PROC", pcb->pid);
             syscall_init_proc(respuesta.archivo, respuesta.tamanio);
             free(respuesta.archivo);
             break;
         case INTERRUPCION_SRT:
-            log_info(kernel_log, "## (%d) - Proceso devuelto por INTERRUPCION_SRT", pcb->pid);
+            log_debug(kernel_log_debug, "## (%d) - Proceso devuelto por INTERRUPCION_SRT", pcb->pid);
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb);
             evaluar_desalojo_srt(pcb);
@@ -566,7 +558,7 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             break;
             
         default:
-            log_info(kernel_log, "## (%d) - Motivo de devolución desconocido: %d", pcb->pid, respuesta.motivo);
+            log_debug(kernel_log_debug, "## (%d) - Motivo de devolución desconocido: %d", pcb->pid, respuesta.motivo);
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb);
             evaluar_desalojo_srt(pcb);
@@ -611,8 +603,7 @@ void evaluar_desalojo_srt(t_pcb* pcb_nuevo) {
     
     if (cpu_a_desalojar != NULL) {
         t_pcb* pcb_a_desalojar = cpu_a_desalojar->proceso_actual;
-        log_info(kernel_log, "## %d - Desalojado por SRT a favor de PID %d", 
-                pcb_a_desalojar->pid, pcb_nuevo->pid);
+        log_info(kernel_log, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb_a_desalojar->pid);
 
         // Desalojar el proceso
         enviar_interrupcion_cpu(pcb_a_desalojar->pid, cpu_a_desalojar->id_cpu);

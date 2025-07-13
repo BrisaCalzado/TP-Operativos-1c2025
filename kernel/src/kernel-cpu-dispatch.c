@@ -14,7 +14,7 @@ void* atender_kernel_cpu_dispatch(void*fd_ptr) {
         return NULL;
     }
     int id_cpu = extraer_int_buffer(handshake->buffer);
-    log_info(kernel_log, "Handshake CPU recibido (Dispatch): id_cpu=%d", id_cpu);
+    log_debug(kernel_log_debug, "Handshake CPU recibido (Dispatch): id_cpu=%d", id_cpu);
     destruir_paquete(handshake);
 
     // guardar la relación

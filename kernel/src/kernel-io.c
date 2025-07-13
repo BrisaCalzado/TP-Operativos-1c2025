@@ -12,7 +12,7 @@ void* atender_kernel_io(void* fd_io_ptr) {
     // Handshake inicial: recibe nombre del IO
     t_paquete* paquete = recibir_paquete(fd_io);
     if (!paquete || paquete->codigo_operacion != HANDSHAKE_IO) {
-      log_error(kernel_log, "Error en handshake IO");
+        log_error(kernel_log, "Error en handshake IO");
         if (paquete) destruir_paquete(paquete);
         close(fd_io);
         return NULL;
@@ -34,7 +34,7 @@ void* atender_kernel_io(void* fd_io_ptr) {
     list_add(dispositivos_io, nuevo);
     pthread_mutex_unlock(&mutex_dispositivos_io);
 
-    log_info(kernel_log, "Se conectó IO: %s", nombre_io);
+    log_debug(kernel_log_debug, "Se conectó IO: %s", nombre_io);
     destruir_paquete(paquete);
 
     // Ciclo de atención de ese IO
@@ -101,6 +101,7 @@ void manejar_fin_io(char* nombre_io) {
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb);
             sem_post(&sem_procesos_en_ready);
+            log_info(kernel_log, "## (%d) finalizó IO y pasa a READY", pcb->pid);
         }
         
         io->proceso_actual = NULL;
@@ -112,11 +113,11 @@ void manejar_fin_io(char* nombre_io) {
         enviar_pedido_a_io(io, siguiente->pcb->pid, siguiente->duracion_io);
         io->proceso_actual = siguiente->pcb;
         io->ocupado = true;
-        log_info(kernel_log, "Proceso %d enviado a IO %s", siguiente->pcb->pid, io->nombre);
+        log_debug(kernel_log_debug, "Proceso %d enviado a IO %s", siguiente->pcb->pid, io->nombre);
         free(siguiente);
     } else {
         io->ocupado = false;
-        log_info(kernel_log, "IO %s quedó libre", io->nombre);
+        log_debug(kernel_log_debug, "IO %s quedó libre", io->nombre);
     }
     pthread_mutex_unlock(&io->mutex);
 }
