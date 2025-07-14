@@ -15,6 +15,8 @@ void ciclo_de_instruccion() {
             continue;
         }
 
+        clock_t inicio_rafaga = clock();
+
         // 1. FETCH
         uint32_t pid, pc;
         pthread_mutex_lock(&contexto_actual.mutex);
@@ -24,7 +26,7 @@ void ciclo_de_instruccion() {
 
         char* instruccion = fetch(pid, pc);
         if(instruccion == NULL) {
-            log_error(cpu_log_debug, "PID: %d - Error al obtener instrucción en PC: %d", pid, pc);
+            log_debug(cpu_log_debug, "PID: %d - Error al obtener instrucción en PC: %d", pid, pc);
             ejecutando_cambia_FALSE();
             continue;
         }
@@ -35,32 +37,38 @@ void ciclo_de_instruccion() {
         // 2. DECODE  
         char** partes = string_split(instruccion, " "); //Divide la instrucción (ej. "WRITE 8 Hola") en partes: ["WRITE", "8", "Hola", NULL]
         if(partes == NULL || partes[0] == NULL) {
-            log_error(cpu_log_debug, "PID: %d - Instrucción inválida: %s", pid, instruccion);
+            log_debug(cpu_log_debug, "PID: %d - Instrucción inválida: %s", pid, instruccion);
             free(instruccion);
             ejecutando_cambia_FALSE();
             continue;
         }
 
         // 3. EXECUTE
-        t_motivo_devolucion motivo = FIN_INSTRUCCION; //valor por defecto
+        t_motivo_devolucion motivo = -1; //valor por defecto - no hay motivos para interrumpir
+
         execute(partes, &motivo);
 
         // Liberar recursos
         free(instruccion);
         string_array_free(partes); 
 
+        clock_t fin_rafaga = clock();
+        double duracion_rafaga = ((double)(fin_rafaga - inicio_rafaga) / CLOCKS_PER_SEC) * 1000.0;
+
         // 4. CHECK INTERRUPT
         pthread_mutex_lock(&mutex_interrupcion);
         if(interrupcion_recibida) {
-            log_info(cpu_log_debug, "Interrupción de Kernel en Ciclo de Instrucciones");
-            enviar_interrupcion_al_kernel(INTERRUPCION_SRT);
+            log_debug(cpu_log_debug, "Interrupción de Kernel en Ciclo de Instrucciones");
+            enviar_interrupcion_al_kernel(INTERRUPCION_SRT, duracion_rafaga);
             interrupcion_recibida = false;
             ejecutando_cambia_FALSE();
         }
         pthread_mutex_unlock(&mutex_interrupcion);
 
         //Envío mi propia interrupción después de comprobar que no tengo interrupciones de Kernel
-        enviar_interrupcion_al_kernel(motivo);
+        if(*motivo != -1){
+            enviar_interrupcion_al_kernel(motivo, duracion_rafaga);
+        }
         
         // Marcar CPU como libre
         ejecutando_cambia_FALSE();       
@@ -101,25 +109,45 @@ void string_array_free(char** array) {
     free(array);
 }
 
-void enviar_interrupcion_al_kernel(t_motivo_devolucion motivo) {
+void enviar_interrupcion_al_kernel(t_motivo_devolucion motivo, double duracion_rafaga) {
     t_buffer* buffer = crear_buffer();
     
     // Cargar los datos necesarios para la respuesta
-    cargar_uint32_buffer(buffer, contexto_actual.pid);      // PID del proceso
-    cargar_uint32_buffer(buffer, contexto_actual.pc);       // PC actualizado
-    cargar_uint32_buffer(buffer, motivo);         // Motivo (para SJF con desalojo)
-    
+    cargar_uint32_buffer(buffer, contexto_actual.pid);  // PID del proceso
+    cargar_uint32_buffer(buffer, contexto_actual.pc);// PC actualizado
+    cargar_uint32_buffer(buffer, motivo);  // Motivo (para SJF con desalojo)
+    cargar_double_buffer(buffer, duracion_rafaga);  //Duración de ráfaga
+
+     // Agregar campos que el kernel espera (aunque no siempre se usen)
+    switch (motivo) {
+        case SYS_INIT_PROC:
+            cargar_string_buffer(buffer, contexto_actual.nombre_archivo); 
+            cargar_uint32_buffer(buffer, contexto_actual.tamanio);
+            break;
+        case INTERRUPCION_IO:
+            cargar_string_buffer(buffer, contexto_actual.dispositivo); 
+            cargar_uint32_buffer(buffer, contexto_actual.tiempo_io);
+            break;
+        default:
+            cargar_string_buffer(buffer, ""); // campo archivo
+            cargar_uint32_buffer(buffer, 0);  // campo tamanio
+            cargar_string_buffer(buffer, ""); // campo dispositivo
+            cargar_uint32_buffer(buffer, 0);  // campo tiempo
+            break;
+    }
+
     t_paquete* paquete = crear_paquete(RESPUESTA_DISPATCH, buffer);
     enviar_paquete(paquete, fd_kernel_interrupt);
     destruir_paquete(paquete);
     
-    log_info(cpu_log_debug, "## PID: %d - Enviando interrupción al Kernel - PC: %d - Motivo: %s",contexto_actual.pid, contexto_actual.pc, motivo_a_string(motivo));
+    log_debug(cpu_log_debug, "## PID: %d - Enviando interrupción al Kernel - PC: %d - Motivo: %s",contexto_actual.pid, contexto_actual.pc, motivo_a_string(motivo));
 
 }
 
 const char* motivo_a_string(t_motivo_devolucion motivo) {
     switch (motivo) {
-        case FIN_INSTRUCCION: return "FIN_INSTRUCCION";
+        case SYS_DUMP_MEMORY: return "DUMP_MEMORY";
+        case SYS_INIT_PROC:   return "INIT_PROC";
         case INTERRUPCION_IO: return "INTERRUPCION_IO";
         case FIN_PROCESO:     return "FIN_PROCESO";
         case ERROR_PROCESO:   return "ERROR_PROCESO";
@@ -304,28 +332,25 @@ bool es_syscall(char* instruccion) {
 t_motivo_devolucion manejar_syscall(uint32_t pid, char** partes_instruccion) {
     
     char* syscall = partes_instruccion[0];
-    t_motivo_devolucion motivo = FIN_INSTRUCCION; // Valor por defecto
+    t_motivo_devolucion motivo; // Valor por defecto
     t_buffer* buffer = crear_buffer();
 
     if (strcmp(syscall, "IO") == 0) {
-        manejar_syscall_IO(buffer, pid, partes_instruccion);
         motivo = INTERRUPCION_IO;
+        manejar_syscall_IO(buffer, pid, partes_instruccion);
     }
     else if (strcmp(syscall, "INIT_PROC") == 0) {
+        motivo = SYS_INIT_PROC;
         manejar_syscall_INIT_PROC(buffer, pid, partes_instruccion);
     }
     else if (strcmp(syscall, "DUMP_MEMORY") == 0) {
+        motivo = SYS_DUMP_MEMORY;
         manejar_syscall_DUMP_MEMORY(buffer, pid);
     }
     else if (strcmp(syscall, "EXIT") == 0) {
-        manejar_syscall_EXIT(buffer, pid);
         motivo = FIN_PROCESO;
+        manejar_syscall_EXIT(buffer, pid);
     }
-
-    // Enviar al Kernel (por fd_kernel_dispatch)
-    t_paquete* paquete = crear_paquete(OPCODE_SYSCALL, buffer);
-    enviar_paquete(paquete, fd_kernel_dispatch);
-    destruir_paquete(paquete);
 
    return motivo;
 }
@@ -334,34 +359,33 @@ void manejar_syscall_IO(t_buffer* buffer, uint32_t pid, char** partes_instruccio
 
     if (!validar_parametros("IO", partes_instruccion, 2, pid)) return;
 
-    char* dispositivo = partes_instruccion[1];
-    uint32_t tiempo = atoi(partes_instruccion[2]);
-
-    cargar_uint32_buffer(buffer, pid);
-    cargar_string_buffer(buffer, "IO");
-    cargar_string_buffer(buffer, dispositivo);
-    cargar_uint32_buffer(buffer, tiempo);
+    pthread_mutex_lock(&contexto_actual.mutex);
+    contexto_actual.dispositivo = strdup(partes_instruccion[1]);
+    contexto_actual.tiempo_io = atoi(partes_instruccion[2]);
+    pthread_mutex_unlock(&contexto_actual.mutex);
+   
 }
 
 void manejar_syscall_INIT_PROC(t_buffer* buffer, uint32_t pid, char** partes_instruccion) {
     
     if (!validar_parametros("INIT_PROC", partes_instruccion, 2, pid)) return;
 
-    char* archivo = partes_instruccion[1];
-    uint32_t tamanio = atoi(partes_instruccion[2]);
-
-    cargar_uint32_buffer(buffer, pid);
-    cargar_string_buffer(buffer, "INIT_PROC");
-    cargar_string_buffer(buffer, archivo);
-    cargar_uint32_buffer(buffer, tamanio);
+    pthread_mutex_lock(&contexto_actual.mutex);
+    contexto_actual.nombre_archivo = strdup(partes_instruccion[1]);
+    contexto_actual.tamanio = atoi(partes_instruccion[2]);
+    pthread_mutex_unlock(&contexto_actual.mutex);
 }
 
 void manejar_syscall_DUMP_MEMORY(t_buffer* buffer, uint32_t pid){
     if(config_paginacion.cache_habilitada) {
         cache_actualizar_memoria(pid);
     }
-    cargar_uint32_buffer(buffer, pid);
-    cargar_string_buffer(buffer, "DUMP_MEMORY");
+    pthread_mutex_lock(&contexto_actual.mutex);
+    contexto_actual.nombre_archivo = NULL;
+    contexto_actual.tamanio = 0;
+    contexto_actual.dispositivo = NULL;
+    contexto_actual.tiempo_io = 0;
+    pthread_mutex_unlock(&contexto_actual.mutex);
 }
 
 void manejar_syscall_EXIT(t_buffer* buffer, uint32_t pid){
@@ -371,8 +395,13 @@ void manejar_syscall_EXIT(t_buffer* buffer, uint32_t pid){
     if(config_paginacion.tlb_habilitada) {
         tlb_limpiar_por_proceso(pid);
     }
-    cargar_uint32_buffer(buffer, pid);
-    cargar_string_buffer(buffer, "EXIT");
+
+    pthread_mutex_lock(&contexto_actual.mutex);
+    contexto_actual.nombre_archivo = NULL;
+    contexto_actual.tamanio = 0;
+    contexto_actual.dispositivo = NULL;
+    contexto_actual.tiempo_io = 0;
+    pthread_mutex_unlock(&contexto_actual.mutex);
 }
 
 // Funciones Generales
