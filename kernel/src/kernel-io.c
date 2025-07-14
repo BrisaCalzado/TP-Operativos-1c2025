@@ -92,16 +92,17 @@ void manejar_fin_io(char* nombre_io) {
     if (io->proceso_actual != NULL) {
         t_pcb* pcb = io->proceso_actual;
 
-        // Sacar de cola_blocked porque el proceso termina la IO
-        remover_de_cola_por_pid(cola_blocked, pcb->pid);
+        //remover_de_cola_por_pid(cola_blocked, pcb->pid);
 
         pthread_mutex_lock(&pcb->mutex);
         if (pcb->estado_actual == SUSP_BLOCKED) {
             pthread_mutex_unlock(&pcb->mutex);
+            remover_de_cola_por_pid(cola_susp_blocked, pcb->pid);
             pcb_cambio_estado(pcb, SUSP_READY);
             squeue_push(cola_susp_ready, pcb);
         } else {
             pthread_mutex_unlock(&pcb->mutex);
+            remover_de_cola_por_pid(cola_blocked, pcb->pid);
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb);
             evaluar_desalojo_srt(pcb);

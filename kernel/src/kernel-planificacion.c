@@ -20,7 +20,7 @@ void *planificador_largo_plazo(void* arg) {
         // Prioridad 1: Reintentar SUSP_READY antes que NEW
         if (!squeue_is_empty(cola_susp_ready)) {
             t_pcb* pcb = squeue_peek(cola_susp_ready);
-            if (solicitar_inicio_a_memoria(pcb->pid, pcb->tamanio_proceso)) {
+            if (desuspender_proceso(pcb->pid)) {
                 pcb = squeue_pop(cola_susp_ready);
                 pcb_cambio_estado(pcb, READY);
                 squeue_push(cola_ready, pcb);
@@ -647,7 +647,15 @@ void* planificador_mediano_plazo (void* args) {
     pthread_mutex_lock(&pcb->mutex);
     if (pcb->estado_actual == BLOCKED) {
         pthread_mutex_unlock(&pcb->mutex);
-        suspender_proceso(pcb);
+
+        pcb_cambio_estado(pcb, SUSP_BLOCKED);
+
+        if (enviar_a_swap(pcb->pid)) {
+            suspender_proceso(pcb);
+        } else {
+            pcb_cambio_estado(pcb, BLOCKED);
+            log_error(kernel_log, "Error al suspender proceso PID %d a SWAP", pcb->pid);
+        }
     } else {
         pthread_mutex_unlock(&pcb->mutex);
     }
@@ -656,20 +664,10 @@ void* planificador_mediano_plazo (void* args) {
 }
 
 void suspender_proceso(t_pcb* pcb) {
-    // 1. Cambiar estado a SUSP_BLOCKED
-    pcb_cambio_estado(pcb, SUSP_BLOCKED);
-    
-    // 2. Enviar a SWAP (comunicación con Memoria)
-    enviar_a_swap(pcb->pid);
-    
-    // 3. Mover a cola de SUSP_BLOCKED
     squeue_push(cola_susp_blocked, pcb);
-
-    // 4. Sacar de coda COLA_BLOCKED
     remover_de_cola_por_pid(cola_blocked, pcb->pid);
-    
-    // 5. Intentar cargar nuevos procesos ahora que hay más memoria libre
     sem_post(&sem_espacio_memoria);
+    log_debug(kernel_log_debug, "Proceso PID %d suspendido a SWAP", pcb-> pid);
 }
 
 bool enviar_a_swap(uint32_t pid) {
@@ -697,3 +695,72 @@ bool enviar_a_swap(uint32_t pid) {
     
     return resultado;
 }
+
+// Cuando un proceso en SUSP_READY puede volver a READY, osea pasar de disco a memoria
+bool desuspender_proceso(uint32_t pid) {
+    int socket_memoria = conectar_a_memoria();
+    if (socket_memoria == -1) return false;
+
+    t_buffer* buffer = crear_buffer();
+    cargar_uint32_buffer(buffer, pid);
+
+    // Operación SWAP-IN 
+    t_paquete* paquete = crear_paquete(DESUSPENDER_PROCESO, buffer); 
+    enviar_paquete(paquete, socket_memoria);
+    destruir_paquete(paquete);
+
+    // Esperar respuesta
+    t_paquete* respuesta = recibir_paquete(socket_memoria);
+    bool resultado = false;
+    
+    if (respuesta->codigo_operacion == RESPUESTA_DESUSPENDER_PROCESO) {
+        resultado = extraer_int_buffer(respuesta->buffer);
+        if(resultado) {
+            log_debug(kernel_log_debug, "Memoria permitio que se desuspenda el proceso");
+        } else {
+            log_debug(kernel_log_debug, "Memoria no permitio desuspender proceso");
+        }
+    } else {
+        log_error(kernel_log, "Respuesta inesperada");
+    }
+    
+    destruir_paquete(respuesta);
+    desconectar_de_memoria(socket_memoria);
+    return resultado;
+}
+
+/*
+void* planificador_mediano_plazo (void* args) {
+    t_pcb* pcb = (t_pcb*)args;
+
+    // Esperar el tiempo de suspensión configurado
+    usleep(TIEMPO_SUSPENSION * 1000); // Convertir ms a μs
+
+    pthread_mutex_lock(&pcb->mutex);
+    if (pcb->estado_actual == BLOCKED) {
+        pthread_mutex_unlock(&pcb->mutex);
+        suspender_proceso(pcb);
+    } else {
+        pthread_mutex_unlock(&pcb->mutex);
+    }
+
+    return NULL;
+}
+
+void suspender_proceso(t_pcb* pcb) {
+    // 1. Cambiar estado a SUSP_BLOCKED
+    pcb_cambio_estado(pcb, SUSP_BLOCKED);
+    
+    // 2. Enviar a SWAP (comunicación con Memoria)
+    enviar_a_swap(pcb->pid);
+    
+    // 3. Mover a cola de SUSP_BLOCKED
+    squeue_push(cola_susp_blocked, pcb);
+
+    // 4. Sacar de coda COLA_BLOCKED
+    remover_de_cola_por_pid(cola_blocked, pcb->pid);
+    
+    // 5. Intentar cargar nuevos procesos ahora que hay más memoria libre
+    sem_post(&sem_espacio_memoria);
+}
+*/

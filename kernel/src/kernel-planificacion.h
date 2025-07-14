@@ -33,11 +33,11 @@ void syscall_exit(t_pcb* pcb);
 void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo);
 void syscall_dump_memory(t_pcb* pcb);
 
-
 //Mediano Plazo
 void* planificador_mediano_plazo (void* args);
 void suspender_proceso(t_pcb* pcb);
 bool enviar_a_swap(uint32_t pid);
+bool desuspender_proceso(uint32_t pid);
 
 // ojo revisar
 //void registrar_nueva_cpu(int fd_dispatch, int fd_interrupt, uint32_t id_cpu);
