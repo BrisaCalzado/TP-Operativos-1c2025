@@ -475,9 +475,9 @@ void* manejar_respuesta_cpu(void* args) {
     procesar_respuesta_cpu(pcb, respuesta, cpu);
     
     // 3. Liberar CPU
-    pthread_mutex_lock(&cpu->mutex);
+    /*pthread_mutex_lock(&cpu->mutex);
     cpu->proceso_actual = NULL;
-    pthread_mutex_unlock(&cpu->mutex);
+    pthread_mutex_unlock(&cpu->mutex);*/
     
     free(parametros);
     return NULL;
@@ -504,11 +504,19 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             log_info(kernel_log, "## (%d) - Solicito syscall: IO", pcb->pid);
             syscall_io(pcb, respuesta.dispositivo, respuesta.tiempo);
             free(respuesta.dispositivo);
+
+            pthread_mutex_lock(&cpu->mutex);
+            cpu->proceso_actual = NULL;
+            pthread_mutex_unlock(&cpu->mutex);
             break;
             
         case FIN_PROCESO: 
             log_info(kernel_log, "## (%d) - Solicito syscall: EXIT", pcb->pid);
             syscall_exit(pcb);
+
+            pthread_mutex_lock(&cpu->mutex);
+            cpu->proceso_actual = NULL;
+            pthread_mutex_unlock(&cpu->mutex);
             break;
 
         case SYS_DUMP_MEMORY:
@@ -516,15 +524,18 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             //agregar_a_dump_blocked(pcb); //supongo que no hay lista de bloqueados por dump
             syscall_dump_memory(pcb);
             //solicitar_dump_a_memoria(pcb->pid);//solicitar dump a Memoria (PID del proceso que pidió dump)
+
+            pthread_mutex_lock(&cpu->mutex);
+            cpu->proceso_actual = NULL;
+            pthread_mutex_unlock(&cpu->mutex);
             break;
         case SYS_INIT_PROC:
             log_info(kernel_log, "## (%d) - Solicito syscall: INIT_PROC", pcb->pid);
             syscall_init_proc(respuesta.archivo, respuesta.tamanio);
             free(respuesta.archivo);
             
-            
-            // El proceso sigue ejecutándose → NO liberamos CPU
-            // enviar_proceso_a_cpu(pcb, cpu); --> VER SI LE TENGO QUE MANDAR A LA MISMA CPU O SO SE REPLANIFICA
+            // En esta syscall no se replanifica, se vuelve a mandar el proceso a la misma cpu
+            // enviar_proceso_a_cpu(pcb, cpu); 
             //EN CASO DE REPLANIFICAR 478, 479 480 DEBEN IR AL FINAL DE CADA CASE (MENOS ESTO) 
             //IMPPPPPPPPPPP
             break;
@@ -534,6 +545,10 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             squeue_push(cola_ready, pcb);
             evaluar_desalojo_srt(pcb);
             sem_post(&sem_procesos_en_ready);
+
+            pthread_mutex_lock(&cpu->mutex);
+            cpu->proceso_actual = NULL;
+            pthread_mutex_unlock(&cpu->mutex);
             break;
             
         default:
@@ -542,6 +557,10 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             squeue_push(cola_ready, pcb);
             evaluar_desalojo_srt(pcb);
             sem_post(&sem_procesos_en_ready);
+
+            pthread_mutex_lock(&cpu->mutex);
+            cpu->proceso_actual = NULL;
+            pthread_mutex_unlock(&cpu->mutex);
             break;
     }
 }
