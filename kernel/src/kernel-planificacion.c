@@ -144,14 +144,15 @@ bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
 
     // Esperar respuesta de la memoria
     t_paquete* respuesta = recibir_paquete(socket_memoria);
-    if (respuesta->codigo_operacion != RESPUESTA_INICIO_PROCESO) {
-    log_error(kernel_log, "Código inesperado de Memoria: %d", respuesta->codigo_operacion);
-    }
     if (respuesta == NULL) {
         log_error(kernel_log, "Error al recibir respuesta de Memoria para PID: %d", pid);
         desconectar_de_memoria(socket_memoria);
         return false;
     }
+    if (respuesta->codigo_operacion != RESPUESTA_INICIO_PROCESO) {
+        log_error(kernel_log, "Código inesperado de Memoria: %d", respuesta->codigo_operacion);
+    }
+    
     log_debug(kernel_log_debug, "[MEM] Respuesta recibida. Código de operación: %d", respuesta->codigo_operacion);
 
     bool resultado = false;
@@ -517,7 +518,6 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             log_info(kernel_log, "## (%d) - Solicito syscall: DUMP_MEMORY", pcb->pid);
             //agregar_a_dump_blocked(pcb); //supongo que no hay lista de bloqueados por dump
             syscall_dump_memory(pcb);
-            //solicitar_dump_a_memoria(pcb->pid);//solicitar dump a Memoria (PID del proceso que pidió dump)
             break;
         case SYS_INIT_PROC:
             log_info(kernel_log, "## (%d) - Solicito syscall: INIT_PROC", pcb->pid);

@@ -27,6 +27,7 @@ void syscall_dump_memory(t_pcb* pcb) {
     t_paquete* respuesta = recibir_paquete(socket);
     if (respuesta -> codigo_operacion == DUMP_MEMORY_OK) {
         log_debug(kernel_log_debug, "## (%d) - DUMP_MEMORY completado", pcb->pid);
+        remover_de_cola_por_pid(cola_blocked, pcb->pid);
         pcb_cambio_estado(pcb, READY);
         squeue_push(cola_ready, pcb);
         evaluar_desalojo_srt(pcb);
