@@ -26,9 +26,7 @@ typedef enum {
     INICIAR_PROCESO, // Kernel -> Memoria: Solicitud para iniciar proceso
     RESPUESTA_INICIO_PROCESO,  // Kernel -> Memoria: Notificar fin de proceso
     FINALIZAR_PROCESO,
-    SUSPENDER_PROCESO,
     DESUSPENDER_PROCESO,
-    RESPUESTA_SUSPENDER_PROCESO,
     RESPUESTA_DESUSPENDER_PROCESO,
     RESPUESTA_FIN_PROCESO,
     DISPATCH_PROCESO,

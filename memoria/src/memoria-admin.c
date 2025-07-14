@@ -1,13 +1,4 @@
 #include "memoria-admin.h"
-#include "memoria-estructuras.h"
-#include "memoria-swap.h"
-#include "entrada-m.h"
-#include <commons/collections/list.h>
-#include <commons/log.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <unistd.h>
-#include <pthread.h>
 
 #define OP_INIT_PROCESO 1
 #define OP_FINALIZAR_PROCESO 2
@@ -16,11 +7,11 @@ void* atender_memoria_cliente(void* fd_ptr) {
     int fd = *(int*)fd_ptr;
     free(fd_ptr);
 
-    log_info(memoria_log, "Esperando handshake...");
+    log_debug(memoria_log_debug, "Esperando handshake...");
     t_paquete* handshake = recibir_paquete(fd);
 
     if (!handshake) {
-        log_warning(memoria_log, "Cliente desconectado antes de handshake.");
+        log_warning(memoria_log_debug, "Cliente desconectado antes de handshake.");
         close(fd);
         return NULL;
     }
@@ -32,14 +23,14 @@ void* atender_memoria_cliente(void* fd_ptr) {
             atender_memoria_kernel(fd); // Atender la sesión efímera de Kernel (cierra el fd adentro)
             break;
         case HANDSHAKE_CPU:
-            log_info(memoria_log, "Cliente identificado: CPU (fd=%d)", fd);
+            log_debug(memoria_log_debug, "Cliente identificado: CPU (fd=%d)", fd);
     
             //destruir_paquete(handshake);
             //atender_memoria_cpu(fd); // Atender la sesión persistente de CPU (no cierra el fd, puede quedar abierta)
             atender_memoria_cpu(fd, handshake);
             break;
         default:
-            log_warning(memoria_log, "Cliente con handshake desconocido (fd=%d)", fd);
+            log_warning(memoria_log_debug, "Cliente con handshake desconocido (fd=%d)", fd);
             destruir_paquete(handshake);
             close(fd);
             break;
@@ -51,7 +42,7 @@ void enviar_respuesta_simple(int fd, int codigo_op, uint32_t ok) {
     t_buffer* buffer = crear_buffer();
     cargar_uint32_buffer(buffer, ok);
     t_paquete* respuesta = crear_paquete(codigo_op, buffer);
-    log_info(memoria_log, "Respuesta enviada a Kernel - Código: %d - Resultado: %d", codigo_op, ok);
+    log_debug(memoria_log_debug, "Respuesta enviada a Kernel - Código: %d - Resultado: %d", codigo_op, ok);
     enviar_paquete(respuesta, fd);
     destruir_paquete(respuesta);
 }
@@ -77,7 +68,7 @@ bool hay_espacio(uint32_t tamanio_proceso) {
 void cargar_instrucciones(t_proceso_memoria* proceso, const char* path) {
     FILE* archivo = fopen(path, "r");
     if (archivo == NULL) {
-        log_error(memoria_log, "No se pudo abrir el archivo de pseudocódigo en: %s", path);
+        log_debug(memoria_log_debug, "No se pudo abrir el archivo de pseudocódigo en: %s", path);
         proceso->instrucciones = NULL;
         proceso->cantidad_instrucciones = 0;
         return;
@@ -100,6 +91,12 @@ void cargar_instrucciones(t_proceso_memoria* proceso, const char* path) {
     // Convertir la lista a array
     proceso->cantidad_instrucciones = list_size(lista_instrucciones);
     proceso->instrucciones = malloc(sizeof(char*) * proceso->cantidad_instrucciones);
+    if (!proceso->instrucciones && proceso->cantidad_instrucciones > 0) {
+        log_error(memoria_log_debug, "No se pudo reservar memoria para el array de instrucciones.");
+        proceso->cantidad_instrucciones = 0;
+        list_destroy(lista_instrucciones);
+        return;
+    }
 
     for (int i = 0; i < proceso->cantidad_instrucciones; i++) {
         proceso->instrucciones[i] = list_get(lista_instrucciones, i);
@@ -140,90 +137,62 @@ void liberar_tabla_pagina_nivel(t_tabla_pagina* tabla, int nivel_actual, int niv
     free(tabla);
 }
 
-t_proceso_memoria* buscar_proceso(uint32_t pid) {
-    for (int i = 0; i < list_size(memoria_global->procesos); i++) {
-        t_proceso_memoria* proceso = list_get(memoria_global->procesos, i);
-        if (proceso->pid == pid) {
-            return proceso;
+
+// Funciones para recorrer la tabla de páginas (multinivel)
+void recorrer_tabla_paginas_rec(t_tabla_pagina* tabla, int nivel_actual, int* indices, void (*accion)(t_entrada_tabla_paginas*, int, int*, void*), void* context) {
+    extern int ENTRADAS_POR_TABLA;
+    extern int CANTIDAD_NIVELES;
+    for (int i = 0; i < ENTRADAS_POR_TABLA; i++) {
+        indices[nivel_actual] = i;
+        t_entrada_tabla_paginas* entrada = &tabla->entradas[i];
+        if (nivel_actual < CANTIDAD_NIVELES - 1) {
+            if (entrada->subtabla)
+                recorrer_tabla_paginas_rec(entrada->subtabla, nivel_actual + 1, indices, accion, context);
+        } else {
+            accion(entrada, nivel_actual, indices, context);
         }
     }
-    return NULL;
 }
 
-void log_metricas_proceso(uint32_t pid) {
-    log_info(memoria_log, "[MÉTRICAS] Proceso finalizado PID=%u", pid);
-    
+void recorrer_todas_las_paginas(t_tabla_pagina* tabla_raiz, void (*accion)(t_entrada_tabla_paginas*, int, int*, void*), void* context) {
+    extern int CANTIDAD_NIVELES;
+    int indices[CANTIDAD_NIVELES];
+    for(int i = 0; i < CANTIDAD_NIVELES; i++) indices[i] = 0;
+    recorrer_tabla_paginas_rec(tabla_raiz, 0, indices, accion, context);
 }
 
-bool finalizar_proceso_en_memoria(uint32_t pid) {
-    int index = -1;
+t_proceso_memoria* buscar_proceso(uint32_t pid) {
+    t_proceso_memoria* resultado = NULL;
+    pthread_mutex_lock(&memoria_global->mutex_procesos);
     for (int i = 0; i < list_size(memoria_global->procesos); i++) {
         t_proceso_memoria* proceso = list_get(memoria_global->procesos, i);
         if (proceso->pid == pid) {
-            index = i;
+            resultado = proceso;
             break;
         }
     }
-    if (index == -1) return false; // No encontrado
-
-    t_proceso_memoria* proceso = list_remove(memoria_global->procesos, index);
-
-    if (proceso != NULL) {
-        // 1. Liberar todos los frames en RAM y slots de swap usados por el proceso
-        int* indices = calloc(CANTIDAD_NIVELES, sizeof(int));
-        recorrer_tabla_paginas_rec(proceso->tabla_raiz, 0, indices, liberar_frames_y_swap_callback, NULL);
-        free(indices);
-
-        // 2. Eliminar tablas de páginas multinivel
-        liberar_tabla_pagina_nivel(proceso->tabla_raiz, 0, CANTIDAD_NIVELES);
-
-        // 3. Liberar instrucciones asociadas
-        if (proceso->instrucciones != NULL) {
-            for (int i = 0; i < proceso->cantidad_instrucciones; i++) {
-                free(proceso->instrucciones[i]);
-            }
-            free(proceso->instrucciones);
-        }
-
-        // 4. Loguear métricas finales antes de liberar la estructura
-        log_metricas_proceso(proceso->pid);
-
-        // 5. Liberar la estructura del proceso
-        free(proceso);
-
-        return true;
-    }
-    return false;
+    pthread_mutex_unlock(&memoria_global->mutex_procesos);
+    return resultado;
 }
 
-void liberar_frames_y_swap_callback(t_entrada_tabla_paginas* entrada, int nivel, int* indices, void* ctx) {
-    if (entrada->presente && entrada->frame != -1) {
-        bitmap_frames[entrada->frame] = false;
-        entrada->presente = false;
-        entrada->frame = -1;
-    }
-    if (entrada->swap_offset != -1) {
-        bitmap_swap_slots[entrada->swap_offset] = false;
-        entrada->swap_offset = -1;
-    }
-}
+
 
 void leer_memoria(uint32_t pid, uint32_t direccion_fisica, size_t tamanio, void* destino) {
     // Validación de memoria y proceso
     if (!memoria_global || !memoria_global->espacio_usuario) {
-        log_error(memoria_log, "[leer_memoria] Memoria física no inicializada");
+        log_error(memoria_log_debug, "[leer_memoria] Memoria física no inicializada");
         return;
     }
 
     t_proceso_memoria* proceso = buscar_proceso(pid);
     if (!proceso) {
-        log_error(memoria_log, "[leer_memoria] Proceso PID %u no encontrado", pid);
+        log_error(memoria_log_debug, "[leer_memoria] Proceso PID %u no encontrado", pid);
         return;
     }
 
     // Verificar límites de memoria física
     if (direccion_fisica + tamanio > TAM_MEMORIA) {
-        log_error(memoria_log, "[leer_memoria] Lectura fuera de rango. PID:%u Direccion:%u Tamaño:%zu",
+        log_error(memoria_log_debug, "[leer_memoria] Lectura fuera de rango. PID:%u Direccion:%u Tamaño:%zu",
             pid, direccion_fisica, tamanio);
         return;
     }
@@ -251,7 +220,7 @@ static bool validar_rango_memoria(uint32_t direccion_fisica, size_t tamanio) {
 // Función principal para escribir en memoria física simulada
 bool escribir_memoria(uint32_t pid, uint32_t direccion_fisica, void* datos, size_t tamanio) {
     if (datos == NULL || tamanio == 0) {
-        log_error(memoria_log, "PID: %u - Error de escritura: datos nulos o tamanio 0", pid);
+        log_error(memoria_log_debug, "PID: %u - Error de escritura: datos nulos o tamanio 0", pid);
         return false;
     }
 
@@ -261,7 +230,7 @@ bool escribir_memoria(uint32_t pid, uint32_t direccion_fisica, void* datos, size
     t_proceso_memoria* proceso = buscar_proceso(pid);
     if (!proceso) {
         pthread_mutex_unlock(&memoria_global->mutex);
-        log_error(memoria_log, "PID: %u - Error de escritura: proceso no encontrado", pid);
+        log_error(memoria_log_debug, "PID: %u - Error de escritura: proceso no encontrado", pid);
         return false;
     }
 
@@ -274,7 +243,7 @@ bool escribir_memoria(uint32_t pid, uint32_t direccion_fisica, void* datos, size
 
     // Log obligatorio (nivel INFO)
     log_info(memoria_log,
-        "## PID: %u - Escritura - Dir. Física: %u - Tamaño: %zu",
+"## PID: %u - Escritura - Dir. Física: %u - Tamaño: %zu",
         pid, direccion_fisica, tamanio
     );
 
@@ -288,39 +257,7 @@ bool escribir_memoria(uint32_t pid, uint32_t direccion_fisica, void* datos, size
     return true;
 }
 
-bool generar_memory_dump(uint32_t pid) {
-    t_proceso_memoria* proceso = buscar_proceso(pid);
-    if (!proceso) {
-        log_error(memoria_log, "[MEMORY_DUMP] Proceso PID %u no encontrado", pid);
-        return false;
-    }
 
-    char filename[64];
-    snprintf(filename, sizeof(filename), "dump-%u.bin", pid);
-
-    FILE* f = fopen(filename, "wb");
-    if (!f) {
-        log_error(memoria_log, "[MEMORY_DUMP] No se pudo crear archivo %s", filename);
-        return false;
-    }
-
-    uint32_t paginas = (proceso->tamanio + TAM_PAGINA - 1) / TAM_PAGINA;
-    for (uint32_t p = 0; p < paginas; ++p) {
-        t_entrada_tabla_paginas* entrada = buscar_entrada_tabla_pagina(proceso->tabla_raiz, p, CANTIDAD_NIVELES, ENTRADAS_POR_TABLA);
-        void* buffer_pagina = calloc(1, TAM_PAGINA);
-        if (entrada && entrada->presente && entrada->frame != -1) {
-            // Página en RAM: copiar contenido real
-            memcpy(buffer_pagina, (uint8_t*)memoria_global->espacio_usuario + entrada->frame * TAM_PAGINA, TAM_PAGINA);
-        }
-        // Si la página no está presente (swap), se vuelca basura/cero
-        fwrite(buffer_pagina, 1, TAM_PAGINA, f);
-        free(buffer_pagina);
-    }
-
-    fclose(f);
-    log_info(memoria_log, "[MEMORY_DUMP] Proceso %u volcado a %s", pid, filename);
-    return true;
-}
 
 /* void cargar_instrucciones(t_memoria* memoria, int pid, const char* filename) {
     FILE* file = fopen(filename, "r");

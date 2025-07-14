@@ -17,44 +17,24 @@ void suspender_pagina_si_presente(t_entrada_tabla_paginas* entrada, int nivel, i
         // Obtener o asignar offset de swap
         int swap_offset = (entrada->swap_offset == -1) ? get_swap_slot_libre() : entrada->swap_offset;
         if (swap_offset == -1) {
-            log_error(memoria_log, "No hay espacio en SWAP para suspender la página del proceso %d (frame %d)", proceso->pid, frame);
+            log_error(memoria_log_debug, "No hay espacio en SWAP para suspender la página del proceso %d (frame %d)", proceso->pid, frame);
             *error = true;
             return;
         }
 
-        escribir_pagina_swap(swap_offset, origen, TAM_PAGINA);
+        if(escribir_pagina_swap(swap_offset, origen, TAM_PAGINA)){
+        bitmap_swap_slots[swap_offset] = true;
         entrada->swap_offset = swap_offset;
         entrada->presente = false;
         entrada->frame = -1;
         bitmap_frames[frame] = false;
 
         proceso->bajadas_swap++;
-        log_info(memoria_log, "Página suspendida de PID %d (frame %d -> swap offset %d)", proceso->pid, frame, swap_offset);
+        log_info(memoria_log_debug, "Página suspendida de PID %d (frame %d -> swap offset %d)", proceso->pid, frame, swap_offset);}
     }
 }
 
-// Funciones para recorrer la tabla de páginas (multinivel)
-void recorrer_tabla_paginas_rec(t_tabla_pagina* tabla, int nivel_actual, int* indices, void (*accion)(t_entrada_tabla_paginas*, int, int*, void*), void* context) {
-    extern int ENTRADAS_POR_TABLA;
-    extern int CANTIDAD_NIVELES;
-    for (int i = 0; i < ENTRADAS_POR_TABLA; i++) {
-        indices[nivel_actual] = i;
-        t_entrada_tabla_paginas* entrada = &tabla->entradas[i];
-        if (nivel_actual < CANTIDAD_NIVELES - 1) {
-            if (entrada->subtabla)
-                recorrer_tabla_paginas_rec(entrada->subtabla, nivel_actual + 1, indices, accion, context);
-        } else {
-            accion(entrada, nivel_actual, indices, context);
-        }
-    }
-}
 
-void recorrer_todas_las_paginas(t_tabla_pagina* tabla_raiz, void (*accion)(t_entrada_tabla_paginas*, int, int*, void*), void* context) {
-    extern int CANTIDAD_NIVELES;
-    int indices[CANTIDAD_NIVELES];
-    for(int i = 0; i < CANTIDAD_NIVELES; i++) indices[i] = 0;
-    recorrer_tabla_paginas_rec(tabla_raiz, 0, indices, accion, context);
-}
 
 // Función principal de suspensión
 bool suspender_proceso(uint32_t pid) {

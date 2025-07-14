@@ -10,17 +10,53 @@
 #include "memoria-admin.h"
 
 int swap_fd = -1;
-bool* bitmap_swap_slots = NULL;
+int TAMANIO_SWAP = 0;
 int N_SLOTS = 0;
 
+//init
+void inicializar_swap() {
+    TAMANIO_SWAP = 2 * CANTIDAD_FRAMES * TAM_PAGINA;
+    N_SLOTS = TAMANIO_SWAP / TAM_PAGINA;
+
+    asegurar_tamanio_swap(PATH_SWAPFILE, TAMANIO_SWAP);
+
+    inicializar_bitmap_swap(N_SLOTS);
+
+    abrir_swap(PATH_SWAPFILE);
+}
+
 void inicializar_bitmap_swap(int n_slots) {
-    N_SLOTS = n_slots;
     if (bitmap_swap_slots != NULL) {
         free(bitmap_swap_slots);
     }
-    bitmap_swap_slots = calloc(N_SLOTS, sizeof(bool));
+    bitmap_swap_slots = calloc(n_slots, sizeof(bool));
 }
 
+void asegurar_tamanio_swap(const char* path_swap, size_t tamanio_swap) {
+    int fd = open(path_swap, O_RDWR | O_CREAT, 0664);
+    if (fd == -1) {
+        perror("Error abriendo archivo swap");
+        return;
+    }
+    // Setea el tamaño del archivo swap
+    if (ftruncate(fd, tamanio_swap) == -1) {
+        perror("Error seteando tamaño de swapfile");
+    }
+    close(fd);
+}
+
+void liberar_bitmap_swap() {
+    if (bitmap_swap_slots != NULL) {
+        free(bitmap_swap_slots);
+        bitmap_swap_slots = NULL;
+    }
+}
+void cerrar_swap() {
+    if (swap_fd != -1) {
+        close(swap_fd);
+        swap_fd = -1;
+    }
+}
 // swap_fd debe estar abierto y válido ANTES de llamar a esta función
 bool escribir_pagina_swap(int swap_offset, void* page_data, size_t tamanio_pagina) {
     // Desplazamos el puntero de archivo al offset correspondiente

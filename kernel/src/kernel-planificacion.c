@@ -680,7 +680,7 @@ bool enviar_a_swap(uint32_t pid) {
     t_buffer* buffer = crear_buffer();
     cargar_uint32_buffer(buffer, pid);  
     
-    t_paquete* paquete = crear_paquete(SUSPENSION_PROCESO, buffer); // SI YA EXISITIA E CODE OP CAMBIARLO Y SACARLO DEL UTILS
+    t_paquete* paquete = crear_paquete(SUSPENSION_PROCESO, buffer);
     enviar_paquete(paquete, socket_memoria);
     destruir_paquete(paquete);
     
@@ -688,7 +688,7 @@ bool enviar_a_swap(uint32_t pid) {
     t_paquete* respuesta = recibir_paquete(socket_memoria);
     bool resultado = false;
     
-    if (respuesta && respuesta->codigo_operacion == RESPUESTA_SUSPENSION) {  // SI YA EXISITIA E CODE OP CAMBIARLO Y SACARLO DEL UTILS
+    if (respuesta && respuesta->codigo_operacion == RESPUESTA_SUSPENSION) { 
         resultado = extraer_int_buffer(respuesta->buffer);
     }
     

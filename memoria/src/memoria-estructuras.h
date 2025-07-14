@@ -9,6 +9,20 @@
 typedef struct t_tabla_pagina t_tabla_pagina; // Forward declaration (Anunciar al compilador que existe un struct con un nombre específico, pero sin dar su definición completa en ese momento. 
 //esto lo hago pq se referencian mutuamente
 
+typedef struct {
+int fd;                 // file descriptor de swapfile.bin
+char* path;             // ruta al archivo de swap
+size_t tamanio;         // tamaño total en bytes
+int paginas_totales;    // cantidad de páginas que puede alojar
+bool* bitmap;           // array: true=ocupado, false=libre; índice = slot de página
+pthread_mutex_t mutex;  // para concurrencia
+} t_swap_manager;
+
+typedef struct {
+    bool ocupado;      // true=ocupado, false=libre
+    uint32_t pid;      // PID del proceso dueño, si ocupado
+    uint32_t pagina;   // Número de página (dentro del proceso)
+} t_frame;
 
 typedef struct {
     int frame;                  // -1 si no tiene marco asignado (último nivel)
@@ -34,7 +48,7 @@ typedef struct {
 typedef struct {
     uint32_t pid;
     uint32_t tamanio; // en bytes
-    char** instrucciones; // array de strings
+    char** instrucciones; // pseudocod
     int cantidad_instrucciones;
     t_tabla_pagina* tabla_raiz;
 
@@ -49,15 +63,17 @@ typedef struct {
     int lecturas_mem;
     int escrituras_mem;
 
-    // Otros campos: offset en swap, estado, etc.
 } t_proceso_memoria;
 
 typedef struct {
     void* espacio_usuario; // Espacio contiguo de memoria
-    t_list* procesos; // Procesos activos
-    int frames_libres; // Marcos libres
+    t_frame* frames;
     int frames_totales; // Marcos totales
+    
+    t_list* procesos; // Procesos activos
+    
     pthread_mutex_t mutex; // Para concurrencia
+    pthread_mutex_t mutex_procesos;
 } t_memoria_system;
 
 // Estructura de contexto auxiliar para callbacks de suspensión

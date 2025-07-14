@@ -1,18 +1,6 @@
 #include <memoria-cpu.h>
-
-/*void* atender_memoria_cpu(int fd_cpu) {
-    t_paquete* handshake = recibir_paquete(fd_cpu);
-    if (!handshake || handshake->codigo_operacion != HANDSHAKE_CPU) {
-        log_error(memoria_log, "Error de handshake con CPU (Dispatch)");
-        if (handshake) destruir_paquete(handshake);
-        close(fd_cpu);
-        return NULL;
-    }
-    int id_cpu = extraer_int_buffer(handshake->buffer);
-    log_info(memoria_log, "Handshake CPU recibido (Dispatch): id_cpu=%d", id_cpu);
-    destruir_paquete(handshake);*/
     
-    void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
+void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
     if (!handshake || handshake->codigo_operacion != HANDSHAKE_CPU) {
         log_error(memoria_log, "Error de handshake con CPU (Dispatch)");
         if (handshake) destruir_paquete(handshake);
@@ -21,7 +9,7 @@
     }
 
     int id_cpu = extraer_int_buffer(handshake->buffer);
-    log_info(memoria_log, "Handshake CPU recibido (Dispatch): id_cpu=%d", id_cpu);
+    log_info(memoria_log_debug, "Handshake CPU recibido (Dispatch): id_cpu=%d", id_cpu);
     destruir_paquete(handshake);  // Ahora sí
 
     // Continuás con la atención persistente...
@@ -30,7 +18,7 @@
   bool control_key = 1;
   
   while (control_key) {
-      log_info(memoria_log, "Esperando operación de CPU (fd=%d)", fd_cpu);
+      log_info(memoria_log_debug, "Esperando operación de CPU (fd=%d)", fd_cpu);
       int cod_op = recibir_operacion(fd_cpu);
       //op_code cod_op = recibir_operacion(cliente_fd);
       
@@ -113,7 +101,6 @@
                 enviar_header(HANDSHAKE_OK, fd_cpu);
                 break;
             }*/
-      case PAQUETE:
         //
         break;
       case -1:

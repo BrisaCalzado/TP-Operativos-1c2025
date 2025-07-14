@@ -24,7 +24,7 @@ t_list* lista_global_procesos = NULL;
 t_memoria_system* memoria_global = NULL;
 uint32_t CANTIDAD_FRAMES = 0;
 bool* bitmap_frames = NULL;
-bool* bitmap_swap = NULL;
+bool* bitmap_swap_slots = NULL;
 
 int main(int argc, char* argv[]) {
     memoria_log = iniciar_logger("memoria.log", "MEMORIA_LOG", 1, LOG_LEVEL_INFO);
@@ -49,8 +49,8 @@ int main(int argc, char* argv[]) {
     memoria_global->espacio_usuario = malloc(TAM_MEMORIA);
     memoria_global->procesos = list_create();
     memoria_global->frames_totales = TAM_MEMORIA / TAM_PAGINA;
-    memoria_global->frames_libres = memoria_global->frames_totales;
     pthread_mutex_init(&memoria_global->mutex, NULL);
+    pthread_mutex_init(&memoria_global->mutex_procesos, NULL);
 
     lista_global_procesos = list_create();
 
@@ -58,9 +58,7 @@ int main(int argc, char* argv[]) {
     bitmap_frames = calloc(CANTIDAD_FRAMES, sizeof(bool)); // todos en false al inicio
 
     // ----- INICIALIZACIÓN DE SWAP -----
-    int TAMANIO_SWAP = config_get_int_value(memoria_config, "TAMANIO_SWAP"); // Agrega esto a tu config
-    int CANTIDAD_SLOTS_SWAP = TAMANIO_SWAP / TAM_PAGINA;
-    bitmap_swap = calloc(CANTIDAD_SLOTS_SWAP, sizeof(bool)); // todos en false al inicio
+    inicializar_swap();
 
     //Iniciar servidor de memoria
     fd_memoria = iniciar_servidor(PUERTO_ESCUCHA, memoria_log, "Memoria Iniciada");

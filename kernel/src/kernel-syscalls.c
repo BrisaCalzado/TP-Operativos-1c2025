@@ -26,13 +26,15 @@ void syscall_dump_memory(t_pcb* pcb) {
     //Esperar respuesta --> puse que no me mando info aparte del code op, si en memoria ponen algo mas lo debo modificar, osea extraerlo (si es necesario)
     t_paquete* respuesta = recibir_paquete(socket);
     if (respuesta -> codigo_operacion == DUMP_MEMORY_OK) {
+        uint32_t exito = extraer_uint32_buffer(respuesta->buffer);
+        if (exito == 1){
         log_debug(kernel_log_debug, "## (%d) - DUMP_MEMORY completado", pcb->pid);
         remover_de_cola_por_pid(cola_blocked, pcb->pid);
         pcb_cambio_estado(pcb, READY);
         squeue_push(cola_ready, pcb);
         evaluar_desalojo_srt(pcb);
         sem_post(&sem_procesos_en_ready);
-    } else {
+        } else {
         log_error(kernel_log, "## (%d) - Error en DUMP_MEMORY", pcb->pid);
         
         //saco el proceso de la cola de bloqueados antes de finalizarlo
@@ -43,7 +45,7 @@ void syscall_dump_memory(t_pcb* pcb) {
     }
 
     desconectar_de_memoria(socket);
-}
+}}
 
 void syscall_init_proc(char* archivo, uint32_t tamanio) {
     // Crear nuevo PCB
