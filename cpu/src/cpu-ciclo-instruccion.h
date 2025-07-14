@@ -6,7 +6,7 @@
 void ciclo_de_instruccion();
 char* fetch(uint32_t pid, uint32_t pc);
 void string_array_free(char** array);
-void enviar_interrupcion_al_kernel(t_motivo_devolucion motivo);
+void enviar_interrupcion_al_kernel(t_motivo_devolucion motivo, uint32_t duracion_rafaga);
 const char* motivo_a_string(t_motivo_devolucion motivo);
 
 //EXECUTE

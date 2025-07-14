@@ -113,7 +113,7 @@ void string_array_free(char** array) {
     free(array);
 }
 
-void enviar_interrupcion_al_kernel(t_motivo_devolucion motivo, double duracion_rafaga) {
+void enviar_interrupcion_al_kernel(t_motivo_devolucion motivo, uint32_t duracion_rafaga) {
     t_buffer* buffer = crear_buffer();
     
     // Cargar los datos necesarios para la respuesta
