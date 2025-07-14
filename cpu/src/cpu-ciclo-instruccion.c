@@ -65,7 +65,6 @@ void ciclo_de_instruccion() {
                 ejecutando_cambia_FALSE();  
                 continue;
             }
-            continue;
         }
 
         // 4. CHECK INTERRUPT
