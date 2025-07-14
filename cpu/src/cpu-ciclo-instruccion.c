@@ -53,7 +53,17 @@ void ciclo_de_instruccion() {
         string_array_free(partes); 
 
         clock_t fin_rafaga = clock();
-        double duracion_rafaga = ((double)(fin_rafaga - inicio_rafaga) / CLOCKS_PER_SEC) * 1000.0;
+        uint32_t duracion_rafaga = (uint32_t) round(((fin_rafaga - inicio_rafaga) / (double)CLOCKS_PER_SEC) * 1000.0);
+        //clicks por segundo
+        //por mil para los milisegundos
+
+
+        //Envío mi propia interrupción si tengo un motivo para hacerlo
+        if (motivo != -1) {
+            enviar_interrupcion_al_kernel(motivo, duracion_rafaga);
+            ejecutando_cambia_FALSE();  
+            continue;
+        }
 
         // 4. CHECK INTERRUPT
         pthread_mutex_lock(&mutex_interrupcion);
@@ -65,13 +75,7 @@ void ciclo_de_instruccion() {
         }
         pthread_mutex_unlock(&mutex_interrupcion);
 
-        //Envío mi propia interrupción después de comprobar que no tengo interrupciones de Kernel
-        if(*motivo != -1){
-            enviar_interrupcion_al_kernel(motivo, duracion_rafaga);
-        }
-        
-        // Marcar CPU como libre
-        ejecutando_cambia_FALSE();       
+         
     }
 }
 
@@ -116,7 +120,7 @@ void enviar_interrupcion_al_kernel(t_motivo_devolucion motivo, double duracion_r
     cargar_uint32_buffer(buffer, contexto_actual.pid);  // PID del proceso
     cargar_uint32_buffer(buffer, contexto_actual.pc);// PC actualizado
     cargar_uint32_buffer(buffer, motivo);  // Motivo (para SJF con desalojo)
-    cargar_double_buffer(buffer, duracion_rafaga);  //Duración de ráfaga
+    cargar_uint32_buffer(buffer, duracion_rafaga);  //Duración de ráfaga
 
      // Agregar campos que el kernel espera (aunque no siempre se usen)
     switch (motivo) {
@@ -128,7 +132,7 @@ void enviar_interrupcion_al_kernel(t_motivo_devolucion motivo, double duracion_r
             cargar_string_buffer(buffer, contexto_actual.dispositivo); 
             cargar_uint32_buffer(buffer, contexto_actual.tiempo_io);
             break;
-        default:
+        default: // por si es exit o dump memory q no tienen ningun parametro
             cargar_string_buffer(buffer, ""); // campo archivo
             cargar_uint32_buffer(buffer, 0);  // campo tamanio
             cargar_string_buffer(buffer, ""); // campo dispositivo
@@ -380,12 +384,6 @@ void manejar_syscall_DUMP_MEMORY(t_buffer* buffer, uint32_t pid){
     if(config_paginacion.cache_habilitada) {
         cache_actualizar_memoria(pid);
     }
-    pthread_mutex_lock(&contexto_actual.mutex);
-    contexto_actual.nombre_archivo = NULL;
-    contexto_actual.tamanio = 0;
-    contexto_actual.dispositivo = NULL;
-    contexto_actual.tiempo_io = 0;
-    pthread_mutex_unlock(&contexto_actual.mutex);
 }
 
 void manejar_syscall_EXIT(t_buffer* buffer, uint32_t pid){
@@ -395,13 +393,6 @@ void manejar_syscall_EXIT(t_buffer* buffer, uint32_t pid){
     if(config_paginacion.tlb_habilitada) {
         tlb_limpiar_por_proceso(pid);
     }
-
-    pthread_mutex_lock(&contexto_actual.mutex);
-    contexto_actual.nombre_archivo = NULL;
-    contexto_actual.tamanio = 0;
-    contexto_actual.dispositivo = NULL;
-    contexto_actual.tiempo_io = 0;
-    pthread_mutex_unlock(&contexto_actual.mutex);
 }
 
 // Funciones Generales
