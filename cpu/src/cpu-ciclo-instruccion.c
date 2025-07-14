@@ -61,7 +61,10 @@ void ciclo_de_instruccion() {
         //Envío mi propia interrupción si tengo un motivo para hacerlo
         if (motivo != -1) {
             enviar_interrupcion_al_kernel(motivo, duracion_rafaga);
-            ejecutando_cambia_FALSE();  
+            if(motivo != SYS_INIT_PROC){
+                ejecutando_cambia_FALSE();  
+                continue;
+            }
             continue;
         }
 
