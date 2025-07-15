@@ -20,7 +20,6 @@ char* LOG_LEVEL = NULL;
 char* DUMP_PATH = NULL;
 char* PATH_INSTRUCCIONES = NULL;
 
-t_list* lista_global_procesos = NULL;
 t_memoria_system* memoria_global = NULL;
 uint32_t CANTIDAD_FRAMES = 0;
 bool* bitmap_frames = NULL;
@@ -52,7 +51,6 @@ int main(int argc, char* argv[]) {
     pthread_mutex_init(&memoria_global->mutex, NULL);
     pthread_mutex_init(&memoria_global->mutex_procesos, NULL);
 
-    lista_global_procesos = list_create();
 
     CANTIDAD_FRAMES = TAM_MEMORIA / TAM_PAGINA;
     bitmap_frames = calloc(CANTIDAD_FRAMES, sizeof(bool)); // todos en false al inicio

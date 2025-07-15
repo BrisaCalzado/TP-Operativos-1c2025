@@ -234,7 +234,7 @@ uint32_t extraer_uint32_buffer(t_buffer* un_buffer){
 t_paquete* crear_paquete(op_code code_op, t_buffer* un_buffer){
 	t_paquete* un_paquete = malloc(sizeof(t_paquete));
 	un_paquete->codigo_operacion = code_op;
-	un_paquete->buffer = un_buffer;
+	un_paquete->buffer = un_buffer ? un_buffer : crear_buffer(); // Si buffer es NULL, creá uno vacío
 	return un_paquete;
 }
 
@@ -285,10 +285,13 @@ t_paquete* recibir_paquete(int socket_cliente) {
     }
 
     // Recibir el contenido del buffer
-    paquete->buffer->stream = malloc(paquete->buffer->size);
-    if (recv(socket_cliente, paquete->buffer->stream, paquete->buffer->size, MSG_WAITALL) <= 0) {
-        destruir_paquete(paquete);
-        return NULL;
+    if (paquete->buffer->size > 0) {
+        paquete->buffer->stream = malloc(paquete->buffer->size);
+        if (recv(socket_cliente, paquete->buffer->stream, paquete->buffer->size, MSG_WAITALL) <= 0) {
+            destruir_paquete(paquete);
+            return NULL; }
+    } else {
+        paquete->buffer->stream = NULL;
     }
 
     return paquete;

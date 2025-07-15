@@ -82,24 +82,4 @@ typedef struct {
     bool* error;
 } t_suspend_context;
 
-//copy de struct de diego
-/* typedef struct {
-    int ocupado;      // 0 = libre, 1 = ocupado
-    int pid;          // PID del proceso
-    int pagina;       // Número de página asignada
-} t_frame; */
-
-/*typedef struct {
-    int cantidad_frames;
-    t_frame* frames;
-    t_config_memoria* config;
-} t_memoria_principal;
-
- memprincipal + system 
-typedef struct {
-    t_memoria_principal* memoria_principal;
-    t_list* procesos; // Lista de t_proceso_memoria*
-    pthread_mutex_t mutex;
-} t_memoria_system;
- */
 #endif

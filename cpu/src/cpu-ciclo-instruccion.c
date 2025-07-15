@@ -88,11 +88,13 @@ char* fetch(uint32_t pid, uint32_t pc) {
     cargar_uint32_buffer(buffer, pc);
     
     t_paquete* paquete = crear_paquete(OPCODE_OBTENER_INSTRUCCION, buffer);
+    log_debug(cpu_log, "Enviando paquete OPCODE_OBTENER_INSTRUCCION: pid=%d pc=%d buffer_size=%d", pid, pc, buffer->size);
     enviar_paquete(paquete, fd_memoria);
     destruir_paquete(paquete);
 
     // Esperar respuesta de memoria
     t_paquete* respuesta = recibir_paquete(fd_memoria);
+    log_debug(cpu_log, "Recibí paquete de Memoria: opcode=%d, tam=%d", respuesta->codigo_operacion, respuesta->buffer->size);
       if (respuesta == NULL || respuesta->codigo_operacion != OPCODE_INSTRUCCION) {
         if (respuesta) destruir_paquete(respuesta);
         return NULL;

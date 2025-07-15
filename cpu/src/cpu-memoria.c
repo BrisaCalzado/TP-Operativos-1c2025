@@ -1,6 +1,6 @@
 #include <cpu-memoria.h>
 
-void* atender_cpu_memoria() {
+/* void* atender_cpu_memoria() {
   bool control_key = 1;
   
   while (control_key) {
@@ -23,5 +23,5 @@ void* atender_cpu_memoria() {
     }
 
     return NULL;
-}
+} */
 

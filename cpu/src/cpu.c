@@ -74,7 +74,7 @@ int main(int argc, char* argv[]){
     pthread_create(&hilo_ciclo, NULL, (void*)ciclo_de_instruccion, NULL);
     pthread_create(&hilo_kernel_dispatch, NULL, (void*)atender_cpu_kernel_dispatch, NULL);
     pthread_create(&hilo_kernel_interrupt, NULL, (void*)atender_cpu_kernel_interrupt, NULL); 
-    pthread_create(&hilo_memoria, NULL, (void*)atender_cpu_memoria, NULL);
+    //pthread_create(&hilo_memoria, NULL, (void*)atender_cpu_memoria, NULL);
 
     //Esperar a que terminen
     pthread_join(hilo_kernel_dispatch, NULL);
