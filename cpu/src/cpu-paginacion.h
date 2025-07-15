@@ -83,6 +83,7 @@ t_entrada_cache* cache_buscar_entrada(uint32_t pagina);
 void cache_agregar_entrada(uint32_t pid, uint32_t pagina, const char* contenido, bool modificada);
 void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, const char* contenido, bool modificada);
 int cache_encontrar_victima_clock();
+int cache_encontrar_victima_clock_m();
 void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada);
 char* cache_solicitar_pagina_a_memoria(uint32_t pid, uint32_t marco);
 

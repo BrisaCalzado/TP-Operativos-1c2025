@@ -3,11 +3,13 @@
 t_pcb* crear_pcb(uint32_t pid, char* archivo_pseudocodigo, uint32_t tamanio_proceso) {
     t_pcb* pcb = malloc(sizeof(t_pcb));
 
+    pthread_mutex_lock(&pcb->mutex);
     pcb->pid = pid;
     pcb->program_counter = 0;
     pcb->estado_actual = NEW;
     pcb->archivo_pseudocodigo = strdup(archivo_pseudocodigo);
     pcb->tamanio_proceso = tamanio_proceso;
+    pthread_mutex_unlock(&pcb->mutex);
 
     // Inicializar métricas
     for(int i = 0; i < 7; i++) {

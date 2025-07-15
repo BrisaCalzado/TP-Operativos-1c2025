@@ -21,7 +21,7 @@ void cache_init(uint32_t entradas, const char* algoritmo) {
 void cache_destroy() {
     pthread_mutex_lock(&cache.mutex);
 
-    for(int i = 0; i < clist_size(cache.entradas); i++) {
+    for(int i = 0; i < list_size(cache.entradas); i++) {
         t_entrada_cache* entrada = list_get(cache.entradas, i);
         free(entrada->contenido);
         free(entrada);
