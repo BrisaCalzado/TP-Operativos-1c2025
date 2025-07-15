@@ -444,6 +444,7 @@ void enviar_proceso_a_cpu(t_pcb* pcb, t_cpu* cpu) {
 }
 
 void* manejar_respuesta_cpu(void* args) {
+    log_debug(kernel_log_debug, "hola1");
     t_args_respuesta* parametros = (t_args_respuesta*)args;
     t_pcb* pcb = parametros->pcb;
     t_cpu* cpu = parametros->cpu;
@@ -451,27 +452,37 @@ void* manejar_respuesta_cpu(void* args) {
     // 1. Recibir respuesta de la CPU específica
     t_respuesta_cpu respuesta;
     t_paquete* paquete = recibir_paquete(cpu->fd_dispatch);
+    log_debug(kernel_log_debug, "hola2");
     
     if (paquete == NULL || paquete->codigo_operacion != RESPUESTA_DISPATCH) {
         log_error(kernel_log, "Error en respuesta de CPU %d", cpu->id_cpu);
         respuesta.motivo = ERROR_PROCESO;
     }
+    log_debug(kernel_log_debug, "hola3");
     
     respuesta.pid = extraer_uint32_buffer(paquete->buffer);
     respuesta.pc_actualizado = extraer_uint32_buffer(paquete->buffer);
     respuesta.motivo = extraer_uint32_buffer(paquete->buffer);
     respuesta.rafaga_ejecutada = extraer_uint32_buffer(paquete->buffer);
-    //respuesta.archivo = extraer_uint32_buffer(paquete->buffer);
+
     respuesta.archivo = extraer_string_buffer(paquete->buffer);//no se si usa char*
+    log_debug(kernel_log_debug, "hola35");
     respuesta.tamanio = extraer_uint32_buffer(paquete->buffer);
-    //respuesta.dispositivo = extraer_uint32_buffer(paquete->buffer);
+    log_debug(kernel_log_debug, "hola36");
     respuesta.dispositivo = extraer_string_buffer(paquete->buffer);
+    log_debug(kernel_log_debug, "hola37");
     respuesta.tiempo = extraer_uint32_buffer(paquete->buffer);
+    log_debug(kernel_log_debug, "hola38");
+
     
+    log_debug(kernel_log_debug, "hola4");
+
     if (paquete != NULL) {
         destruir_paquete(paquete);
     }
     
+    log_debug(kernel_log_debug, "hola5");
+
     // 2. Procesar la respuesta
     procesar_respuesta_cpu(pcb, respuesta, cpu);
     

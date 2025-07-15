@@ -21,7 +21,7 @@ void* atender_kernel_cpu_interrupt(void* fd_ptr) {
     registrar_fd(id_cpu, fd_cpu_interrupt,false);
 
     // Procesar mensajes
-    bool control_key = true;
+    /*bool control_key = true;
     while (control_key) {
         int cod_op = recibir_operacion(fd_cpu_interrupt); 
         switch (cod_op) {
@@ -41,7 +41,7 @@ void* atender_kernel_cpu_interrupt(void* fd_ptr) {
         }
     }
 
-    close(fd_cpu_interrupt);
+    close(fd_cpu_interrupt);*/
     return NULL;
 }
 

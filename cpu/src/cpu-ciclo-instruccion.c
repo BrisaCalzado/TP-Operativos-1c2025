@@ -131,8 +131,12 @@ void enviar_interrupcion_al_kernel(t_motivo_devolucion motivo, uint32_t duracion
         case SYS_INIT_PROC:
             cargar_string_buffer(buffer, contexto_actual.nombre_archivo); 
             cargar_uint32_buffer(buffer, contexto_actual.tamanio);
+            cargar_string_buffer(buffer, ""); 
+            cargar_uint32_buffer(buffer, 0);
             break;
         case INTERRUPCION_IO:
+            cargar_string_buffer(buffer, ""); 
+            cargar_uint32_buffer(buffer, 0);
             cargar_string_buffer(buffer, contexto_actual.dispositivo); 
             cargar_uint32_buffer(buffer, contexto_actual.tiempo_io);
             break;
@@ -145,7 +149,7 @@ void enviar_interrupcion_al_kernel(t_motivo_devolucion motivo, uint32_t duracion
     }
 
     t_paquete* paquete = crear_paquete(RESPUESTA_DISPATCH, buffer);
-    enviar_paquete(paquete, fd_kernel_interrupt);
+    enviar_paquete(paquete, fd_kernel_dispatch);
     destruir_paquete(paquete);
     
     log_debug(cpu_log_debug, "## PID: %d - Enviando interrupción al Kernel - PC: %d - Motivo: %s",contexto_actual.pid, contexto_actual.pc, motivo_a_string(motivo));
