@@ -37,7 +37,29 @@ void* atender_kernel_io(void* fd_io_ptr) {
     log_debug(kernel_log_debug, "Se conectó IO: %s", nombre_io);
     destruir_paquete(paquete);
 
-    // Ciclo de atención de ese IO
+    while(1) {
+        t_paquete* fin = recibir_paquete(fd_io);
+        if (paquete == NULL) {
+            log_error(kernel_log_debug, "Desconexión de Kernel");
+            break;
+        }
+
+        switch (fin->codigo_operacion) {
+        case FIN_IO:
+            char* nombre = extraer_string_buffer(fin->buffer);
+            manejar_fin_io(nombre); // Libera y atiende próximos
+            free(nombre);
+            destruir_paquete(fin);
+            break;
+        
+        default:  // OJO QUE METI ESTO COMO DEFAULT
+            log_error(kernel_log, "Desconexion de IO: %s", nombre_io);
+            // Elimina de lista y desbloquea procesos esperando
+            eliminar_dispositivo_io(nombre_io);
+            break;
+        }
+    }
+/*    // Ciclo de atención de ese IO
    bool control_key = true;
     while (control_key) {
         int cod_op = recibir_operacion(fd_io);
@@ -60,7 +82,7 @@ void* atender_kernel_io(void* fd_io_ptr) {
             log_warning(kernel_log, "Operacion desconocida de IO");
             break;
         }
-    }
+    }*/
     close(fd_io);
     free(nombre_io);
     return NULL;
@@ -107,14 +129,15 @@ void manejar_fin_io(char* nombre_io) {
             squeue_push(cola_ready, pcb);
             evaluar_desalojo_srt(pcb);
             sem_post(&sem_procesos_en_ready);
-            log_info(kernel_log, "## (%d) finalizó IO y pasa a READY", pcb->pid);
+            log_info(kernel_log, "## (%d) Finalizó IO y pasa a READY", pcb->pid);
         }
-        
+
         io->proceso_actual = NULL;
     }
 
     // 2. Atender el siguiente proceso en la cola, si existe
-    if (io->cola_bloqueados != NULL) {
+    if (!squeue_is_empty(io->cola_bloqueados)/*io->cola_bloqueados != NULL*/) {
+        log_debug(kernel_log_debug, "chau3");
         t_bloqueado_io* siguiente = (t_bloqueado_io*) squeue_pop(io->cola_bloqueados);
         enviar_pedido_a_io(io, siguiente->pcb->pid, siguiente->duracion_io);
         io->proceso_actual = siguiente->pcb;
@@ -122,6 +145,7 @@ void manejar_fin_io(char* nombre_io) {
         log_debug(kernel_log_debug, "Proceso %d enviado a IO %s", siguiente->pcb->pid, io->nombre);
         free(siguiente);
     } else {
+        log_debug(kernel_log_debug, "chau4");
         io->ocupado = false;
         log_debug(kernel_log_debug, "IO %s quedó libre", io->nombre);
     }

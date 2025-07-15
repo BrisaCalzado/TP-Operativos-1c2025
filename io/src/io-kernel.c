@@ -1,5 +1,41 @@
 #include <io-kernel.h>
+void* atender_io_kernel() {
+  while(1) {
+    t_paquete* paquete = recibir_paquete(fd_kernel);
+    if (paquete == NULL) {
+      log_error(io_log_debug, "Desconexión de Kernel");
+      break;
+    }
 
+    switch (paquete->codigo_operacion) {
+    case PAQUETE:
+      int pid = extraer_int_buffer(paquete->buffer);    
+      int duracion = extraer_int_buffer(paquete->buffer);
+
+      log_info(io_log, "## PID: %d - Inicio de IO - Tiempo: %d", pid, duracion);
+      usleep(duracion * 1000); // microsegundos, mandan milisegundos
+      log_info(io_log, "## PID: %d - Fin de IO", pid);
+
+      // Avisar al Kernel que terminó la operación de IO
+      t_buffer* buffer_fin = crear_buffer();
+      cargar_string_buffer(buffer_fin, nombre_dispositivo);
+
+      t_paquete* fin_io = crear_paquete(FIN_IO, buffer_fin);
+      enviar_paquete(fin_io, fd_kernel);
+
+      destruir_paquete(fin_io);
+      break;
+    
+    default:
+      log_warning(io_log_debug,"Operacion desconocida de Kernel");
+      break;
+    }
+
+  }
+  return NULL;
+}
+
+/*
 void* atender_io_kernel() {
   bool control_key = 1;
   
@@ -40,4 +76,4 @@ void* atender_io_kernel() {
 
     return NULL;
 }
-
+*/
