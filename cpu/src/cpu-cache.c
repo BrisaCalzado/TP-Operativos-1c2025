@@ -21,7 +21,7 @@ void cache_init(uint32_t entradas, const char* algoritmo) {
 void cache_destroy() {
     pthread_mutex_lock(&cache.mutex);
 
-    for(int i = 0; i < cache.cantidad_entradas; i++) {
+    for(int i = 0; i < clist_size(cache.entradas); i++) {
         t_entrada_cache* entrada = list_get(cache.entradas, i);
         free(entrada->contenido);
         free(entrada);
@@ -168,7 +168,16 @@ void cache_agregar_entrada(uint32_t pid, uint32_t pagina, const char* contenido,
 }
 
 void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, const char* contenido, bool modificada) {
-    int indice_victima = cache_encontrar_victima_clock();
+    int indice_victima;
+
+    //Elegir algoritmo
+    if (strcmp(cache.algoritmo_reemplazo, "CLOCK") == 0) {
+        indice_victima = cache_encontrar_victima_clock();
+    } 
+    if(strcmp(cache.algoritmo_reemplazo, "CLOCK-M") == 0) {
+        indice_victima = cache_encontrar_victima_clock_m();
+    }
+
     if(indice_victima == -1) return;
     
     t_entrada_cache* victima = list_get(cache.entradas, indice_victima);
@@ -189,43 +198,74 @@ void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, const char* conteni
     list_replace(cache.entradas, indice_victima, nueva);
     log_debug(cpu_log_debug, "PID: %d - Cache Replace - Pagina: %d (Reemplazada)", pid, pagina);
     
+    //avanzar ptro para la proxima búsqueda
     cache.puntero_clock = (cache.puntero_clock + 1) % cache.cantidad_entradas;
 }
 
-int cache_encontrar_victima_clock() {
-    bool encontrado = false;
-    int intentos = 0;
-    int max_intentos = list_size(cache.entradas) * 2;
-    int indice_victima = -1;
-    
-    while(!encontrado && intentos < max_intentos) {
+
+int cache_encontrar_victima_clock_m() {
+    int entradas = cache.cantidad_entradas;
+
+    // Vuelta 1: Buscar 00
+    for (int i = 0; i < entradas; i++) {
         t_entrada_cache* entrada = list_get(cache.entradas, cache.puntero_clock);
-        
-        if(!entrada->referencia) {
-            
-            if(strcmp(cache.algoritmo_reemplazo, "CLOCK-M") == 0 && entrada->modificada) {
-                entrada->referencia = false;
-                //devuelve el resto de la division para que cuando termine vuelva al principio
-                cache.puntero_clock = (cache.puntero_clock + 1) % cache.cantidad_entradas;
-                intentos++;
-            
-            } else {
-                indice_victima = cache.puntero_clock;
-                encontrado = true;
-            }
-            
-        } else {
-            entrada->referencia = false;
-            cache.puntero_clock = (cache.puntero_clock + 1) % cache.cantidad_entradas;
-            intentos++;
+        if (!entrada->referencia && !entrada->modificada) {
+            return cache.puntero_clock;
         }
+        cache.puntero_clock = (cache.puntero_clock + 1) % entradas;
     }
-    
-    if (encontrado) {
-        return indice_victima;
-    } else {
-        return -1; // Señal de error
+
+    // Vuelta 2: Buscar 01, limpiar si referencia == 1 (pero no evaluar si es víctima)
+    for (int i = 0; i < entradas; i++) {
+        t_entrada_cache* entrada = list_get(cache.entradas, cache.puntero_clock);
+
+        if (!entrada->referencia && entrada->modificada) {
+            return cache.puntero_clock;
+        }
+
+        if (entrada->referencia) {
+            entrada->referencia = false; //solo limpio, no evalúo nada
+        }
+
+        cache.puntero_clock = (cache.puntero_clock + 1) % entradas;
     }
+
+    // Vuelta 3: Buscar 00 nuevamente
+    for (int i = 0; i < entradas; i++) {
+        t_entrada_cache* entrada = list_get(cache.entradas, cache.puntero_clock);
+        if (!entrada->referencia && !entrada->modificada) {
+            return cache.puntero_clock;
+        }
+        cache.puntero_clock = (cache.puntero_clock + 1) % entradas;
+    }
+
+    // Vuelta 4: Buscar 01 nuevamente (ya con referencias limpias)
+    for (int i = 0; i < entradas; i++) {
+        t_entrada_cache* entrada = list_get(cache.entradas, cache.puntero_clock);
+        if (!entrada->referencia && entrada->modificada) {
+            return cache.puntero_clock;
+        }
+        cache.puntero_clock = (cache.puntero_clock + 1) % entradas;
+    }
+
+    return -1; // No se encontró víctima
+}
+
+int cache_encontrar_victima_clock() {
+    int entradas = cache.cantidad_entradas;
+
+    for (int i = 0; i < entradas * 2; i++) {
+        t_entrada_cache* entrada = list_get(cache.entradas, cache.puntero_clock);
+
+        if (!entrada->referencia) {
+            return cache.puntero_clock;
+        }
+
+        entrada->referencia = false;
+        cache.puntero_clock = (cache.puntero_clock + 1) % entradas;
+    }
+
+    return -1;
 }
 
 void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada) {
