@@ -13,11 +13,12 @@ int main(int argc, char* argv[]){
     char log_file[50];
     sprintf(log_file, "logs/cpu%d.log", identificador_cpu); 
     cpu_log = iniciar_logger(log_file, "CPU", true, LOG_LEVEL_INFO);
-    log_info(cpu_log, "CPU %d iniciada", identificador_cpu);
 
     char debug_file[50];
     sprintf(debug_file, "logs/cpu%d-debug.log", identificador_cpu);
     cpu_log_debug = iniciar_logger(debug_file, "CPU_DEBUG", true, LOG_LEVEL_DEBUG);
+
+    log_debug(cpu_log_debug, "CPU %d iniciada", identificador_cpu);
     
     cpu_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/cpu/cpu_config.config"); 
     
@@ -49,37 +50,36 @@ int main(int argc, char* argv[]){
 
     //Conectarse con memoria
     fd_memoria = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
-    log_info(cpu_log_debug, "Conexión a Memoria exitosa");
-    log_info(cpu_log_debug, "FD conectado a Memoria: %d", fd_memoria);
+    log_debug(cpu_log_debug, "Conexión a Memoria exitosa");
+    log_debug(cpu_log_debug, "FD conectado a Memoria: %d", fd_memoria);
     enviar_handshake_cpu(fd_memoria, identificador_cpu);
-    log_info(cpu_log_debug, "CPU %d: Handshake enviado a Memoria", identificador_cpu);
+    log_debug(cpu_log_debug, "CPU %d: Handshake enviado a Memoria", identificador_cpu);
     
 
     //Conectarse con kernel
     fd_kernel_dispatch = crear_conexion(IP_KERNEL, PUERTO_KERNEL_DISPATCH);
 
     fd_kernel_interrupt = crear_conexion(IP_KERNEL, PUERTO_KERNEL_INTERRUPT);
-    log_info(cpu_log_debug, "Conexión a Kernel Interrupt exitosa");
+    log_debug(cpu_log_debug, "Conexión a Kernel Interrupt exitosa");
 
     enviar_handshake_cpu(fd_kernel_dispatch, identificador_cpu);
     enviar_handshake_cpu(fd_kernel_interrupt, identificador_cpu);
-    log_info(cpu_log_debug, "CPU %d: Handshake enviado al Kernel", identificador_cpu);
+    log_debug(cpu_log_debug, "CPU %d: Handshake enviado al Kernel", identificador_cpu);
 
     //Obtener configuracion de paginacion
     obtener_config_paginacion_memoria();
 
     // Atender los mensajes
-    pthread_t hilo_kernel_dispatch, hilo_kernel_interrupt, hilo_memoria, hilo_ciclo; 
+    pthread_t hilo_kernel_dispatch, hilo_kernel_interrupt,hilo_ciclo; 
    
     pthread_create(&hilo_ciclo, NULL, (void*)ciclo_de_instruccion, NULL);
     pthread_create(&hilo_kernel_dispatch, NULL, (void*)atender_cpu_kernel_dispatch, NULL);
     pthread_create(&hilo_kernel_interrupt, NULL, (void*)atender_cpu_kernel_interrupt, NULL); 
-    //pthread_create(&hilo_memoria, NULL, (void*)atender_cpu_memoria, NULL);
+    
 
     //Esperar a que terminen
     pthread_join(hilo_kernel_dispatch, NULL);
     pthread_join(hilo_kernel_interrupt, NULL); 
-    pthread_join(hilo_memoria, NULL);
     pthread_join(hilo_ciclo, NULL);
 
     // Liberar recursos 

@@ -77,7 +77,7 @@ void atender_kernel_iniciar_proceso(int fd, t_paquete* paquete) {
     uint32_t pid = extraer_uint32_buffer(paquete->buffer);
     uint32_t tamanio = extraer_uint32_buffer(paquete->buffer);
 
-    log_info(memoria_log, "Solicitud de inicio para PID: %d (Tamaño: %d)", pid, tamanio); //OBLIGATORIO
+    log_debug(memoria_log_debug, "Solicitud de inicio para PID: %d (Tamaño: %d)", pid, tamanio); 
 
     // Chequear si hay espacio suficiente
     if (!hay_espacio(tamanio)) {

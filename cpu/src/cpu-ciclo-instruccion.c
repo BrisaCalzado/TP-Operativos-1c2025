@@ -103,7 +103,7 @@ char* fetch(uint32_t pid, uint32_t pc) {
     char* instruccion = extraer_string_buffer(respuesta->buffer);
     destruir_paquete(respuesta);
 
-    log_info(cpu_log_debug, "### PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
+    log_debug(cpu_log_debug, "### PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
 
     return instruccion;
 }

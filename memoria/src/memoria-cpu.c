@@ -22,7 +22,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
       log_error(memoria_log, "Desconexion de CPU o error en recibir_paquete");
       //op_code cod_op = recibir_operacion(cliente_fd);
       break;}
-      log_info(memoria_log, "Recibido paquete de CPU (fd=%d)", fd_cpu);
+      log_debug(memoria_log_debug, "Recibido paquete de CPU (fd=%d)", fd_cpu);
 
       switch (paquete->codigo_operacion) {
         case OPCODE_OBTENER_CONFIG_PAG: {
@@ -87,7 +87,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         break;
         }         
 
-       /*  case OPCODE_LEER_MEMORIA: {
+       /*  case OPCODE_LEER_MEMORIA: { 
             t_paquete* paquete = recibir_paquete(fd_cpu);
             uint32_t pid = extraer_uint32_buffer(paquete->buffer);
             uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);

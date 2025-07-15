@@ -5,7 +5,7 @@ t_cache cache;
 // Inicialización y destrucción
 void cache_init(uint32_t entradas, const char* algoritmo) {
     if(strcmp(algoritmo, "CLOCK") != 0 && strcmp(algoritmo, "CLOCK-M") != 0) {
-        log_error(cpu_log_debug, "Algoritmo de reemplazo de caché no válido: %s", algoritmo);
+        log_debug(cpu_log_debug, "Algoritmo de reemplazo de caché no válido: %s", algoritmo);
         exit(EXIT_FAILURE);
     }
 
@@ -15,13 +15,13 @@ void cache_init(uint32_t entradas, const char* algoritmo) {
     pthread_mutex_init(&cache.mutex, NULL);
     cache.puntero_clock = 0;
 
-    log_info(cpu_log_debug, "Caché de páginas inicializada - Entradas: %d, Algoritmo: %s", entradas, algoritmo);
+    log_debug(cpu_log_debug, "Caché de páginas inicializada - Entradas: %d, Algoritmo: %s", entradas, algoritmo);
 }
 
 void cache_destroy() {
     pthread_mutex_lock(&cache.mutex);
 
-    for(int i = 0; i < list_size(cache.entradas); i++) {
+    for(int i = 0; i < cache.cantidad_entradas; i++) {
         t_entrada_cache* entrada = list_get(cache.entradas, i);
         free(entrada->contenido);
         free(entrada);
@@ -32,7 +32,7 @@ void cache_destroy() {
     pthread_mutex_unlock(&cache.mutex);
     pthread_mutex_destroy(&cache.mutex);
 
-    log_info(cpu_log_debug, "Caché de páginas destruida correctamente");
+    log_debug(cpu_log_debug, "Caché de páginas destruida correctamente");
 }
 
 // Operaciones básicas
@@ -164,7 +164,7 @@ void cache_agregar_entrada(uint32_t pid, uint32_t pagina, const char* contenido,
     nueva->referencia = true;
     
     list_add(cache.entradas, nueva);
-    log_info(cpu_log_debug, "PID: %d - Cache Add - Pagina: %d", pid, pagina);
+    log_debug(cpu_log_debug, "PID: %d - Cache Add - Pagina: %d", pid, pagina);
 }
 
 void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, const char* contenido, bool modificada) {
@@ -187,7 +187,7 @@ void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, const char* conteni
     nueva->referencia = true;
     
     list_replace(cache.entradas, indice_victima, nueva);
-    log_info(cpu_log_debug, "PID: %d - Cache Replace - Pagina: %d (Reemplazada)", pid, pagina);
+    log_debug(cpu_log_debug, "PID: %d - Cache Replace - Pagina: %d (Reemplazada)", pid, pagina);
     
     cache.puntero_clock = (cache.puntero_clock + 1) % cache.cantidad_entradas;
 }

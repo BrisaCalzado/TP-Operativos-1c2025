@@ -5,7 +5,7 @@ t_tlb tlb; // SI O SI HAY QUE DEJARLA TMB ACA PORQUE SINO NO FUNCIONA
 void tlb_init(uint32_t entradas, const char* algoritmo) {
     // Validar algoritmo
     if(strcmp(algoritmo, "FIFO") != 0 && strcmp(algoritmo, "LRU") != 0) {
-        log_error(cpu_log, "Algoritmo de reemplazo no válido: %s", algoritmo);
+        log_debug(cpu_log_debug, "Algoritmo de reemplazo no válido: %s", algoritmo);
         exit(EXIT_FAILURE);
     }
     
@@ -15,7 +15,7 @@ void tlb_init(uint32_t entradas, const char* algoritmo) {
     pthread_mutex_init(&tlb.mutex, NULL);
     tlb.contador_tiempo = 0;
     
-    log_info(cpu_log, "TLB inicializada - Entradas: %d, Algoritmo: %s", entradas, algoritmo);
+    log_debug(cpu_log_debug, "TLB inicializada - Entradas: %d, Algoritmo: %s", entradas, algoritmo);
 }
 
 uint32_t tlb_obtener_marco(uint32_t pid, uint32_t pagina) {
@@ -34,6 +34,7 @@ uint32_t tlb_obtener_marco(uint32_t pid, uint32_t pagina) {
                 entrada->ultimo_acceso = ++tlb.contador_tiempo;
             }
             
+            //LOG OBLIGATORIO
             log_info(cpu_log, "PID: %d - TLB HIT - Pagina: %d", pid, pagina);
             break;
         }
@@ -121,7 +122,7 @@ void tlb_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t marco) {
         victima->ultimo_acceso = tlb.contador_tiempo;
         victima->referencia = true;
         
-        log_debug(cpu_log, "TLB Reemplazo - Victima: P%d Pag.%d -> P%d Pag.%d", victima->pid, victima->pagina, pid, pagina);
+        log_debug(cpu_log_debug, "TLB Reemplazo - Victima: P%d Pag.%d -> P%d Pag.%d", victima->pid, victima->pagina, pid, pagina);
     }
     
     pthread_mutex_unlock(&tlb.mutex);
@@ -136,7 +137,7 @@ void tlb_destroy() {
     pthread_mutex_unlock(&tlb.mutex);
     pthread_mutex_destroy(&tlb.mutex);
 
-    log_info(cpu_log, "TLB destruida correctamente");
+    log_debug(cpu_log_debug, "TLB destruida correctamente");
 }
 
 void tlb_limpiar_por_proceso(uint32_t pid) {
@@ -146,7 +147,7 @@ void tlb_limpiar_por_proceso(uint32_t pid) {
         t_entrada_tlb* entrada = list_get(tlb.entradas, i);
         if(entrada->pid == pid) {
             list_remove_and_destroy_element(tlb.entradas, i, free);
-            log_debug(cpu_log, "TLB Limpieza - Eliminada entrada PID: %d, Página: %d", pid, entrada->pagina);
+            log_debug(cpu_log_debug, "TLB Limpieza - Eliminada entrada PID: %d, Página: %d", pid, entrada->pagina);
         }
     }
 

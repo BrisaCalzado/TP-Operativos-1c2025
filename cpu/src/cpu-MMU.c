@@ -9,15 +9,15 @@ void obtener_config_paginacion_memoria() {
     destruir_paquete(paquete);
     //enviar_codigo(fd_memoria, OPCODE_OBTENER_CONFIG_PAG);
 
-    log_info(cpu_log_debug, "esperando paquete config_pag de memoria");
+    log_debug(cpu_log_debug, "Esperando paquete config_pag de memoria");
     t_paquete* respuesta = recibir_paquete(fd_memoria);
-    log_info(cpu_log_debug, "recibio respuesta del fdmemoria: %d", fd_memoria);
+    log_debug(cpu_log_debug, "Recibio respuesta del fdmemoria: %d", fd_memoria);
 
     if (respuesta == NULL) {
         log_error(cpu_log_debug, "No se recibió el paquete de configuración de Memoria");
         return;
     }
-    log_info(cpu_log_debug, "Paquete de configuración recibido desde Memoria");
+    log_debug(cpu_log_debug, "Paquete de configuración recibido desde Memoria");
 
     config_paginacion.tam_pagina = extraer_uint32_buffer(respuesta->buffer);
     config_paginacion.niveles = extraer_uint32_buffer(respuesta->buffer);
@@ -27,7 +27,7 @@ void obtener_config_paginacion_memoria() {
     config_paginacion.cache_habilitada = (ENTRADAS_CACHE > 0);
     config_paginacion.tlb_habilitada = (ENTRADAS_TLB > 0);
 
-    log_info(cpu_log_debug, "Configuración de paginación obtenida: TAM_PAGINA=%d, NIVELES=%d, ENTRADAS_POR_TABLA=%d",
+    log_debug(cpu_log_debug, "Configuración de paginación obtenida: TAM_PAGINA=%d, NIVELES=%d, ENTRADAS_POR_TABLA=%d",
              config_paginacion.tam_pagina, config_paginacion.niveles, config_paginacion.entradas_por_tabla);
 }
 
@@ -63,7 +63,7 @@ uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
 
         // Enviar solicitud a memoria
         t_paquete* paquete = crear_paquete(OPCODE_OBTENER_MARCO, buffer);
-log_info(cpu_log_debug, "enviando opcode_obtener_marco");
+        log_debug(cpu_log_debug, "Enviando opcode_obtener_marco");
         enviar_paquete(paquete, fd_memoria);
         destruir_paquete(paquete);
 
@@ -86,6 +86,7 @@ log_info(cpu_log_debug, "enviando opcode_obtener_marco");
     // 4. Calcular dirección física
     uint32_t dir_fisica = (marco * config_paginacion.tam_pagina) + desplazamiento;
     
+    //LOG OBLIGATORIO
     log_info(cpu_log, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", 
              pid, nro_pagina, marco);
     

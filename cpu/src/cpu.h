@@ -5,7 +5,6 @@
 
 #include <cpu-kernel-dispatch.h>
 #include <cpu-kernel-interrupt.h>
-#include <cpu-memoria.h>
 #include <cpu-ciclo-instruccion.h>
 #include <cpu-paginacion.h>
 

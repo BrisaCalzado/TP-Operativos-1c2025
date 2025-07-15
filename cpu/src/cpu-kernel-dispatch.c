@@ -4,7 +4,7 @@ void* atender_cpu_kernel_dispatch() {
     while (1) {
         t_paquete* paquete = recibir_paquete(fd_kernel_dispatch);
         if (paquete == NULL) {
-            log_error(cpu_log, "Desconexión de Kernel (dispatch)");
+            log_debug(cpu_log_debug, "Desconexión de Kernel (dispatch)");
             break;
         }
 
@@ -19,11 +19,11 @@ void* atender_cpu_kernel_dispatch() {
                 contexto_actual.ejecutando = true;
                 pthread_mutex_unlock(&contexto_actual.mutex);
                 
-                log_info(cpu_log, "Proceso PID %d asignado a CPU (PC: %d)", pid, pc);
+                log_debug(cpu_log_debug, "Proceso PID %d asignado a CPU (PC: %d)", pid, pc);
                 break;
             }
             default:
-                log_warning(cpu_log, "Operación desconocida de Kernel: %d", paquete->codigo_operacion);
+                log_debug(cpu_log_debug, "Operación desconocida de Kernel: %d", paquete->codigo_operacion);
         }
         destruir_paquete(paquete);
     }
