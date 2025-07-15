@@ -23,36 +23,7 @@ void* atender_kernel_cpu_dispatch(void*fd_ptr) {
     return NULL;
 }
 
-    // Procesar el resto de mensajes
-    /*
-    while (1) {
-        t_paquete* paquete = recibir_paquete(fd_cpu_dispatch);
-        if (paquete == NULL) {
-            log_error(kernel_log, "Desconexión de CPU - Dispatch");
-            break;
-        }
-        switch (paquete->codigo_operacion) {
-            case OPCODE_SYSCALL: {
-                uint32_t pid = extraer_uint32_buffer(paquete->buffer);
-                char* tipo_syscall = extraer_string_buffer(paquete->buffer);
-                t_pcb* pcb = buscar_pcb_por_pid(pid);
-                if (pcb == NULL) {
-                    log_error(kernel_log, "Proceso %d no encontrado para syscall %s", pid, tipo_syscall);
-                    break;
-                }
-                log_info(kernel_log, "## (%d) - Solicitó syscall: %s", pid, tipo_syscall);
-                manejar_syscall(pcb, tipo_syscall, paquete->buffer);
-                free(tipo_syscall);
-                break;
-            }
-            default:
-                log_warning(kernel_log, "Operación desconocida de CPU - Dispatch: %d", paquete->codigo_operacion);
-        }
-        destruir_paquete(paquete);
-    }
-    return NULL;
-}
-*/
+
 void* aceptar_conexiones_dispatch(void* _) {
     while (1) {
         int fd_nuevo = esperar_cliente(fd_cpu_dispatch_listener, kernel_log, "DISPATCH");
@@ -85,6 +56,37 @@ t_pcb* buscar_en_cola(t_squeue* cola, uint32_t pid) {
     }
     return NULL;
 }
+
+    // Procesar el resto de mensajes
+    /*
+    while (1) {
+        t_paquete* paquete = recibir_paquete(fd_cpu_dispatch);
+        if (paquete == NULL) {
+            log_error(kernel_log, "Desconexión de CPU - Dispatch");
+            break;
+        }
+        switch (paquete->codigo_operacion) {
+            case OPCODE_SYSCALL: {
+                uint32_t pid = extraer_uint32_buffer(paquete->buffer);
+                char* tipo_syscall = extraer_string_buffer(paquete->buffer);
+                t_pcb* pcb = buscar_pcb_por_pid(pid);
+                if (pcb == NULL) {
+                    log_error(kernel_log, "Proceso %d no encontrado para syscall %s", pid, tipo_syscall);
+                    break;
+                }
+                log_info(kernel_log, "## (%d) - Solicitó syscall: %s", pid, tipo_syscall);
+                manejar_syscall(pcb, tipo_syscall, paquete->buffer);
+                free(tipo_syscall);
+                break;
+            }
+            default:
+                log_warning(kernel_log, "Operación desconocida de CPU - Dispatch: %d", paquete->codigo_operacion);
+        }
+        destruir_paquete(paquete);
+    }
+    return NULL;
+}
+*/
 
 /*
 t_pcb* buscar_en_cola(t_squeue* cola, uint32_t pid) {

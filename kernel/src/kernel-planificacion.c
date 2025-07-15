@@ -450,50 +450,49 @@ void* manejar_respuesta_cpu(void* args) {
     t_cpu* cpu = parametros->cpu;
     
     // 1. Recibir respuesta de la CPU específica
-    t_respuesta_cpu respuesta;
-    t_paquete* paquete = recibir_paquete(cpu->fd_dispatch);
-    log_debug(kernel_log_debug, "hola2");
+    while(1) {
     
-    if (paquete == NULL || paquete->codigo_operacion != RESPUESTA_DISPATCH) {
-        log_error(kernel_log, "Error en respuesta de CPU %d", cpu->id_cpu);
-        respuesta.motivo = ERROR_PROCESO;
+        t_respuesta_cpu respuesta;
+        t_paquete* paquete = recibir_paquete(cpu->fd_dispatch);
+        log_debug(kernel_log_debug, "hola2");
+        
+        if (paquete == NULL || paquete->codigo_operacion != RESPUESTA_DISPATCH) {
+            log_error(kernel_log, "Error en respuesta de CPU %d", cpu->id_cpu);
+            respuesta.motivo = ERROR_PROCESO;
+        }
+        log_debug(kernel_log_debug, "hola3");
+        
+        respuesta.pid = extraer_uint32_buffer(paquete->buffer);
+        respuesta.pc_actualizado = extraer_uint32_buffer(paquete->buffer);
+        respuesta.motivo = extraer_uint32_buffer(paquete->buffer);
+        respuesta.rafaga_ejecutada = extraer_uint32_buffer(paquete->buffer);
+
+        respuesta.archivo = extraer_string_buffer(paquete->buffer);//no se si usa char*
+        respuesta.tamanio = extraer_uint32_buffer(paquete->buffer);
+        respuesta.dispositivo = extraer_string_buffer(paquete->buffer);
+        respuesta.tiempo = extraer_uint32_buffer(paquete->buffer);
+        
+        log_debug(kernel_log_debug, "hola4");
+
+        if (paquete != NULL) {
+            destruir_paquete(paquete);
+        }
+
+        // 2. Procesar la respuesta
+        procesar_respuesta_cpu(pcb, respuesta, cpu);
+        
+        // 3. Liberar CPU
+        if (respuesta.motivo != SYS_INIT_PROC) {
+            pthread_mutex_lock(&cpu->mutex);
+            cpu->proceso_actual = NULL;
+            pthread_mutex_unlock(&cpu->mutex);
+        }
+        
+        //if (respuesta.archivo) free(respuesta.archivo);
+        //if (respuesta.dispositivo) free(respuesta.dispositivo);
+        //free(parametros);
     }
-    log_debug(kernel_log_debug, "hola3");
-    
-    respuesta.pid = extraer_uint32_buffer(paquete->buffer);
-    respuesta.pc_actualizado = extraer_uint32_buffer(paquete->buffer);
-    respuesta.motivo = extraer_uint32_buffer(paquete->buffer);
-    respuesta.rafaga_ejecutada = extraer_uint32_buffer(paquete->buffer);
-
-    respuesta.archivo = extraer_string_buffer(paquete->buffer);//no se si usa char*
-    log_debug(kernel_log_debug, "hola35");
-    respuesta.tamanio = extraer_uint32_buffer(paquete->buffer);
-    log_debug(kernel_log_debug, "hola36");
-    respuesta.dispositivo = extraer_string_buffer(paquete->buffer);
-    log_debug(kernel_log_debug, "hola37");
-    respuesta.tiempo = extraer_uint32_buffer(paquete->buffer);
-    log_debug(kernel_log_debug, "hola38");
-
-    
-    log_debug(kernel_log_debug, "hola4");
-
-    if (paquete != NULL) {
-        destruir_paquete(paquete);
-    }
-    
-    log_debug(kernel_log_debug, "hola5");
-
-    // 2. Procesar la respuesta
-    procesar_respuesta_cpu(pcb, respuesta, cpu);
-    
-    // 3. Liberar CPU
-    if (respuesta.motivo != SYS_INIT_PROC) {
-        pthread_mutex_lock(&cpu->mutex);
-        cpu->proceso_actual = NULL;
-        pthread_mutex_unlock(&cpu->mutex);
-    }
-
-    free(parametros);
+    //free(parametros);
     return NULL;
     
 }

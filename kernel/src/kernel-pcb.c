@@ -54,8 +54,13 @@ void pcb_cambio_estado(t_pcb* pcb, t_estado nuevo_estado) {
     // Cambia estado_actual al nuevo estado
     pcb->estado_actual = nuevo_estado;
     
-    // Reinicia tiempo_inicio_estado con el tiempo actual.
-    pcb->tiempo_inicio_estado = clock();
+    
+    if (nuevo_estado == EXIT) {
+        pcb->contador_estados[EXIT]++;
+    } else {
+        pcb->tiempo_inicio_estado = clock();
+        pcb->contador_estados[nuevo_estado]++;
+    }
 
     pthread_mutex_unlock(&pcb->mutex);
 
