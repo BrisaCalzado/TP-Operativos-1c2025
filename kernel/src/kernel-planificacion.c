@@ -632,7 +632,21 @@ void* planificador_mediano_plazo (void* args) {
     t_pcb* pcb = (t_pcb*)args;
 
     // Esperar el tiempo de suspensión configurado
-    usleep(TIEMPO_SUSPENSION * 1000); // Convertir ms a μs
+    //usleep(TIEMPO_SUSPENSION * 1000); // Convertir ms a μs
+
+    // Esperar el tiempo de suspensión o hasta que se cancele
+    for (int i = 0; i < TIEMPO_SUSPENSION; i += 100) {
+        usleep(100 * 1000); // Dormir en bloques de 100ms
+        
+        pthread_mutex_lock(&pcb->mutex);
+        bool debe_continuar = (pcb->estado_actual == BLOCKED);
+        pthread_mutex_unlock(&pcb->mutex);
+        
+        if (!debe_continuar) {
+            return NULL; // El proceso ya no está bloqueado
+        }
+    }
+
 
     pthread_mutex_lock(&pcb->mutex);
     if (pcb->estado_actual == BLOCKED) {
