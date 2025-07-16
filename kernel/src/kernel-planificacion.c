@@ -12,7 +12,7 @@ void *planificador_largo_plazo(void* arg) {
     while (1) {
         log_debug(kernel_log_debug, "Buscando procesos en NEW");
         sem_wait(&sem_nuevo_proceso); // // Espera hasta que haya un proceso en NEW
-        sem_wait(&sem_espacio_memoria); // OJO SI PONGO ESTE SEMAFORO NO AVANZA EN LA CONSOLA
+        sem_wait(&sem_espacio_memoria); 
         //VER SI ESTA BIEN PONER LOS 2 SEMAFOROS (EN ESPECIAL VER SI ESTA BIEN EL 2DO SEMAFORO)
         // SUPONGO Q SI VA EL 2DO SEM XQ EN MEDIANO PLAZO HAGO EL POST DE ESTE --> LEER ULTIMO RENGLOS DEL PRIMER PARRAFO DE PLANIFICADOR MEDIANO PLAZO
         log_debug(kernel_log_debug, "Despertado: hay un proceso en NEW.");
@@ -671,6 +671,7 @@ void suspender_proceso(t_pcb* pcb) {
     squeue_push(cola_susp_blocked, pcb);
     remover_de_cola_por_pid(cola_blocked, pcb->pid);
     sem_post(&sem_espacio_memoria);
+    sem_post(&sem_nuevo_proceso);
     log_debug(kernel_log_debug, "Proceso PID %d suspendido a SWAP", pcb-> pid);
 }
 
@@ -716,8 +717,11 @@ bool desuspender_proceso(uint32_t pid) {
     // Esperar respuesta
     t_paquete* respuesta = recibir_paquete(socket_memoria);
     bool resultado = false;
+
+    log_debug(kernel_log_debug, "amapola1");
     
     if (respuesta->codigo_operacion == RESPUESTA_DESUSPENDER_PROCESO) {
+        log_debug(kernel_log_debug, "amapola2");
         resultado = extraer_int_buffer(respuesta->buffer);
         if(resultado) {
             log_debug(kernel_log_debug, "Memoria permitio que se desuspenda el proceso");
