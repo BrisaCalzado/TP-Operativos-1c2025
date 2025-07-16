@@ -78,6 +78,9 @@ void* atender_memoria_kernel(int fd_kernel) {
 void atender_kernel_iniciar_proceso(int fd, t_paquete* paquete) {
     uint32_t pid = extraer_uint32_buffer(paquete->buffer);
     uint32_t tamanio = extraer_uint32_buffer(paquete->buffer);
+    char* nombre_archivo = extraer_string_buffer(paquete->buffer);
+    
+    log_debug(memoria_log_debug, "Solicitud de inicio ARCHIVO: %s ", nombre_archivo); 
 
     log_debug(memoria_log_debug, "Solicitud de inicio para PID: %d (Tamaño: %d)", pid, tamanio); 
 
@@ -129,8 +132,9 @@ void atender_kernel_iniciar_proceso(int fd, t_paquete* paquete) {
 
     // Cargar instrucciones desde archivo de pseudocódigo
     char path_pseudocodigo[256];
-    snprintf(path_pseudocodigo, sizeof(path_pseudocodigo), "%s/%d.pseudocodigo", PATH_INSTRUCCIONES, pid);
+    snprintf(path_pseudocodigo, sizeof(path_pseudocodigo), "%s/%s.pseudocodigo", PATH_INSTRUCCIONES, nombre_archivo);
     cargar_instrucciones(nuevo_proceso, path_pseudocodigo);
+    free(nombre_archivo);
 
     pthread_mutex_lock(&memoria_global->mutex_procesos);
     list_add(memoria_global->procesos, nuevo_proceso);
