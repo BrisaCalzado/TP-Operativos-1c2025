@@ -24,7 +24,7 @@ t_proceso_memoria* buscar_proceso(uint32_t pid);
 t_tabla_pagina* buscar_tabla_raiz(uint32_t pid);
 void leer_memoria(uint32_t pid, uint32_t direccion_fisica, size_t tamanio, void* destino);
 bool escribir_memoria(uint32_t pid, uint32_t direccion_fisica, void* datos, size_t tamanio);
-
+t_entrada_tabla_paginas* buscar_o_crear_entrada_tabla(t_tabla_pagina* tabla_raiz, uint32_t nro_pagina);
 // Utilidades para recorrer tablas de páginas
 void recorrer_tabla_paginas_rec(
     t_tabla_pagina* tabla,

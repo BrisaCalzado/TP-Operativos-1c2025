@@ -43,17 +43,20 @@ int main(int argc, char* argv[]) {
     DUMP_PATH = config_get_string_value(memoria_config, "DUMP_PATH");
     PATH_INSTRUCCIONES = config_get_string_value(memoria_config, "PATH_INSTRUCCIONES");
 
+    CANTIDAD_FRAMES = TAM_MEMORIA / TAM_PAGINA;
     // Inicializar estructuras
     memoria_global = malloc(sizeof(t_memoria_system));
     memoria_global->espacio_usuario = malloc(TAM_MEMORIA);
     memoria_global->procesos = list_create();
-    memoria_global->frames_totales = TAM_MEMORIA / TAM_PAGINA;
+    memoria_global->frames_totales = CANTIDAD_FRAMES;
     pthread_mutex_init(&memoria_global->mutex, NULL);
     pthread_mutex_init(&memoria_global->mutex_procesos, NULL);
 
-
-    CANTIDAD_FRAMES = TAM_MEMORIA / TAM_PAGINA;
-    bitmap_frames = calloc(CANTIDAD_FRAMES, sizeof(bool)); // todos en false al inicio
+    memoria_global->frames = calloc(memoria_global->frames_totales,sizeof(t_frame));
+    inicializar_tabla_frames(memoria_global);
+/////////////////OJO ELIMINAR"!!
+    
+    //bitmap_frames = calloc(CANTIDAD_FRAMES, sizeof(bool)); // todos en false al inicio
 
     // ----- INICIALIZACIÓN DE SWAP -----
     inicializar_swap();

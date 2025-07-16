@@ -79,6 +79,7 @@ void atender_kernel_iniciar_proceso(int fd, t_paquete* paquete) {
 
     log_debug(memoria_log_debug, "Solicitud de inicio para PID: %d (Tamaño: %d)", pid, tamanio); 
 
+    uint32_t cantidad_paginas = (tamanio + TAM_PAGINA - 1) / TAM_PAGINA;
     // Chequear si hay espacio suficiente
     if (!hay_espacio(tamanio)) {
         log_info(memoria_log_debug, "no hay espacio"); 
@@ -89,17 +90,32 @@ void atender_kernel_iniciar_proceso(int fd, t_paquete* paquete) {
     // Reservar estructuras administrativas
     t_proceso_memoria* nuevo_proceso = malloc(sizeof(t_proceso_memoria));
     if (!nuevo_proceso) {
-    log_error(memoria_log_debug, "Error al reservar memoria para el proceso.");
-    enviar_respuesta_simple(fd, RESPUESTA_INICIO_PROCESO, 0);
-    return;
-}
+        log_error(memoria_log_debug, "Error al reservar memoria para el proceso.");
+        enviar_respuesta_simple(fd, RESPUESTA_INICIO_PROCESO, 0);
+        return;
+    }
+    nuevo_proceso->cantidad_paginas = cantidad_paginas;
     nuevo_proceso->pid = pid;
     nuevo_proceso->tamanio = tamanio;
     
 
     // Crear tablas de páginas multinivel
     nuevo_proceso->tabla_raiz = crear_tabla_pagina_nivel(0, CANTIDAD_NIVELES);
-
+    // Asignar marcos físicos a cada página del proceso
+    for (uint32_t pagina = 0; pagina < cantidad_paginas; pagina++) {
+        int marco = asignar_frame_libre(pid,pagina); // busca en el  CUADRO DE FRMAES
+        if (marco == -1) {
+            log_error(memoria_log, "No hay marcos libres al crear proceso PID %d", pid);
+            // Podrías liberar recursos y avisar error
+            enviar_respuesta_simple(fd, RESPUESTA_INICIO_PROCESO, 0);
+            free(nuevo_proceso); // liberar lo que corresponda
+            return;
+        }
+        t_entrada_tabla_paginas* entrada = buscar_o_crear_entrada_tabla(nuevo_proceso->tabla_raiz, pagina);
+        entrada->frame = marco;
+        entrada->presente = 1;
+        inicializar_frame(marco); // opcional: poner en cero el marco físico
+    }
 
     // Inicializar métricas y otros campos 
     nuevo_proceso->accesos_tabla_paginas = 0;

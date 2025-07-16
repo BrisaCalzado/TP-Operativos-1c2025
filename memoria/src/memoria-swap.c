@@ -23,6 +23,7 @@ void inicializar_swap() {
     inicializar_bitmap_swap(N_SLOTS);
 
     abrir_swap(PATH_SWAPFILE);
+    log_debug(memoria_log_debug,"si se pudo init swap");
 }
 
 void inicializar_bitmap_swap(int n_slots) {

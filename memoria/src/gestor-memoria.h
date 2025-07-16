@@ -13,6 +13,7 @@
 #include <commons/config.h>
 #include <config.h>
 #include <memoria-estructuras.h>
+#include "memoria-frames.h"
 
 // Variables globales (SOLO DECLARACIÓN, nunca inicialización aquí)
 extern t_log* memoria_log;

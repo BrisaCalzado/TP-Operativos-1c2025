@@ -62,7 +62,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         case OPCODE_OBTENER_INSTRUCCION: {
         log_debug(memoria_log_debug, "opcode obtener instruccion recibido");
     
-        log_debug(memoria_log_debug, "Tamaño de buffer recibido: %d, opcode: %d", paquete->buffer->size, paquete->codigo_operacion);
+        //log_debug(memoria_log_debug, "Tamaño de buffer recibido: %d, opcode: %d", paquete->buffer->size, paquete->codigo_operacion);
         uint32_t pid = extraer_uint32_buffer(paquete->buffer);
         uint32_t pc  = extraer_uint32_buffer(paquete->buffer);
         log_debug(memoria_log_debug, "saque los pid %d y pc %d", pid, pc);
@@ -76,16 +76,64 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
             instruccion = strdup(""); // O devuelve NULL, según protocolo
         }
 
+         // LOG OBLIGATORIO:
+        log_info(memoria_log, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
+
         t_buffer* buffer = crear_buffer();
         cargar_string_buffer(buffer, instruccion);
         t_paquete* respuesta = crear_paquete(OPCODE_INSTRUCCION, buffer);
 
         enviar_paquete(respuesta, fd_cpu);
-        log_debug(memoria_log, "Envié respuesta a CPU: opcode=%d, tam=%d", respuesta->codigo_operacion, buffer->size);
+        //log_debug(memoria_log_debug, "Envié respuesta a CPU: opcode=%d, tam=%d", respuesta->codigo_operacion, buffer->size);
         destruir_paquete(respuesta);
         destruir_paquete(paquete);
         break;
-        }         
+        }    
+        case OPCODE_LEER_PAGINA: {
+        
+        log_info(memoria_log_debug, "opcode LEER_PAGINA recibido");
+
+        // Recibir buffer de paquete
+        t_paquete* paq = recibir_paquete(fd_cpu);
+        if(!paq) {
+            log_error(memoria_log_debug, "No se pudo recibir paquete de CPU");
+            break;
+        }
+        uint32_t pid = extraer_uint32_buffer(paq->buffer);
+        uint32_t dir_fisica = extraer_uint32_buffer(paq->buffer);
+        uint32_t tamanio = extraer_uint32_buffer(paq->buffer);
+        destruir_paquete(paq);
+
+        // Validaciones
+        if(tamanio != TAM_PAGINA) {
+            log_error(memoria_log_debug, "Tamaño de página solicitado (%u) no coincide con tamaño configurado (%u)", tamanio, TAM_PAGINA);
+            //enviar_respuesta_simple(fd_cpu, OPCODE_VALOR_PAGINA, 0); // Error
+            break;
+        }
+        if(dir_fisica % TAM_PAGINA != 0) {
+            log_error(memoria_log_debug, "Dirección física no alineada a página: %u", dir_fisica);
+            //enviar_respuesta_simple(fd_cpu, OPCODE_VALOR_PAGINA, 0); // Error
+            break;
+        }
+
+        // Leer la página completa
+        char* contenido = malloc(TAM_PAGINA);
+        if (!leer_pagina_completa(pid, dir_fisica, contenido)) {
+            log_error(memoria_log_debug, "No se pudo leer página completa para PID %u en dir %u", pid, dir_fisica);
+            free(contenido);
+            //enviar_respuesta_simple(fd_cpu, OPCODE_VALOR_PAGINA, 0); // Error
+            break;
+        }
+
+        // Enviar el contenido de la página como buffer string
+        t_buffer* buffer = crear_buffer();
+        cargar_string_buffer(buffer, contenido);
+        t_paquete* respuesta = crear_paquete(OPCODE_VALOR_PAGINA, buffer);
+        enviar_paquete(respuesta, fd_cpu);
+        destruir_paquete(respuesta);
+        free(contenido);
+        break;
+    }
 
        /*  case OPCODE_LEER_MEMORIA: { 
             t_paquete* paquete = recibir_paquete(fd_cpu);
@@ -215,7 +263,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
       
 
       default:
-        log_warning(memoria_log_debug,"Operacion desconocida de CPU%d",paquete->codigo_operacion );
+        log_warning(memoria_log_debug,"Operacion desconocida de CPU %d",paquete->codigo_operacion );
         break;
       }
       
@@ -263,4 +311,23 @@ void enviar_respuesta_frame(int fd_cpu, int frame) {
     t_paquete* paquete = crear_paquete(OPCODE_OBTENER_MARCO_RESPUESTA, buffer);
     enviar_paquete(paquete, fd_cpu);
     destruir_paquete(paquete);
+}
+
+bool leer_pagina_completa(uint32_t pid, uint32_t dir_fisica, char* buffer) {
+    // Suponemos que espacio_usuario es un puntero global a la memoria física
+    // Validar dirección
+    if(dir_fisica % TAM_PAGINA != 0) {log_error(memoria_log_debug, "Dirección física no alineada a página"); return false; }
+
+    // Validar que el proceso existe (puedes agregar tu función buscar_proceso)
+    t_proceso_memoria* proceso = buscar_proceso(pid);
+    if (!proceso) {return false;} 
+
+    // Validar que la dirección física esté dentro del rango
+    if(dir_fisica + TAM_PAGINA > TAM_MEMORIA) {log_error(memoria_log_debug, "Dirección física fuera de rango"); return false;} 
+
+    // Leer la página
+    pthread_mutex_lock(&memoria_global->mutex);
+    memcpy(buffer, memoria_global->espacio_usuario + dir_fisica, TAM_PAGINA);
+    pthread_mutex_unlock(&memoria_global->mutex);
+    return true;
 }

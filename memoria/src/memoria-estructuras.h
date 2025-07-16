@@ -9,14 +9,14 @@
 typedef struct t_tabla_pagina t_tabla_pagina; // Forward declaration (Anunciar al compilador que existe un struct con un nombre específico, pero sin dar su definición completa en ese momento. 
 //esto lo hago pq se referencian mutuamente
 
-typedef struct {
+/* typedef struct {
 int fd;                 // file descriptor de swapfile.bin
 char* path;             // ruta al archivo de swap
 size_t tamanio;         // tamaño total en bytes
 int paginas_totales;    // cantidad de páginas que puede alojar
 bool* bitmap;           // array: true=ocupado, false=libre; índice = slot de página
 pthread_mutex_t mutex;  // para concurrencia
-} t_swap_manager;
+} t_swap_manager; */
 
 typedef struct {
     bool ocupado;      // true=ocupado, false=libre
@@ -51,6 +51,7 @@ typedef struct {
     char** instrucciones; // pseudocod
     int cantidad_instrucciones;
     t_tabla_pagina* tabla_raiz;
+    uint32_t cantidad_paginas;
 
     // Para SWAP
     int swap_slot;
@@ -67,7 +68,7 @@ typedef struct {
 
 typedef struct {
     void* espacio_usuario; // Espacio contiguo de memoria
-    t_frame* frames;
+    t_frame* frames; 
     int frames_totales; // Marcos totales
     
     t_list* procesos; // Procesos activos

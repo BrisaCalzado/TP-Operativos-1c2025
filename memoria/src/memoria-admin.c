@@ -48,20 +48,26 @@ void enviar_respuesta_simple(int fd, int codigo_op, uint32_t ok) {
 }
 bool hay_espacio(uint32_t tamanio_proceso) {
     uint32_t paginas_necesarias = (tamanio_proceso + TAM_PAGINA - 1) / TAM_PAGINA; // redondeo hacia arriba
+    log_debug(memoria_log_debug, "TAMANIO: %d,  pagnecesarias %d", tamanio_proceso, paginas_necesarias);
     uint32_t frames_libres = 0;
-    if (bitmap_frames == NULL) {
-    log_error(memoria_log_debug, "bitmap_frames no inicializado.");
-    return false;
-}
-    for (int i = 0; i < CANTIDAD_FRAMES; i++) {
-        if (!bitmap_frames[i]) {
+
+    if (memoria_global->frames == NULL) {
+        log_error(memoria_log_debug, "tabla de frames no inicializada.");
+        return false;
+    }
+    pthread_mutex_lock(&memoria_global->mutex);
+    for (int i = 0; i <  memoria_global->frames_totales; i++) {
+        if (!memoria_global->frames[i].ocupado) {
             frames_libres++;
             if (frames_libres >= paginas_necesarias) {
+                pthread_mutex_unlock(&memoria_global->mutex);
                 return true; // hay suficiente
             }
+       
         }
+    //log_debug(memoria_log_debug, "frame libres: %u, f totales %u", frames_libres, memoria_global->frames_totales);
     }
-
+    pthread_mutex_unlock(&memoria_global->mutex);
     return false; // no hay suficiente
 }
 
@@ -246,8 +252,7 @@ bool escribir_memoria(uint32_t pid, uint32_t direccion_fisica, void* datos, size
     }
 
     // Log obligatorio (nivel INFO)
-    log_info(memoria_log,
-"## PID: %u - Escritura - Dir. Física: %u - Tamaño: %zu",
+    log_info(memoria_log, "## PID: %u - Escritura - Dir. Física: %u - Tamaño: %zu",
         pid, direccion_fisica, tamanio
     );
 
@@ -259,4 +264,28 @@ bool escribir_memoria(uint32_t pid, uint32_t direccion_fisica, void* datos, size
 
     pthread_mutex_unlock(&memoria_global->mutex);
     return true;
+}
+
+
+t_entrada_tabla_paginas* buscar_o_crear_entrada_tabla(t_tabla_pagina* tabla_raiz, uint32_t nro_pagina) {
+    t_tabla_pagina* actual = tabla_raiz;
+    uint32_t indices[CANTIDAD_NIVELES];
+
+    // Descomponer nro_pagina en índices para cada nivel
+    uint32_t resto = nro_pagina;
+    for (int nivel = CANTIDAD_NIVELES - 1; nivel >= 0; nivel--) {
+        indices[nivel] = resto % ENTRADAS_POR_TABLA;
+        resto = resto / ENTRADAS_POR_TABLA;
+    }
+
+    for (int nivel = 0; nivel < CANTIDAD_NIVELES - 1; nivel++) {
+        uint32_t idx = indices[nivel];
+        if (!actual->entradas[idx].subtabla) {
+            // Crear subtabla si no existe
+            actual->entradas[idx].subtabla = malloc(sizeof(t_tabla_pagina));
+            actual->entradas[idx].subtabla->entradas = calloc(ENTRADAS_POR_TABLA, sizeof(t_entrada_tabla_paginas));
+        }
+        actual = actual->entradas[idx].subtabla;
+    }
+    return &actual->entradas[indices[CANTIDAD_NIVELES - 1]];
 }
