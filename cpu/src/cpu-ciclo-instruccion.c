@@ -239,6 +239,7 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion){
         // Escritura directa a memoria
 
         t_buffer* buffer = crear_buffer();
+        cargar_uint32_buffer(buffer, pid);        // PID del proceso
         cargar_uint32_buffer(buffer, dir_fisica); // Dirección física
         cargar_string_buffer(buffer, dato); // Dato a escribir
 
@@ -289,7 +290,7 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
         cargar_uint32_buffer(buffer, dir_fisica);
         cargar_uint32_buffer(buffer, tamanio);
 
-        t_paquete* paquete = crear_paquete(OPCODE_LEER_MEMORIA, buffer);
+        t_paquete* paquete = crear_paquete(OPCODE_READ, buffer);
         enviar_paquete(paquete, fd_memoria);
         destruir_paquete(paquete);
 

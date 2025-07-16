@@ -91,18 +91,16 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         }    
         case OPCODE_LEER_PAGINA: {
         
-        log_info(memoria_log_debug, "opcode LEER_PAGINA recibido");
+        log_debug(memoria_log_debug, "opcode LEER_PAGINA recibido");
 
-        // Recibir buffer de paquete
-        t_paquete* paq = recibir_paquete(fd_cpu);
-        if(!paq) {
+        /* if(!paq) {
             log_error(memoria_log_debug, "No se pudo recibir paquete de CPU");
             break;
-        }
-        uint32_t pid = extraer_uint32_buffer(paq->buffer);
-        uint32_t dir_fisica = extraer_uint32_buffer(paq->buffer);
-        uint32_t tamanio = extraer_uint32_buffer(paq->buffer);
-        destruir_paquete(paq);
+        } */
+        uint32_t pid = extraer_uint32_buffer(paquete->buffer);
+        uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
+        uint32_t tamanio = extraer_uint32_buffer(paquete->buffer);
+        destruir_paquete(paquete);
 
         // Validaciones
         if(tamanio != TAM_PAGINA) {
@@ -134,136 +132,78 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         free(contenido);
         break;
     }
+        case OPCODE_READ: {
+        log_debug(memoria_log_debug, "opcode READ recibido");
+        uint32_t pid = extraer_uint32_buffer(paquete->buffer);
+        uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
+        uint32_t tamanio = extraer_uint32_buffer(paquete->buffer);
 
-       /*  case OPCODE_LEER_MEMORIA: { 
-            t_paquete* paquete = recibir_paquete(fd_cpu);
-            uint32_t pid = extraer_uint32_buffer(paquete->buffer);
-            uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
-            uint32_t tamanio = extraer_uint32_buffer(paquete->buffer);
+        pthread_mutex_lock(&memoria_global->mutex);
 
-            void* datos = leer_memoria_usuario(pid, dir_fisica, tamanio);
-            t_buffer* buffer_resp = crear_buffer();
-            cargar_stream_buffer(buffer_resp, datos, tamanio);
-            t_paquete* paquete_resp = crear_paquete(RESPUESTA_READ, buffer_resp);
-            enviar_paquete(paquete_resp, fd_cpu);
-            destruir_paquete(paquete_resp);
-            destruir_paquete(paquete);
-            free(datos);
+        // Validar que el rango esté dentro del espacio de usuario
+        if (dir_fisica + tamanio > memoria_global->frames_totales * TAM_PAGINA) {
+            log_error(memoria_log_debug, "READ fuera de rango! PID: %u", pid);
+            pthread_mutex_unlock(&memoria_global->mutex);
             break;
         }
 
-        // 4. Escribir en espacio de usuario (memoria principal)
-        case OPCODE_WRITE: {
-            t_paquete* paquete = recibir_paquete(fd_cpu);
-            uint32_t pid = extraer_uint32_buffer(paquete->buffer);
-            uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
-            uint32_t tamanio = extraer_uint32_buffer(paquete->buffer);
-            void* datos = extraer_stream_buffer(paquete->buffer, tamanio);
+        char* contenido = malloc(tamanio);
+        memcpy(contenido, memoria_global->espacio_usuario + dir_fisica, tamanio);
 
-            bool ok = escribir_memoria_usuario(pid, dir_fisica, datos, tamanio);
-            t_buffer* buffer_resp = crear_buffer();
-            cargar_int_buffer(buffer_resp, ok ? 1 : 0);
-            t_paquete* paquete_resp = crear_paquete(RESPUESTA_WRITE, buffer_resp);
-            enviar_paquete(paquete_resp, fd_cpu);
-            destruir_paquete(paquete_resp);
-            destruir_paquete(paquete);
-            free(datos);
+        // Log obligatorio
+        log_info(memoria_log, "## PID: %u - Lectura - Dir. Física: %u - Tamaño: %u", pid, dir_fisica, tamanio);
+
+        pthread_mutex_unlock(&memoria_global->mutex);
+
+        // Enviar respuesta
+        t_buffer* buffer = crear_buffer();
+        cargar_string_buffer(buffer,contenido);
+        t_paquete* respuesta = crear_paquete(OPCODE_VALOR_MEMORIA, buffer);
+        enviar_paquete(respuesta, fd_cpu);
+        destruir_paquete(respuesta);
+        free(contenido);
+        break;
+    }
+        case OPCODE_WRITE: {//////////////////////////
+        log_debug(memoria_log_debug, "opcode WRITE recibido");
+
+        uint32_t pid = extraer_uint32_buffer(paquete->buffer);
+        uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
+        char* dato = extraer_string_buffer(paquete->buffer);
+
+        size_t tamanio = strlen(dato);
+
+        pthread_mutex_lock(&memoria_global->mutex);
+
+        // Validar que el rango esté dentro del espacio de usuario
+        if (dir_fisica + tamanio > memoria_global->frames_totales * TAM_PAGINA) {
+            log_error(memoria_log_debug, "WRITE fuera de rango! PID: %u", pid);
+            pthread_mutex_unlock(&memoria_global->mutex);
+            free(dato);
             break;
         }
 
-        // 5. Leer página completa
-        case OPCODE_LEER_PAGINA: {
-            t_paquete* paquete = recibir_paquete(fd_cpu);
-            uint32_t pid = extraer_uint32_buffer(paquete->buffer);
-            uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
+        // Escritura
+        memcpy(memoria_global->espacio_usuario + dir_fisica, dato, tamanio);
 
-            void* pagina = leer_pagina_completa(pid, dir_fisica);
-            t_buffer* buffer_resp = crear_buffer();
-            cargar_stream_buffer(buffer_resp, pagina, TAM_PAGINA);
-            t_paquete* paquete_resp = crear_paquete(RESPUESTA_READ_PAGINA_COMPLETA, buffer_resp);
-            enviar_paquete(paquete_resp, fd_cpu);
-            destruir_paquete(paquete_resp);
-            destruir_paquete(paquete);
-            free(pagina);
-            break;
-        }
+        // Log obligatorio
+        log_info(memoria_log, "## PID: %u - Escritura - Dir. Física: %u - Tamaño: %zu", pid, dir_fisica, tamanio);
 
-        // 6. Actualizar página completa
-        case OPCODE_ACTUALIZAR_PAGINA: {
-            t_paquete* paquete = recibir_paquete(fd_cpu);
-            uint32_t pid = extraer_uint32_buffer(paquete->buffer);
-            uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
-            void* datos = extraer_stream_buffer(paquete->buffer, TAM_PAGINA);
+        pthread_mutex_unlock(&memoria_global->mutex);
+        free(dato);
 
-            bool ok = escribir_pagina_completa(pid, dir_fisica, datos);
-            t_buffer* buffer_resp = crear_buffer();
-            cargar_int_buffer(buffer_resp, ok ? 1 : 0);
-            t_paquete* paquete_resp = crear_paquete(OPCODE_OBTENER_MARCO_RESPUESTA, buffer_resp);
-            enviar_paquete(paquete_resp, fd_cpu);
-            destruir_paquete(paquete_resp);
-            destruir_paquete(paquete);
-            free(datos);
-            break;
-        } */
-      /*t_paquete* paq = recibir_paquete(fd_cpu); // prueba 233
-      //aparece en consola[ERROR] Al intentar extraer contenido de un t_buffer vacío
-      uint32_t pid = extraer_uint32_buffer(paq->buffer);
-      uint32_t pc = extraer_uint32_buffer(paq->buffer);
-
-      log_info(memoria_log_debug, "obtener instrucciòn para PID: %d (PC: %d)", pid, pc);*/
-      /*  break;
-      case SOLICITUD_READ: {
-                t_paquete* paquete = crear_paquete(0);
-                recv(fd_cpu, &(paquete->buffer->size), sizeof(int), 0);
-                paquete->buffer->stream = malloc(paquete->buffer->size);
-                recv(fd_cpu, paquete->buffer->stream, paquete->buffer->size, 0);
-                
-                int pid, dir_fisica, tamanio;
-                int offset = 0;
-                memcpy(&pid, paquete->buffer->stream + offset, sizeof(int));
-                offset += sizeof(int);
-                memcpy(&dir_fisica, paquete->buffer->stream + offset, sizeof(int));
-                offset += sizeof(int);
-                memcpy(&tamanio, paquete->buffer->stream + offset, sizeof(int));
-                
-                // Mock: preparar datos de respuesta
-                void* datos = malloc(tamanio);
-                memset(datos, 0xAA, tamanio);
-                
-                t_paquete* respuesta = crear_paquete(HANDSHAKE_OK);
-                agregar_a_paquete(respuesta, &tamanio, sizeof(int));
-                agregar_a_paquete(respuesta, datos, tamanio);
-                
-                log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", 
-                        pid, dir_fisica, tamanio);
-                
-                enviar_paquete(respuesta, fd_cpu);
-                free(datos);
-                eliminar_paquete(paquete);
-                break;
-            }
-            case SOLICITUD_WRITE: {
-                int pid, dir_fisica, tamanio; //con llaves por las variables locales
-                recv(fd_cpu, &pid, sizeof(int), 0);
-                recv(fd_cpu, &dir_fisica, sizeof(int), 0);
-                recv(fd_cpu, &tamanio, sizeof(int), 0);
-                
-                // Recibir datos
-                void* datos = malloc(tamanio);
-                recv(fd_cpu, datos, tamanio, 0);
-                
-                log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", 
-                        pid, dir_fisica, tamanio);
-                free(datos);
-                
-                enviar_header(HANDSHAKE_OK, fd_cpu);
-                break;
-            }*/
-        //
-      
+        /* // Responder OK
+        t_buffer* buffer = crear_buffer();
+        cargar_string_buffer(buffer, "OK");
+        t_paquete* respuesta = crear_paquete(OPCODE_OK_MEMORIA, buffer);
+        enviar_paquete(respuesta, fd_cpu);
+        destruir_paquete(respuesta); */
+        break;
+    
+    }
 
       default:
-        log_warning(memoria_log_debug,"Operacion desconocida de CPU %d",paquete->codigo_operacion );
+        log_warning(memoria_log_debug,"Operacion desconocida de CPU: %d",paquete->codigo_operacion );
         break;
       }
       
