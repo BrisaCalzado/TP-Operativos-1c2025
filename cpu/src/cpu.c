@@ -19,8 +19,10 @@ int main(int argc, char* argv[]){
     cpu_log_debug = iniciar_logger(debug_file, "CPU_DEBUG", true, LOG_LEVEL_DEBUG);
 
     log_debug(cpu_log_debug, "CPU %d iniciada", identificador_cpu);
-    
-    cpu_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/cpu/cpu_config.config"); 
+
+    char ruta_config[100];
+    sprintf(ruta_config, "configs/cpu%d.config", identificador_cpu);
+    cpu_config = iniciar_config(ruta_config);
     
     IP_MEMORIA = config_get_string_value(cpu_config, "IP_MEMORIA");
     PUERTO_MEMORIA = config_get_string_value(cpu_config, "PUERTO_MEMORIA");
