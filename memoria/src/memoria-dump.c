@@ -3,7 +3,9 @@
 char* timestamp_actual() {
     static char ts[32];
     time_t now = time(NULL);
-    strftime(ts, sizeof(ts), "%Y%m%d%H%M%S", localtime(&now));
+    struct tm tm_now;
+    localtime_r(&now, &tm_now); // Thread-safe
+    strftime(ts, sizeof(ts), "%Y%m%d%H%M%S", &tm_now);
     return ts;
 }
 
@@ -13,9 +15,15 @@ bool generar_memory_dump(uint32_t pid) {
         log_error(memoria_log_debug, "[MEMORY_DUMP] Proceso PID %u no encontrado", pid);
         return false;
     }
-    
+    // Armar filename: <PID>-<TIMESTAMP>.dmp
     char filename[64];
-    snprintf(filename, sizeof(filename), "dump-%u.bin", pid);
+    char* ts = timestamp_actual();
+
+    // Verificar si el path termina en '/', si no, agregarlo
+    if (DUMP_PATH[strlen(DUMP_PATH) - 1] == '/')
+        snprintf(filename, sizeof(filename), "%s%u-%s.dmp", DUMP_PATH, pid, ts);
+    else
+        snprintf(filename, sizeof(filename), "%s/%u-%s.dmp", DUMP_PATH, pid, ts);
 
     FILE* f = fopen(filename, "wb");
     if (!f) {
@@ -37,6 +45,6 @@ bool generar_memory_dump(uint32_t pid) {
     }
 
     fclose(f);
-    log_debug(memoria_log_debug, "[MEMORY_DUMP] Proceso %u volcado a %s", pid, filename);
+    log_debug(memoria_log_debug, "[MEMORY_DUMP] PID: %u - Archivo generado: %s", pid, filename);
     return true;
 }

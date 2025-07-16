@@ -21,7 +21,7 @@ void* atender_memoria_kernel(int fd_kernel) {
 
         case SUSPENSION_PROCESO: {
             uint32_t pid = extraer_uint32_buffer(paquete->buffer);
-            log_info(memoria_log, "Solicitada suspensión de PID: %d", pid);
+            log_debug(memoria_log_debug, "Solicitada suspensión de PID: %d", pid);
 
             if (suspender_proceso(pid)) {
                 enviar_respuesta_simple(fd_kernel, RESPUESTA_SUSPENSION, 1);
@@ -33,7 +33,7 @@ void* atender_memoria_kernel(int fd_kernel) {
 
         case DESUSPENDER_PROCESO: {
             uint32_t pid = extraer_uint32_buffer(paquete->buffer);
-            log_info(memoria_log, "Solicitada des-suspensión de PID: %d", pid);
+            log_debug(memoria_log_debug, "Solicitada des-suspensión de PID: %d", pid);
 
             if (desuspender_proceso(pid)) {
                 enviar_respuesta_simple(fd_kernel, RESPUESTA_DESUSPENDER_PROCESO, 1);
@@ -54,7 +54,7 @@ void* atender_memoria_kernel(int fd_kernel) {
 
         case DUMP_MEMORY: {
             uint32_t pid = extraer_uint32_buffer(paquete->buffer);
-            log_info(memoria_log, "Memory dump solicitado para PID: %d", pid); //obligatorio
+            log_info(memoria_log, "## PID: %d - Memory Dump solicitado", pid); //obligatorio
             if (generar_memory_dump(pid)) {
                 enviar_respuesta_simple(fd_kernel, DUMP_MEMORY_OK,1);
             } else {

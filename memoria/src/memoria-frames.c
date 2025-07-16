@@ -27,5 +27,5 @@ int asignar_frame_libre(uint32_t pid, uint32_t pagina) {
 void inicializar_frame(int frame) {
     void* inicio_frame = memoria_global->espacio_usuario + (frame * TAM_PAGINA);
     memset(inicio_frame, 0, TAM_PAGINA);
-    log_debug(memoria_log_debug,"se INICIALIZO FRMAME");
+    log_debug(memoria_log_debug,"se INICIALIZO FRAME");
 }

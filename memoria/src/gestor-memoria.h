@@ -40,26 +40,6 @@ extern char* PATH_INSTRUCCIONES;
 extern t_memoria_system* memoria_global;
 extern uint32_t CANTIDAD_FRAMES;
 extern bool* bitmap_frames;
+extern bool* bitmap_swap_slots;
 
-extern t_list* lista_global_procesos;
-extern int CANTIDAD_NIVELES;
-extern int ENTRADAS_POR_TABLA;
-extern int TAM_PAGINA;
-extern bool* bitmap_frames;
-extern bool* bitmap_swap;
-
-#endif // MEMORIA_GESTOR_H_
-
-/* typedef struct {
-    int pid;
-    char** instrucciones;
-    int cantidad_instrucciones;
-} t_proceso;
-
-typedef struct {
-    int espacio_libre;
-    t_proceso* procesos;
-    int cantidad_procesos;
-} t_memoria;
- */
-
+#endif

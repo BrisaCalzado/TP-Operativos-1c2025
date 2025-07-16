@@ -59,11 +59,15 @@ t_entrada_tabla_paginas* buscar_entrada_tabla_paginas_multinivel(t_tabla_pagina*
     t_tabla_pagina* actual = tabla;
     for (int nivel = 0; nivel < CANTIDAD_NIVELES - 1; nivel++) {
         uint32_t idx = dir_log->entradas[nivel];
-        if (!actual || !actual->entradas[idx].subtabla)
-            return NULL;
+        if (!actual || idx >= ENTRADAS_POR_TABLA || !actual->entradas[idx].subtabla)
+        return NULL;
         actual = actual->entradas[idx].subtabla;
     }
-    return &actual->entradas[dir_log->entradas[CANTIDAD_NIVELES - 1]];
+    uint32_t ultimo_idx = dir_log->entradas[CANTIDAD_NIVELES - 1];
+    if (!actual || ultimo_idx >= ENTRADAS_POR_TABLA) return NULL;
+
+    return &actual->entradas[ultimo_idx];
+        
 }
 
 /**
