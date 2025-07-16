@@ -21,7 +21,7 @@ void inicializar_swap() {
     asegurar_tamanio_swap(PATH_SWAPFILE, TAMANIO_SWAP);
 
     inicializar_bitmap_swap(N_SLOTS);
-
+    pthread_mutex_init(&mutex_swapfile,NULL);
     abrir_swap(PATH_SWAPFILE);
     log_debug(memoria_log_debug,"si se pudo init swap");
 }
@@ -31,6 +31,7 @@ void inicializar_bitmap_swap(int n_slots) {
         free(bitmap_swap_slots);
     }
     bitmap_swap_slots = calloc(n_slots, sizeof(bool));
+    pthread_mutex_init(&mutex_bitmap_swap,NULL);
 }
 
 void asegurar_tamanio_swap(const char* path_swap, size_t tamanio_swap) {
@@ -58,8 +59,15 @@ void cerrar_swap() {
         swap_fd = -1;
     }
 }
+// Función auxiliar para simular retardo de SWAP
+void aplicar_retardo_swap() {
+    if (RETARDO_SWAP > 0) {
+        usleep(RETARDO_SWAP * 1000); // RETARDO_SWAP en milisegundos
+    }
+}
 // swap_fd debe estar abierto y válido ANTES de llamar a esta función
 bool escribir_pagina_swap(int swap_offset, void* page_data, size_t tamanio_pagina) {
+    pthread_mutex_lock(&mutex_swapfile);
     // Desplazamos el puntero de archivo al offset correspondiente
     off_t pos = lseek(swap_fd, swap_offset * tamanio_pagina, SEEK_SET);
     if (pos == (off_t)-1) {
@@ -72,42 +80,44 @@ bool escribir_pagina_swap(int swap_offset, void* page_data, size_t tamanio_pagin
         perror("Error con write al escribir en SWAP");
         return false;
     }
+    aplicar_retardo_swap();
+    pthread_mutex_unlock(&mutex_swapfile);
     return true;
 }
 
 int reservar_slot_swap(void) {
+    pthread_mutex_lock(&mutex_bitmap_swap);
     for (int i = 0; i < N_SLOTS; i++) {
         if (!bitmap_swap_slots[i]) {
             bitmap_swap_slots[i] = true;
             return i;
         }
     }
+    pthread_mutex_unlock(&mutex_bitmap_swap);
     return -1; // No hay slot libre
 }
 
 void liberar_slot_swap(int slot) {
-    if (slot >= 0 && slot < N_SLOTS)
+    
+    if (slot >= 0 && slot < N_SLOTS) {
+        pthread_mutex_lock(&mutex_bitmap_swap);
         bitmap_swap_slots[slot] = false;
+        pthread_mutex_unlock(&mutex_bitmap_swap);
 }
+}
+        
 
 int get_swap_slot_libre(void) {
+    pthread_mutex_lock(&mutex_bitmap_swap);
     for (int i = 0; i < N_SLOTS; ++i) {
         if (!bitmap_swap_slots[i]) {
+            pthread_mutex_unlock(&mutex_bitmap_swap);
             return i;
         }
     }
+    pthread_mutex_unlock(&mutex_bitmap_swap);
     return -1;
 }
-
-static pthread_mutex_t mutex_swapfile = PTHREAD_MUTEX_INITIALIZER;
-
-// Función auxiliar para simular retardo de SWAP
-static void aplicar_retardo_swap() {
-    if (RETARDO_SWAP > 0) {
-        usleep(RETARDO_SWAP * 1000); // RETARDO_SWAP en milisegundos
-    }
-}
-
 
 // Leer una página desde archivo SWAP
 bool leer_pagina_swap(int swap_offset, void* buffer, size_t tamanio_pagina) {
@@ -137,7 +147,7 @@ bool leer_pagina_swap(int swap_offset, void* buffer, size_t tamanio_pagina) {
         return false;
     }
 
-    aplicar_retardo_swap(); // Simula el retardo SWAP si corresponde
+    aplicar_retardo_swap(); // Simula el retardo SWAP
 
     fclose(archivo_swap);
     pthread_mutex_unlock(&mutex_swapfile);
@@ -160,44 +170,71 @@ int abrir_swap(const char* path_swap) {
 bool traer_pagina_de_swap(t_proceso_memoria* proceso, uint32_t nro_pagina) {
     // 1. Buscar frame libre
     int frame = -1;
-    for (int f = 0; f < CANTIDAD_FRAMES; f++) {
-        if (!bitmap_frames[f]) {
+    pthread_mutex_lock(&memoria_global->mutex);
+    for (int f = 0; f < memoria_global->frames_totales; f++) {
+        if (!memoria_global->frames[f].ocupado) {
             frame = f;
-            bitmap_frames[f] = true;
+            memoria_global->frames[f].ocupado = true;
+            memoria_global->frames[f].pid = proceso->pid;
+            memoria_global->frames[f].pagina = nro_pagina;
             break;
         }
     }
+    pthread_mutex_unlock(&memoria_global->mutex);
+
     if (frame == -1) {
-        log_error(memoria_log, "No hay frames libres para traer página de swap (PID %u, Página %u)", proceso->pid, nro_pagina);
+        log_error(memoria_log_debug, "No hay frames libres para traer página de swap (PID %u, Página %u)", proceso->pid, nro_pagina);
         return false;
     }
 
     // 2. Buscar la entrada en la tabla de páginas
+    pthread_mutex_lock(&memoria_global->mutex_procesos);
     t_entrada_tabla_paginas* entrada = buscar_entrada_tabla_pagina(proceso->tabla_raiz, nro_pagina, CANTIDAD_NIVELES, ENTRADAS_POR_TABLA);
+    pthread_mutex_unlock(&memoria_global->mutex_procesos);
+
     if (!entrada || entrada->swap_offset == -1) {
-        log_error(memoria_log, "No se puede traer página: entrada inválida o no está en swap (PID %u, Página %u)", proceso->pid, nro_pagina);
+        log_error(memoria_log_debug, "No se puede traer página: entrada inválida o no está en swap (PID %u, Página %u)", proceso->pid, nro_pagina);
         // Liberar el frame que ya habíamos reservado
-        bitmap_frames[frame] = false;
+         pthread_mutex_lock(&memoria_global->mutex);
+        memoria_global->frames[frame].ocupado = false;
+        memoria_global->frames[frame].pid = 0;
+        memoria_global->frames[frame].pagina = 0;
+        pthread_mutex_unlock(&memoria_global->mutex);
         return false;
     }
 
     // 3. Leer la página desde swap al frame asignado
     void* destino = (uint8_t*)memoria_global->espacio_usuario + frame * TAM_PAGINA;
-    if (!leer_pagina_swap(entrada->swap_offset, destino, TAM_PAGINA)) {
-        log_error(memoria_log, "Error leyendo página de swap (PID %u, Página %u, offset %d)", proceso->pid, nro_pagina, entrada->swap_offset);
-        bitmap_frames[frame] = false;
+    bool ok = false;
+    pthread_mutex_lock(&mutex_swapfile);
+    ok = leer_pagina_swap(entrada->swap_offset, destino, TAM_PAGINA);
+    pthread_mutex_unlock(&mutex_swapfile);
+
+
+    if (!ok) {
+        log_error(memoria_log_debug, "Error leyendo página de swap (PID %u, Página %u, offset %d)", proceso->pid, nro_pagina, entrada->swap_offset);
+        pthread_mutex_lock(&memoria_global->mutex);
+        memoria_global->frames[frame].ocupado = false;
+        memoria_global->frames[frame].pid = 0;
+        memoria_global->frames[frame].pagina = 0;
+        pthread_mutex_unlock(&memoria_global->mutex);
         return false;
     }
 
     // 4. Actualizar la entrada de la tabla de páginas
+    pthread_mutex_lock(&memoria_global->mutex_procesos);
     entrada->presente = true;
     entrada->frame = frame;
     entrada->modificada = false;
-    bitmap_swap_slots[entrada->swap_offset] = false; // libera el slot de swap
+    pthread_mutex_unlock(&memoria_global->mutex_procesos);
+
+    pthread_mutex_lock(&mutex_swapfile);
+    bitmap_swap_slots[entrada->swap_offset] = false;
     entrada->swap_offset = -1;
+    pthread_mutex_unlock(&mutex_swapfile);
 
     proceso->subidas_mem_prin++;
-    log_info(memoria_log, "Swap-in: página %u de PID %u traída a frame %d", nro_pagina, proceso->pid, frame);
+    log_debug(memoria_log_debug, "Swap-in: página %u de PID %u traída a frame %d", nro_pagina, proceso->pid, frame);
     return true;
 }
 

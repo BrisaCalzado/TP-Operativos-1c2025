@@ -12,6 +12,12 @@ void suspender_pagina_si_presente(t_entrada_tabla_paginas* entrada, int nivel, i
 
     if (entrada->presente) {
         int frame = entrada->frame;
+        // CHEQUEO DEFENSIVO
+        if (frame < 0 || frame >= memoria_global->frames_totales) {
+            log_error(memoria_log, "Frame inválido: %d (PID %d)", frame, proceso->pid);
+            *error = true;
+            return;
+        }
         void* origen = memoria_global->espacio_usuario + frame * TAM_PAGINA;
 
         // Obtener o asignar offset de swap
@@ -23,14 +29,20 @@ void suspender_pagina_si_presente(t_entrada_tabla_paginas* entrada, int nivel, i
         }
 
         if(escribir_pagina_swap(swap_offset, origen, TAM_PAGINA)){
-        bitmap_swap_slots[swap_offset] = true;
-        entrada->swap_offset = swap_offset;
-        entrada->presente = false;
-        entrada->frame = -1;
-        bitmap_frames[frame] = false;
+            // MARCAR EL SLOT DE SWAP COMO OCUPADO
+            bitmap_swap_slots[swap_offset] = true;
+            entrada->swap_offset = swap_offset;
+            entrada->presente = false;
+            entrada->frame = -1;
 
-        proceso->bajadas_swap++;
-        log_info(memoria_log_debug, "Página suspendida de PID %d (frame %d -> swap offset %d)", proceso->pid, frame, swap_offset);}
+            // ACTUALIZAR FRAME (NUEVA ESTRUCTURA)
+            memoria_global->frames[frame].ocupado = false;
+            memoria_global->frames[frame].pid = 0;
+            memoria_global->frames[frame].pagina = 0;
+
+            proceso->bajadas_swap++;
+            log_debug(memoria_log_debug, "Página suspendida de PID %d (frame %d -> swap offset %d)", proceso->pid, frame, swap_offset);
+        }
     }
 }
 
@@ -40,21 +52,21 @@ void suspender_pagina_si_presente(t_entrada_tabla_paginas* entrada, int nivel, i
 bool suspender_proceso(uint32_t pid) {
     t_proceso_memoria* proceso = buscar_proceso(pid);
     if (!proceso) {
-        log_error(memoria_log, "No se encontró el proceso con PID %d", pid);
+        log_error(memoria_log_debug, "No se encontró el proceso con PID %d", pid);
         return false;
     }
 
     bool error = false;
     t_suspend_context context = { proceso, &error };
-
+    log_debug(memoria_log_debug,"hasta aca anda1");
     recorrer_todas_las_paginas(proceso->tabla_raiz, suspender_pagina_si_presente, &context);
 
     if (error) {
-        log_error(memoria_log, "Fallo la suspensión del proceso %d: no se pudo bajar alguna página a SWAP.", pid);
+        log_debug(memoria_log_debug, "Fallo la suspensión del proceso %d: no se pudo bajar alguna página a SWAP.", pid);
         return false;
     }
 
     proceso->en_swap = true;
-    log_info(memoria_log, "Proceso %d suspendido y bajado a swap", pid);
+    log_debug(memoria_log_debug, "Proceso %d suspendido y bajado a swap", pid);
     return true;
 }

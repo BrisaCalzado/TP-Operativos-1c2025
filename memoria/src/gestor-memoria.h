@@ -41,5 +41,7 @@ extern t_memoria_system* memoria_global;
 extern uint32_t CANTIDAD_FRAMES;
 extern bool* bitmap_frames;
 extern bool* bitmap_swap_slots;
+extern pthread_mutex_t mutex_swapfile;
+extern pthread_mutex_t mutex_bitmap_swap;
 
 #endif

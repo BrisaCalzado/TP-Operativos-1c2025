@@ -20,6 +20,8 @@ void* atender_memoria_kernel(int fd_kernel) {
         }
 
         case SUSPENSION_PROCESO: {
+            log_debug(memoria_log_debug, "reconocio susp proc"); 
+        
             uint32_t pid = extraer_uint32_buffer(paquete->buffer);
             log_debug(memoria_log_debug, "Solicitada suspensión de PID: %d", pid);
 

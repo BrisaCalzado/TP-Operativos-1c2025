@@ -24,6 +24,8 @@ t_memoria_system* memoria_global = NULL;
 uint32_t CANTIDAD_FRAMES = 0;
 bool* bitmap_frames = NULL;
 bool* bitmap_swap_slots = NULL;
+pthread_mutex_t mutex_swapfile= PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_bitmap_swap= PTHREAD_MUTEX_INITIALIZER;
 
 int main(int argc, char* argv[]) {
     memoria_log = iniciar_logger("memoria.log", "MEMORIA_LOG", 1, LOG_LEVEL_INFO);

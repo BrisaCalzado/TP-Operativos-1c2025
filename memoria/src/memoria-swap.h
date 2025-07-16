@@ -15,16 +15,18 @@ extern bool* bitmap_swap_slots;
 // Cantidad de slots disponibles en swap
 extern int N_SLOTS;
 
-void inicializar_swap();
+void inicializar_swap(); //si
 
 // Inicializa el bitmap de slots para swap
-void inicializar_bitmap_swap(int n_slots);
+void inicializar_bitmap_swap(int n_slots); //si
 
-void asegurar_tamanio_swap(const char* path_swap, size_t tamanio_swap);
+void asegurar_tamanio_swap(const char* path_swap, size_t tamanio_swap); //si
 
-void liberar_bitmap_swap();
+void liberar_bitmap_swap(); //si
 
-void cerrar_swap();
+void cerrar_swap(); //si
+
+void aplicar_retardo_swap();
 
 // Escribe una página en el swap en el offset correspondiente al slot
 bool escribir_pagina_swap(int swap_offset, void* page_data, size_t tamanio_pagina);
@@ -34,6 +36,7 @@ int reservar_slot_swap(void);
 
 // Libera un slot (lo marca como libre)
 void liberar_slot_swap(int slot);
+
 
 // Devuelve el índice del primer slot libre, o -1 si no hay slots libres
 int get_swap_slot_libre(void);
