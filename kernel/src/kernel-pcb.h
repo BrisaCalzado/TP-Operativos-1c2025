@@ -19,7 +19,7 @@ typedef struct {
     t_estado estado_actual;
     uint32_t contador_estados[7]; // Lleva la cuenta de cuántas veces el proceso entró en cada estado. NEW, READY, EXEC, etc.
     uint32_t tiempo_estados[7];   // Acumula el tiempo total (en milisegundos) que el proceso estuvo en cada estado.
-    clock_t tiempo_inicio_estado; // Para calcular tiempo en estado actual
+    struct timeval tiempo_inicio_estado; // Para calcular tiempo en estado actual
     char * archivo_pseudocodigo;
     uint32_t tamanio_proceso;
     // Campos nuevos para planificación SJF/SRT
@@ -33,6 +33,8 @@ t_pcb* crear_pcb(uint32_t pid, char* archivo_pseudocodigo, uint32_t tamanio_proc
 void destruir_pcb(t_pcb* pcb);
 
 void pcb_cambio_estado(t_pcb* pcb, t_estado nuevo_estado);
+
+void mostrar_metricas_pcb(t_pcb* pcb);
 
 const char* estado_a_string(t_estado estado);
 

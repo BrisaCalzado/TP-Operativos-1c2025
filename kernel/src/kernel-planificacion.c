@@ -49,7 +49,7 @@ void manejar_fifo() {
     t_pcb* pcb = squeue_peek(cola_new);
     log_debug(kernel_log_debug, "Intentando inicializar proceso PID: %d (tamaño: %u)", pcb->pid, pcb->tamanio_proceso);
     
-    if (solicitar_inicio_a_memoria(pcb->pid, pcb->tamanio_proceso)) {
+    if (solicitar_inicio_a_memoria(pcb->pid, pcb->tamanio_proceso, pcb->archivo_pseudocodigo)) {
         pcb = squeue_pop(cola_new);
         pcb_cambio_estado(pcb, READY);
         squeue_push(cola_ready, pcb);
@@ -82,7 +82,7 @@ void manejar_pmcp() {
     while (espacio_disponible && !list_is_empty(procesos_ordenados)) {
         t_pcb* mas_pequeno = list_remove(procesos_ordenados, 0);
         
-        if (solicitar_inicio_a_memoria(mas_pequeno->pid, mas_pequeno->tamanio_proceso)) {
+        if (solicitar_inicio_a_memoria(mas_pequeno->pid, mas_pequeno->tamanio_proceso, mas_pequeno->archivo_pseudocodigo)) {
             remover_de_cola_por_pid(cola_new, mas_pequeno->pid);
             pcb_cambio_estado(mas_pequeno, READY);
             squeue_push(cola_ready, mas_pequeno);
@@ -120,7 +120,7 @@ void remover_de_cola_por_pid(t_squeue* cola, uint32_t pid) {
     pthread_mutex_unlock(cola->mutex);
 }
 
-bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
+bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso, char* archivo_pseudocodigo) {
     log_debug(kernel_log_debug, "[MEM] Intentando conectar con Memoria para PID: %d", pid);
     
     int socket_memoria = conectar_a_memoria();
@@ -135,6 +135,7 @@ bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso) {
     t_buffer* buffer = crear_buffer();
     cargar_uint32_buffer(buffer, pid);             // PID del proceso
     cargar_uint32_buffer(buffer, tamanio_proceso); // Tamaño del proceso
+    cargar_string_buffer(buffer, archivo_pseudocodigo);
 
     t_paquete* paquete = crear_paquete(INICIAR_PROCESO, buffer);
     enviar_paquete(paquete, socket_memoria);
@@ -179,32 +180,11 @@ void finalizar_proceso(t_pcb* pcb) {
 
     uint32_t pid = pcb->pid; // Guardar PID antes de liberar
 
-    const char* nombres_estados[] = {"NEW", "READY", "EXEC", "BLOCKED", "SUSP_READY", "SUSP_BLOCKED", "EXIT"};
-
     pcb_cambio_estado(pcb, EXIT);  
 
     enviar_finalizacion_a_memoria(pid);
     
-    char buffer_metrica[1024];
-    snprintf(buffer_metrica, sizeof(buffer_metrica), "## (%d) - Métricas de estado:", pid);
-    
-    for (int i = 0; i < 7; i++) {
-        char temp[128];
-        snprintf(temp, sizeof(temp), " %s (%u) (%u),", 
-            nombres_estados[i],
-            pcb->contador_estados[i],
-            pcb->tiempo_estados[i]
-        );
-        strncat(buffer_metrica, temp, sizeof(buffer_metrica) - strlen(buffer_metrica) - 1);
-    }
-
-    // Eliminar última coma
-    size_t len = strlen(buffer_metrica);
-    if (len > 0 && buffer_metrica[len - 1] == ',') {
-        buffer_metrica[len - 1] = '\0';
-    }
-
-    log_info(kernel_log, "%s", buffer_metrica);  // es el obligatorio de las metricas
+    mostrar_metricas_pcb(pcb);
     
     //Saco el proceso de la cola en la que estaba
     remover_de_cola_por_pid(cola_new, pid);
