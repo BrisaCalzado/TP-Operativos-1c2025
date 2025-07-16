@@ -55,6 +55,7 @@ extern t_squeue* cola_blocked;
 extern sem_t sem_nuevo_proceso;    
 extern sem_t sem_espacio_memoria;  
 extern sem_t sem_procesos_en_ready;
+extern sem_t sem_cpu_libre;
 
 extern t_list* conexiones_cpu; // lista global, protegida con mutex
 extern pthread_mutex_t mutex_conexiones_cpu;

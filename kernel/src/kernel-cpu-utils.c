@@ -49,6 +49,8 @@ void registrar_nueva_cpu(int fd_dispatch, int fd_interrupt, uint32_t id_cpu) {
     pthread_mutex_lock(&mutex_cpus);
     list_add(cpus_conectadas, cpu);
     pthread_mutex_unlock(&mutex_cpus);
+
+    sem_post(&sem_cpu_libre);
     
     log_info(kernel_log, "CPU %d registrada (Dispatch FD: %d, Interrupt FD: %d)", id_cpu, fd_dispatch, fd_interrupt);
 }

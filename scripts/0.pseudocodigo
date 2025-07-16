@@ -1,8 +1,7 @@
 NOOP
 NOOP
-INIT_PROC 1.pseudocodigo 128
-INIT_PROC 1.pseudocodigo 128
-INIT_PROC 1.pseudocodigo 128
-INIT_PROC 1.pseudocodigo 128
-INIT_PROC 1.pseudocodigo 128
+INIT_PROC 1 128
+INIT_PROC 1 0
+INIT_PROC 1 26
+INIT_PROC 1 268
 EXIT

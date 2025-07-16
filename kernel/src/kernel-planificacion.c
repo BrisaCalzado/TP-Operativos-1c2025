@@ -292,6 +292,8 @@ void *planificador_corto_plazo() {
         log_debug(kernel_log_debug, "## (%d) - Proceso seleccionado para ejecución", pcb->pid);
 
         // 3. Obtener CPU libre
+        sem_wait(&sem_cpu_libre);
+        //sem cpu libre y lo inicializo en 1  //> post cuando libero una cpu
         t_cpu* cpu_libre = obtener_cpu_libre();
         if (cpu_libre == NULL) {
             log_warning(kernel_log, "No hay CPUs disponibles, reencolando PID %d", pcb->pid);
@@ -466,6 +468,7 @@ void* manejar_respuesta_cpu(void* args) {
             pthread_mutex_lock(&cpu->mutex);
             cpu->proceso_actual = NULL;
             pthread_mutex_unlock(&cpu->mutex);
+            sem_post(&sem_cpu_libre);
         }
         
         //if (respuesta.archivo) free(respuesta.archivo);

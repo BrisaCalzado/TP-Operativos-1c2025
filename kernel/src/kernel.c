@@ -52,6 +52,7 @@ int main(int argc, char* argv[]) {
     sem_init(&sem_espacio_memoria, 0, 1);
     //Inicializar semáforo para planificador de corto plazo
     sem_init(&sem_procesos_en_ready, 0, 0);
+    sem_init(&sem_cpu_libre, 0, 0);
 
     //Crear proceso inicial 
     t_pcb* proceso_inicial = crear_pcb(0, archivo_pseudocodigo, tamanio_proceso);    
