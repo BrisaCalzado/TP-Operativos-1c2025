@@ -9,7 +9,7 @@
 void *planificador_largo_plazo(void* arg);
 void manejar_fifo();
 void manejar_pmcp();
-int comparar_tamanio_procesos(t_pcb* a, t_pcb* b);
+bool ordenar_por_tamanio(void* a, void* b);
 void remover_de_cola_por_pid(t_squeue* cola, uint32_t pid);
 bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso, char* archivo_pseudocodigo);
 void finalizar_proceso(t_pcb* pcb);
@@ -27,6 +27,8 @@ void evaluar_desalojo_srt(t_pcb* pcb_nuevo);
 void actualizar_estimacion_rafaga(t_pcb* pcb);
 void enviar_interrupcion_cpu(uint32_t pid, uint32_t id_cpu);
 t_cpu* buscar_cpu_por_id(uint32_t id_cpu);
+
+
 
 void syscall_init_proc(char* archivo, uint32_t tamanio);
 void syscall_exit(t_pcb* pcb);

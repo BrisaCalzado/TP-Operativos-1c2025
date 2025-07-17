@@ -12,6 +12,7 @@ void *planificador_largo_plazo(void* arg) {
     while (1) {
         log_debug(kernel_log_debug, "Buscando procesos en NEW");
         sem_wait(&sem_nuevo_proceso); // // Espera hasta que haya un proceso en NEW
+        log_debug(kernel_log_debug, "paso sem nuevo proceso");
         sem_wait(&sem_espacio_memoria); 
         //VER SI ESTA BIEN PONER LOS 2 SEMAFOROS (EN ESPECIAL VER SI ESTA BIEN EL 2DO SEMAFORO)
         // SUPONGO Q SI VA EL 2DO SEM XQ EN MEDIANO PLAZO HAGO EL POST DE ESTE --> LEER ULTIMO RENGLOS DEL PRIMER PARRAFO DE PLANIFICADOR MEDIANO PLAZO
@@ -74,8 +75,13 @@ void manejar_pmcp() {
         list_add(procesos_ordenados, squeue_get(cola_new, i));
     }
     
-    // Ordenar por tamaño ascendente
-    list_sort(procesos_ordenados, (void*)comparar_tamanio_procesos);
+    // Ordenar por tamaño
+    list_sort(procesos_ordenados, ordenar_por_tamanio);  // ORDENA IN-PLACE
+
+    for (int j = 0; j < count; j++) {
+        t_pcb* pcb = list_get(procesos_ordenados, j);
+        log_debug(kernel_log_debug, "LISTA ORDENADA - PID: %d, Tamaño: %u", pcb->pid, pcb->tamanio_proceso);
+    }
     
     // Intentar ingresar todos los posibles en orden
     bool espacio_disponible = true;
@@ -100,10 +106,11 @@ void manejar_pmcp() {
     list_destroy(procesos_ordenados);
 }
 
-int comparar_tamanio_procesos(t_pcb* a, t_pcb* b) {
-    if (a->tamanio_proceso < b->tamanio_proceso) return -1;
-    if (a->tamanio_proceso > b->tamanio_proceso) return 1;
-    return 0;
+bool ordenar_por_tamanio(void* a, void* b) {
+    t_pcb* pcb_a = (t_pcb*)a;
+    t_pcb* pcb_b = (t_pcb*)b;
+
+    return pcb_a->tamanio_proceso < pcb_b->tamanio_proceso;
 }
 
 void remover_de_cola_por_pid(t_squeue* cola, uint32_t pid) {
