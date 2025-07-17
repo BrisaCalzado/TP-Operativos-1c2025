@@ -20,10 +20,10 @@ void ejecutar_GOTO(uint32_t pid, char** partes_instruccion);
 
 bool es_syscall(char* instruccion);
 t_motivo_devolucion manejar_syscall(uint32_t pid, char** partes_instruccion);
-void manejar_syscall_IO(t_buffer* buffer, uint32_t pid, char** partes_instruccion);
-void manejar_syscall_INIT_PROC(t_buffer* buffer, uint32_t pid, char** partes_instruccion);
-void manejar_syscall_DUMP_MEMORY(t_buffer* buffer, uint32_t pid);
-void manejar_syscall_EXIT(t_buffer* buffer, uint32_t pid);
+void manejar_syscall_IO(uint32_t pid, char** partes_instruccion);
+void manejar_syscall_INIT_PROC(uint32_t pid, char** partes_instruccion);
+void manejar_syscall_DUMP_MEMORY(uint32_t pid);
+void manejar_syscall_EXIT(uint32_t pid);
 
 //Funciones Generales
 bool validar_parametros(const char* nombre_instruccion, char** partes_instruccion, 

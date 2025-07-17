@@ -3,8 +3,10 @@
 t_cache cache;
 
 // Inicialización y destrucción
-void cache_init(uint32_t entradas, const char* algoritmo) {
-    if(strcmp(algoritmo, "CLOCK") != 0 && strcmp(algoritmo, "CLOCK-M") != 0) {
+void cache_init(uint32_t entradas, const char *algoritmo)
+{
+    if (strcmp(algoritmo, "CLOCK") != 0 && strcmp(algoritmo, "CLOCK-M") != 0)
+    {
         log_debug(cpu_log_debug, "Algoritmo de reemplazo de caché no válido: %s", algoritmo);
         exit(EXIT_FAILURE);
     }
@@ -18,11 +20,13 @@ void cache_init(uint32_t entradas, const char* algoritmo) {
     log_debug(cpu_log_debug, "Caché de páginas inicializada - Entradas: %d, Algoritmo: %s", entradas, algoritmo);
 }
 
-void cache_destroy() {
+void cache_destroy()
+{
     pthread_mutex_lock(&cache.mutex);
 
-    for(int i = 0; i < list_size(cache.entradas); i++) {
-        t_entrada_cache* entrada = list_get(cache.entradas, i);
+    for (int i = 0; i < list_size(cache.entradas); i++)
+    {
+        t_entrada_cache *entrada = list_get(cache.entradas, i);
         free(entrada->contenido);
         free(entrada);
     }
@@ -35,229 +39,79 @@ void cache_destroy() {
     log_debug(cpu_log_debug, "Caché de páginas destruida correctamente");
 }
 
-// Operaciones básicas
+// Algoritmos
 
-bool cache_contiene_pagina(uint32_t pid, uint32_t pagina) {
+int cache_encontrar_victima_clock_m(){
+    
     pthread_mutex_lock(&cache.mutex);
-    
-    t_entrada_cache* entrada = cache_buscar_entrada(pagina);
-
-    if(entrada != NULL) {
-        entrada->referencia = true;
-        pthread_mutex_unlock(&cache.mutex);
-        // Log obligatotio
-        log_info(cpu_log, "PID: %d - Cache Hit - Pagina: %d", pid, pagina);
-        return true;
-    }
-    
-    pthread_mutex_unlock(&cache.mutex);
-    // Log obligatotio
-    log_info(cpu_log, "PID: %d - Cache Miss - Pagina: %d", pid, pagina);
-    return false;
-}
-
-char* cache_leer_pagina(uint32_t pid, uint32_t pagina, uint32_t marco) {
-    pthread_mutex_lock(&cache.mutex);
-    
-    // Buscar si ya está en caché
-    t_entrada_cache* entrada = cache_buscar_entrada(pagina);
-    if(entrada != NULL) {
-        char* copia = strdup(entrada->contenido);
-        entrada->referencia = true;
-        pthread_mutex_unlock(&cache.mutex);
-        return copia;
-    }
-    
-    // Si no está, traer de memoria
-    char* contenido = cache_solicitar_pagina_a_memoria(pid, marco);
-    if(contenido == NULL) {
-        pthread_mutex_unlock(&cache.mutex);
-        return NULL;
-    }
-    
-    // Agregar a caché
-    if(list_size(cache.entradas) < cache.cantidad_entradas) {
-        cache_agregar_entrada(pid, pagina, contenido, false);
-    } else {
-        cache_reemplazar_entrada(pid, pagina, contenido, false);
-    }
-    
-    pthread_mutex_unlock(&cache.mutex);
-    return contenido;
-}
-
-
-void cache_escribir_pagina(uint32_t pid, uint32_t pagina, uint32_t marco, const char* contenido) {
-    pthread_mutex_lock(&cache.mutex);
-    
-    t_entrada_cache* entrada = cache_buscar_entrada(pagina);
-    if(entrada != NULL) {
-        free(entrada->contenido);
-        entrada->contenido = strdup(contenido);
-        entrada->modificada = true;
-        entrada->referencia = true;
-    } else {
-        if(list_size(cache.entradas) < cache.cantidad_entradas) {
-            cache_agregar_entrada(pid, pagina, contenido, true);
-        } else {
-            cache_reemplazar_entrada(pid, pagina, contenido, true);
-        }
-    }
-    
-    pthread_mutex_unlock(&cache.mutex);
-}
-
-void cache_limpiar_por_proceso(uint32_t pid) {
-    pthread_mutex_lock(&cache.mutex);
-    
-    for(int i = list_size(cache.entradas)-1; i >= 0; i--) {
-        t_entrada_cache* entrada = list_get(cache.entradas, i);
-        
-        if(entrada->pid == pid){
-            if(entrada->modificada) {
-                cache_escribir_entrada_a_memoria(pid, entrada);
-            }
-        
-            free(entrada->contenido);
-            free(entrada);
-            list_remove(cache.entradas, i);
-        }
-        
-    }
-    
-    pthread_mutex_unlock(&cache.mutex);
-}
-
-void cache_actualizar_memoria(uint32_t pid) {
-    pthread_mutex_lock(&cache.mutex);
-    
-    for(int i = 0; i < list_size(cache.entradas); i++) {
-        t_entrada_cache* entrada = list_get(cache.entradas, i);
-
-        if(entrada->modificada && entrada->pid == pid) {
-            cache_escribir_entrada_a_memoria(pid, entrada);
-            entrada->modificada = false;
-        }
-    }
-    
-    pthread_mutex_unlock(&cache.mutex);
-}
-
-//Modularización
-
-t_entrada_cache* cache_buscar_entrada(uint32_t pagina) {
-    for(int i = 0; i < list_size(cache.entradas); i++) {
-        t_entrada_cache* entrada = list_get(cache.entradas, i);
-
-        if(entrada->pagina == pagina) {
-            return entrada;
-        }
-    }
-    return NULL;
-}
-
-void cache_agregar_entrada(uint32_t pid, uint32_t pagina, const char* contenido, bool modificada) {
-    t_entrada_cache* nueva = malloc(sizeof(t_entrada_cache));
-    nueva->pagina = pagina;
-    nueva->contenido = strdup(contenido);
-    nueva->modificada = modificada;
-    nueva->referencia = true;
-    
-    list_add(cache.entradas, nueva);
-    log_debug(cpu_log_debug, "PID: %d - Cache Add - Pagina: %d", pid, pagina);
-}
-
-void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, const char* contenido, bool modificada) {
-    int indice_victima;
-
-    //Elegir algoritmo
-    if (strcmp(cache.algoritmo_reemplazo, "CLOCK") == 0) {
-        indice_victima = cache_encontrar_victima_clock();
-    } 
-    if(strcmp(cache.algoritmo_reemplazo, "CLOCK-M") == 0) {
-        indice_victima = cache_encontrar_victima_clock_m();
-    }
-
-    if(indice_victima == -1) return;
-    
-    t_entrada_cache* victima = list_get(cache.entradas, indice_victima);
-    
-    if(victima->modificada) {
-        cache_escribir_entrada_a_memoria(victima->pid, victima);
-    }
-    
-    free(victima->contenido);
-    free(victima);
-    
-    t_entrada_cache* nueva = malloc(sizeof(t_entrada_cache));
-    nueva->pagina = pagina;
-    nueva->contenido = strdup(contenido);
-    nueva->modificada = modificada;
-    nueva->referencia = true;
-    
-    list_replace(cache.entradas, indice_victima, nueva);
-    log_debug(cpu_log_debug, "PID: %d - Cache Replace - Pagina: %d (Reemplazada)", pid, pagina);
-    
-    //avanzar ptro para la proxima búsqueda
-    cache.puntero_clock = (cache.puntero_clock + 1) % cache.cantidad_entradas;
-}
-
-
-int cache_encontrar_victima_clock_m() {
     int entradas = cache.cantidad_entradas;
 
     // Vuelta 1: Buscar 00
-    for (int i = 0; i < entradas; i++) {
-        t_entrada_cache* entrada = list_get(cache.entradas, cache.puntero_clock);
+    for (int i = 0; i < entradas; i++)
+    {
+        t_entrada_cache *entrada = list_get(cache.entradas, cache.puntero_clock);
         if (!entrada->referencia && !entrada->modificada) {
+            pthread_mutex_unlock(&cache.mutex);
             return cache.puntero_clock;
         }
         cache.puntero_clock = (cache.puntero_clock + 1) % entradas;
     }
 
     // Vuelta 2: Buscar 01, limpiar si referencia == 1 (pero no evaluar si es víctima)
-    for (int i = 0; i < entradas; i++) {
-        t_entrada_cache* entrada = list_get(cache.entradas, cache.puntero_clock);
+    for (int i = 0; i < entradas; i++)
+    {
+        t_entrada_cache *entrada = list_get(cache.entradas, cache.puntero_clock);
 
         if (!entrada->referencia && entrada->modificada) {
+            pthread_mutex_unlock(&cache.mutex);
             return cache.puntero_clock;
         }
 
         if (entrada->referencia) {
-            entrada->referencia = false; //solo limpio, no evalúo nada
+            entrada->referencia = false; // solo limpio, no evalúo nada
         }
 
         cache.puntero_clock = (cache.puntero_clock + 1) % entradas;
     }
 
     // Vuelta 3: Buscar 00 nuevamente
-    for (int i = 0; i < entradas; i++) {
-        t_entrada_cache* entrada = list_get(cache.entradas, cache.puntero_clock);
+    for (int i = 0; i < entradas; i++)
+    {
+        t_entrada_cache *entrada = list_get(cache.entradas, cache.puntero_clock);
         if (!entrada->referencia && !entrada->modificada) {
+            pthread_mutex_unlock(&cache.mutex);
             return cache.puntero_clock;
         }
         cache.puntero_clock = (cache.puntero_clock + 1) % entradas;
     }
 
     // Vuelta 4: Buscar 01 nuevamente (ya con referencias limpias)
-    for (int i = 0; i < entradas; i++) {
-        t_entrada_cache* entrada = list_get(cache.entradas, cache.puntero_clock);
+    for (int i = 0; i < entradas; i++)
+    {
+        t_entrada_cache *entrada = list_get(cache.entradas, cache.puntero_clock);
         if (!entrada->referencia && entrada->modificada) {
+            pthread_mutex_unlock(&cache.mutex);
             return cache.puntero_clock;
         }
         cache.puntero_clock = (cache.puntero_clock + 1) % entradas;
     }
 
+    pthread_mutex_unlock(&cache.mutex);
+
     return -1; // No se encontró víctima
 }
 
 int cache_encontrar_victima_clock() {
+    
+    pthread_mutex_lock(&cache.mutex);
     int entradas = cache.cantidad_entradas;
 
-    for (int i = 0; i < entradas * 2; i++) {
-        t_entrada_cache* entrada = list_get(cache.entradas, cache.puntero_clock);
+    for (int i = 0; i < entradas * 2; i++)
+    {
+        t_entrada_cache *entrada = list_get(cache.entradas, cache.puntero_clock);
 
-        if (!entrada->referencia) {
+        if (!entrada->referencia){
+            pthread_mutex_unlock(&cache.mutex);
             return cache.puntero_clock;
         }
 
@@ -265,43 +119,224 @@ int cache_encontrar_victima_clock() {
         cache.puntero_clock = (cache.puntero_clock + 1) % entradas;
     }
 
+    pthread_mutex_unlock(&cache.mutex);
+
     return -1;
 }
 
-void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada) {
-    t_buffer* buffer = crear_buffer();
-    cargar_uint32_buffer(buffer, pid);
-    cargar_uint32_buffer(buffer, entrada->pagina * config_paginacion.tam_pagina);
-    cargar_string_buffer(buffer, entrada->contenido);
-    
-    t_paquete* paquete = crear_paquete(OPCODE_ACTUALIZAR_PAGINA, buffer);
-    enviar_paquete(paquete, fd_memoria);
-    destruir_paquete(paquete);
+//Operaciones básicas
 
-    entrada->modificada = false;
-    
-    // Log obligatotio
-    log_info(cpu_log, "PID: %d - Memory Update - Página: %d", pid, entrada->pagina);
-}
+char *cache_leer_entrada(uint32_t pid, uint32_t pagina, uint32_t tamanio) {
 
-char* cache_solicitar_pagina_a_memoria(uint32_t pid, uint32_t marco) {
-    t_buffer* buffer = crear_buffer();
-    cargar_uint32_buffer(buffer, pid);
-    cargar_uint32_buffer(buffer, marco * config_paginacion.tam_pagina);
-    cargar_uint32_buffer(buffer, config_paginacion.tam_pagina);
-    
-    t_paquete* paquete = crear_paquete(OPCODE_LEER_PAGINA, buffer);
-    enviar_paquete(paquete, fd_memoria);
-    destruir_paquete(paquete);
-    
-    t_paquete* respuesta = recibir_paquete(fd_memoria);
-    if(respuesta == NULL || respuesta->codigo_operacion != OPCODE_VALOR_PAGINA) {
-        if(respuesta) destruir_paquete(respuesta);
+    t_entrada_cache* entrada = cache_buscar_entrada(pid, pagina);
+
+    pthread_mutex_lock(&cache.mutex);
+    if (entrada == NULL)
+    {
+        // Log Obligatorio
+        log_info(cpu_log, "PID: %d - Cache MISS - Página: %d", pid, pagina);    
+        pthread_mutex_unlock(&cache.mutex);
         return NULL;
     }
     
-    char* contenido = extraer_string_buffer(respuesta->buffer);
+    entrada->referencia = true; //Marcar uso para los algoritmos
+
+     // Copiar solo los primeros 'tamanio' bytes
+    char* valor_leido = malloc(tamanio + 1); // +1 para el '\0'
+    strncpy(valor_leido, entrada->contenido, tamanio);
+    valor_leido[tamanio] = '\0'; // Asegurar terminación
+
+    // Log Obligatorio
+    log_info(cpu_log, "PID: %d - Cache HIT - Página: %d", pid, pagina);
+    
+    pthread_mutex_unlock(&cache.mutex);
+
+    return valor_leido;    
+}
+
+void cache_almacenar_pagina(uint32_t pid, uint32_t pagina, uint32_t dir_fisica) {
+    
+    // Agregar a caché
+    if (list_size(cache.entradas) < cache.cantidad_entradas) {
+        cache_agregar_entrada(pid, pagina, dir_fisica);
+    } else {
+        cache_reemplazar_entrada(pid, pagina, dir_fisica);
+    }
+}
+
+void cache_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica) {
+    pthread_mutex_lock(&cache.mutex);
+    
+    char* contenido = cache_solicitar_pagina_a_memoria(pid, dir_fisica);
+
+    t_entrada_cache *nueva = malloc(sizeof(t_entrada_cache));
+    nueva->pid = pid;
+    nueva->pagina = pagina;
+    nueva->contenido = strdup(contenido);
+    nueva->modificada = false;
+    nueva->referencia = true;
+    nueva->dir_fisica = dir_fisica;
+
+    list_add(cache.entradas, nueva);
+    //LOG OBLIGATORIO
+    log_info(cpu_log, "PID: %d - Cache Add - Pagina: %d", pid, pagina);
+
+    pthread_mutex_unlock(&cache.mutex);
+}
+
+void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica) {
+    int indice_victima;
+
+    // Elegir algoritmo
+    if (strcmp(cache.algoritmo_reemplazo, "CLOCK") == 0) {
+        indice_victima = cache_encontrar_victima_clock();
+    }
+    if (strcmp(cache.algoritmo_reemplazo, "CLOCK-M") == 0) {
+        indice_victima = cache_encontrar_victima_clock_m();
+    }
+
+    if (indice_victima == -1) {
+        log_debug(cpu_log_debug, "Los algoritmos no encontraron víctima");
+        return;
+    }
+
+    pthread_mutex_lock(&cache.mutex);
+    t_entrada_cache *victima = list_get(cache.entradas, indice_victima);
+    pthread_mutex_unlock(&cache.mutex);
+    
+    if (victima->modificada) { 
+        cache_escribir_entrada_a_memoria(victima->pid, victima);
+    }
+
+    free(victima->contenido);
+    free(victima);
+
+    char* contenido_nuevo = cache_solicitar_pagina_a_memoria(pid, dir_fisica);
+
+    pthread_mutex_lock(&cache.mutex);
+    t_entrada_cache *nueva = malloc(sizeof(t_entrada_cache));
+    nueva->pid = pid;
+    nueva->pagina = pagina;
+    nueva->contenido = strdup(contenido_nuevo);
+    nueva->modificada = false;
+    nueva->referencia = true;
+    nueva->dir_fisica = dir_fisica;
+
+    list_replace(cache.entradas, indice_victima, nueva);
+    log_debug(cpu_log_debug, "PID: %d - Cache Replace - Pagina: %d (Reemplazada)", pid, pagina);
+
+    // avanzar ptro para la proxima búsqueda
+    cache.puntero_clock = (cache.puntero_clock + 1) % cache.cantidad_entradas;
+    pthread_mutex_unlock(&cache.mutex);
+}
+
+// Modularización
+
+t_entrada_cache *cache_buscar_entrada(uint32_t pid, uint32_t pagina) {
+
+    pthread_mutex_lock(&cache.mutex);
+    for (int i = 0; i < list_size(cache.entradas); i++)
+    {
+        t_entrada_cache *entrada = list_get(cache.entradas, i);
+
+        if (entrada->pid == pid && entrada->pagina == pagina)
+        {
+            pthread_mutex_unlock(&cache.mutex);
+            return entrada;
+        }
+    }
+    pthread_mutex_unlock(&cache.mutex);
+    return NULL;
+}
+
+void cache_limpiar_por_proceso(uint32_t pid)
+{
+    pthread_mutex_lock(&cache.mutex);
+
+    for (int i = list_size(cache.entradas) - 1; i >= 0; i--)
+    {
+        t_entrada_cache *entrada = list_get(cache.entradas, i);
+
+        if (entrada->pid == pid)
+        {
+            if (entrada->modificada)
+            {
+                cache_escribir_entrada_a_memoria(pid, entrada);
+            }
+
+            free(entrada->contenido);
+            free(entrada);
+            list_remove(cache.entradas, i);
+        }
+    }
+
+    pthread_mutex_unlock(&cache.mutex);
+}
+
+
+// Con Memoria
+
+char *cache_solicitar_pagina_a_memoria(uint32_t pid, uint32_t dir_fisica){
+    t_buffer *buffer = crear_buffer();
+    cargar_uint32_buffer(buffer, pid);
+    cargar_uint32_buffer(buffer, dir_fisica);
+    cargar_uint32_buffer(buffer, config_paginacion.tam_pagina);
+
+    t_paquete *paquete = crear_paquete(OPCODE_LEER_PAGINA, buffer);
+    enviar_paquete(paquete, fd_memoria);
+    destruir_paquete(paquete);
+
+    t_paquete *respuesta = recibir_paquete(fd_memoria);
+    if (respuesta == NULL || respuesta->codigo_operacion != OPCODE_VALOR_PAGINA) {
+        if (respuesta) destruir_paquete(respuesta);
+        return NULL;
+    }
+
+    char *contenido = extraer_string_buffer(respuesta->buffer);
     destruir_paquete(respuesta);
     return contenido;
 }
 
+
+void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada) {
+    
+    t_buffer *buffer = crear_buffer();
+    cargar_uint32_buffer(buffer, pid);
+    cargar_uint32_buffer(buffer, entrada->dir_fisica);
+    cargar_string_buffer(buffer, entrada->contenido);
+
+    t_paquete *paquete = crear_paquete(OPCODE_ACTUALIZAR_PAGINA, buffer);
+    enviar_paquete(paquete, fd_memoria);
+    destruir_paquete(paquete);
+
+    pthread_mutex_lock(&cache.mutex);
+    entrada->modificada = false;
+    pthread_mutex_lock(&cache.mutex);
+
+    t_paquete* respuesta = recibir_paquete(fd_memoria);
+    if(respuesta && respuesta->codigo_operacion == RESPUESTA_ACTUALIZAR_PAGINA){
+        log_debug(cpu_log_debug, "pagina actualizada para PID %d", pid);
+        destruir_paquete(respuesta);
+    } 
+
+    // Log obligatotio
+    log_info(cpu_log, "PID: %d - Memory Update - Página: %d", pid, entrada->pagina);
+}
+
+
+void cache_actualizar_memoria(uint32_t pid)
+{
+    pthread_mutex_lock(&cache.mutex);
+
+    for (int i = 0; i < list_size(cache.entradas); i++)
+    {
+        t_entrada_cache *entrada = list_get(cache.entradas, i);
+
+        if (entrada->modificada && entrada->pid == pid)
+        {
+            cache_escribir_entrada_a_memoria(pid, entrada);
+        }
+    }
+
+    pthread_mutex_unlock(&cache.mutex);
+}

@@ -55,6 +55,7 @@ typedef struct {
     char* contenido;
     bool modificada;
     bool referencia; 
+    uint32_t dir_fisica;
 } t_entrada_cache;
 
 typedef struct {
@@ -71,20 +72,25 @@ extern t_cache cache;
 void cache_init(uint32_t entradas, const char* algoritmo);
 void cache_destroy();
 
-// Operaciones básicas
-bool cache_contiene_pagina(uint32_t pid, uint32_t pagina);
-char* cache_leer_pagina(uint32_t pid, uint32_t pagina, uint32_t marco);
-void cache_escribir_pagina(uint32_t pid, uint32_t pagina, uint32_t marco, const char* contenido);
-void cache_limpiar_por_proceso(uint32_t pid);
-void cache_actualizar_memoria(uint32_t pid);
+// Algoritmos
+int cache_encontrar_victima_clock_m();
+int cache_encontrar_victima_clock();
+
+// Operacione básicas
+char *cache_leer_entrada(uint32_t pid, uint32_t pagina, uint32_t tamanio);
+void cache_almacenar_pagina(uint32_t pid, uint32_t pagina, uint32_t dir_fisica);
+void cache_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica);
+void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica);
+
 
 // Modularización
-t_entrada_cache* cache_buscar_entrada(uint32_t pagina);
-void cache_agregar_entrada(uint32_t pid, uint32_t pagina, const char* contenido, bool modificada);
-void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, const char* contenido, bool modificada);
-int cache_encontrar_victima_clock();
-int cache_encontrar_victima_clock_m();
+t_entrada_cache *cache_buscar_entrada(uint32_t pid, uint32_t pagina);
+void cache_limpiar_por_proceso(uint32_t pid);
+
+// Con Memoria
+char* cache_solicitar_pagina_a_memoria(uint32_t pid, uint32_t dir_fisica);
+void cache_actualizar_memoria(uint32_t pid);
 void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada);
-char* cache_solicitar_pagina_a_memoria(uint32_t pid, uint32_t marco);
+
 
 #endif
