@@ -48,7 +48,7 @@ uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
         marco = tlb_obtener_marco(pid, nro_pagina);
     }
     
-    // 3. Si TLB MISS, consultar a memoria
+    // 3. Si TLB MISS o TLB deshabilitada, consultar a memoria
     if(marco == -1) {
         // Preparar solicitud para memoria
         t_buffer* buffer = crear_buffer();
@@ -87,8 +87,7 @@ uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
     uint32_t dir_fisica = (marco * config_paginacion.tam_pagina) + desplazamiento;
     
     //LOG OBLIGATORIO
-    log_info(cpu_log, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", 
-             pid, nro_pagina, marco);
+    log_info(cpu_log, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, nro_pagina, marco);
     
     return dir_fisica;
 }

@@ -59,6 +59,7 @@ void ciclo_de_instruccion() {
             uint32_t duracion_rafaga = (uint32_t) round(((fin_rafaga - inicio_rafaga) / (double)CLOCKS_PER_SEC) * 1000.0);
             //clicks por segundo
             //por mil para los milisegundos
+            log_debug(cpu_log_debug, "rafaga ejecutada: %d", duracion_rafaga);
             enviar_interrupcion_al_kernel(motivo, duracion_rafaga);
             if(motivo != SYS_INIT_PROC){
                 ejecutando_cambia_FALSE();  
