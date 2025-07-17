@@ -72,6 +72,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
 
         if (proceso && pc < proceso->cantidad_instrucciones) {
             instruccion = proceso->instrucciones[pc];
+            proceso->instrucciones_solicitadas++;
         } else {
             instruccion = strdup(""); // O devuelve NULL, según protocolo
         }
@@ -153,6 +154,11 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         // Log obligatorio
         log_info(memoria_log, "## PID: %u - Lectura - Dir. Física: %u - Tamaño: %u", pid, dir_fisica, tamanio);
 
+        t_proceso_memoria* proceso = buscar_proceso(pid);
+        if (proceso) {
+        proceso->lecturas_mem++;
+        }
+
         pthread_mutex_unlock(&memoria_global->mutex);
 
         // Enviar respuesta
@@ -189,17 +195,27 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         // Log obligatorio
         log_info(memoria_log, "## PID: %u - Escritura - Dir. Física: %u - Tamaño: %zu", pid, dir_fisica, tamanio);
 
+        t_proceso_memoria* proceso = buscar_proceso(pid);
+        if (proceso) {
+        proceso->escrituras_mem++;
+        }
+
         pthread_mutex_unlock(&memoria_global->mutex);
         free(dato);
-
-        /* // Responder OK
-        t_buffer* buffer = crear_buffer();
-        cargar_string_buffer(buffer, "OK");
-        t_paquete* respuesta = crear_paquete(OPCODE_OK_MEMORIA, buffer);
-        enviar_paquete(respuesta, fd_cpu);
-        destruir_paquete(respuesta); */
         break;
     
+    }
+    case OPCODE_ACTUALIZAR_PAGINA: {
+        log_debug(memoria_log_debug, "opcode ACTUALIZAR PAGINA RECIBIDO recibido");
+        
+
+        t_buffer* buffer = crear_buffer();
+        cargar_string_buffer(buffer, "OK");
+        t_paquete* respuesta = crear_paquete(RESPUESTA_ACTUALIZAR_PAGINA, buffer);
+        enviar_paquete(respuesta, fd_cpu); 
+        destruir_paquete(respuesta);
+        //free(contenido);
+        break;
     }
 
       default:
@@ -242,7 +258,7 @@ int obtener_frame_multinivel(t_tabla_pagina* tabla_raiz, uint32_t* indices, uint
 void contar_metricas_acceso_tabla(uint32_t pid) {
     t_proceso_memoria* proceso = buscar_proceso(pid);
     if (!proceso) return;
-    proceso->accesos_tabla_paginas++; // suponiendo que tenés un array por nivel en la estructura del proceso
+    proceso->accesos_tabla_paginas++; 
 }
 
 void enviar_respuesta_frame(int fd_cpu, int frame) {
