@@ -59,6 +59,7 @@ void syscall_init_proc(char* archivo, uint32_t tamanio) {
     
     // Agregar a cola NEW
     squeue_push(cola_new, nuevo);
+    squeue_push(cola_global_de_pcb, nuevo);
     sem_post(&sem_nuevo_proceso);
 }
 

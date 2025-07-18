@@ -50,6 +50,11 @@ void registrar_nueva_cpu(int fd_dispatch, int fd_interrupt, uint32_t id_cpu) {
     list_add(cpus_conectadas, cpu);
     pthread_mutex_unlock(&mutex_cpus);
 
+    // NUEVA LÍNEA: Iniciar el hilo de respuesta dedicado para esta CPU
+    pthread_t hilo_respuesta;
+    pthread_create(&hilo_respuesta, NULL, (void*)hilo_respuesta_por_cpu, cpu);
+    pthread_detach(hilo_respuesta);
+
     sem_post(&sem_cpu_libre);
     
     log_info(kernel_log, "CPU %d registrada (Dispatch FD: %d, Interrupt FD: %d)", id_cpu, fd_dispatch, fd_interrupt);

@@ -62,6 +62,6 @@ uint32_t tiempo_ejecucion_actual;   // Tiempo acumulado de ejecución del proces
 t_list* cpus_conectadas;          // Lista de t_cpu*
 pthread_mutex_t mutex_cpus;       // Mutex para la lista de CPUs
 
-
+t_squeue* cola_global_de_pcb;
 
 #endif 

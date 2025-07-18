@@ -64,4 +64,6 @@ extern uint32_t tiempo_ejecucion_actual;
 extern t_list* cpus_conectadas;   
 extern pthread_mutex_t mutex_cpus; 
 
+extern t_squeue* cola_global_de_pcb;
+
 #endif

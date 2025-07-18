@@ -199,6 +199,7 @@ void finalizar_proceso(t_pcb* pcb) {
     remover_de_cola_por_pid(cola_blocked, pid);
     remover_de_cola_por_pid(cola_susp_ready, pid);
     remover_de_cola_por_pid(cola_susp_blocked, pid);
+    remover_de_cola_por_pid(cola_global_de_pcb, pid);
 
     destruir_pcb(pcb);
     
@@ -316,12 +317,12 @@ void *planificador_corto_plazo() {
         enviar_proceso_a_cpu(pcb, cpu_libre);
             
         // 5. Manejar respuesta de CPU (en un hilo separado por CPU)
-        pthread_t hilo_respuesta;
+        /*pthread_t hilo_respuesta;
         t_args_respuesta* args = malloc(sizeof(t_args_respuesta));
         args->pcb = pcb;
         args->cpu = cpu_libre;
         pthread_create(&hilo_respuesta, NULL, manejar_respuesta_cpu, args);
-        pthread_detach(hilo_respuesta);
+        pthread_detach(hilo_respuesta);*/
     }
     return NULL;
 }
@@ -432,7 +433,7 @@ void enviar_proceso_a_cpu(t_pcb* pcb, t_cpu* cpu) {
     destruir_paquete(paquete);
 }
 
-void* manejar_respuesta_cpu(void* args) {
+/*void* manejar_respuesta_cpu(void* args) {
     log_debug(kernel_log_debug, "hola1");
     t_args_respuesta* parametros = (t_args_respuesta*)args;
     t_pcb* pcb = parametros->pcb;
@@ -483,8 +484,93 @@ void* manejar_respuesta_cpu(void* args) {
         //free(parametros);
     }
     //free(parametros);
+    free(args);
     return NULL;
     
+}*/
+
+void* hilo_respuesta_por_cpu(void* args) {
+    t_cpu* cpu = (t_cpu*)args;
+    log_debug(kernel_log_debug, "Iniciado hilo de respuesta para CPU %d. Escuchando en el FD: %d", cpu->id_cpu, cpu->fd_dispatch);
+
+    while (1) {
+        // 1. Recibir respuesta de la CPU
+        t_paquete* paquete = recibir_paquete(cpu->fd_dispatch);
+
+        // Si el paquete es NULL, la CPU se ha desconectado o ha habido un error.
+        if (paquete == NULL || paquete->codigo_operacion != RESPUESTA_DISPATCH) {
+            log_error(kernel_log, "Error en la respuesta de CPU %d o desconexión abrupta. Terminando el hilo de respuesta.", cpu->id_cpu);
+            if (paquete) {
+                destruir_paquete(paquete);
+            }
+            // Aquí puedes añadir lógica para manejar la desconexión de la CPU (ej. eliminarla de la lista de CPUs disponibles)
+            break; // Salir del bucle y terminar el hilo
+        }
+
+        // 2. Extraer los datos del buffer en la estructura de respuesta
+        t_respuesta_cpu respuesta;
+        respuesta.pid = extraer_uint32_buffer(paquete->buffer);
+        respuesta.pc_actualizado = extraer_uint32_buffer(paquete->buffer);
+        respuesta.motivo = extraer_uint32_buffer(paquete->buffer);
+        respuesta.rafaga_ejecutada = extraer_uint32_buffer(paquete->buffer);
+        respuesta.archivo = extraer_string_buffer(paquete->buffer);
+        respuesta.tamanio = extraer_uint32_buffer(paquete->buffer);
+        respuesta.dispositivo = extraer_string_buffer(paquete->buffer);
+        respuesta.tiempo = extraer_uint32_buffer(paquete->buffer);
+
+        log_debug(kernel_log_debug, "Recibida respuesta de CPU %d para PID %d. Motivo: %d", cpu->id_cpu, respuesta.pid, respuesta.motivo);
+
+        // 3. Buscar el PCB correspondiente al PID
+        t_pcb* pcb = buscar_pcb_por_pid(respuesta.pid);
+
+        if (pcb == NULL) {
+            log_error(kernel_log, "Error: Recibida respuesta de CPU %d para PID %d que no existe en las colas. Descartando.", cpu->id_cpu, respuesta.pid);
+        } else {
+            // 4. Procesar la respuesta con el PCB encontrado
+            procesar_respuesta_cpu(pcb, respuesta, cpu);
+
+            // 5. Liberar la CPU a menos que se trate de INIT_PROC
+            // Se debe proteger el acceso a la estructura de la CPU
+            if (respuesta.motivo != SYS_INIT_PROC) {
+                pthread_mutex_lock(&cpu->mutex);
+                cpu->proceso_actual = NULL;
+                pthread_mutex_unlock(&cpu->mutex);
+                sem_post(&sem_cpu_libre);
+            }
+        }
+        
+        // 6. Liberar la memoria del paquete recibido
+        destruir_paquete(paquete);
+        
+        // NOTA: Los strings de la respuesta (archivo y dispositivo) se liberan en la función procesar_respuesta_cpu,
+        // lo que es consistente con tu implementación original.
+    }
+
+    return NULL;
+}
+
+t_pcb* buscar_pcb_por_pid(uint32_t pid) {
+    // Buscar en todas las colas
+    t_pcb* encontrado = buscar_en_cola(cola_global_de_pcb, pid);
+    if (!encontrado) encontrado = buscar_en_cola(cola_new, pid);
+    if (!encontrado) encontrado = buscar_en_cola(cola_ready, pid);
+    if (!encontrado) encontrado = buscar_en_cola(cola_susp_ready, pid);
+    if (!encontrado) encontrado = buscar_en_cola(cola_susp_blocked, pid);
+    if (!encontrado) encontrado = buscar_en_cola(cola_blocked, pid);
+    return encontrado;
+}
+
+t_pcb* buscar_en_cola(t_squeue* cola, uint32_t pid) {
+    t_pcb* actual = NULL;
+    
+    // Asumiendo que tienes una forma de iterar directamente
+    for(int i = 0; i < squeue_size(cola); i++) {
+        actual = squeue_get(cola, i);
+        if(actual != NULL && actual->pid == pid) {
+            return actual;
+        }
+    }
+    return NULL;
 }
 
 void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {

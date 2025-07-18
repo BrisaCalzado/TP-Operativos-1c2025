@@ -35,7 +35,7 @@ void* aceptar_conexiones_dispatch(void* _) {
     }
 }
 
-
+/*
 t_pcb* buscar_pcb_por_pid(uint32_t pid) {
     // Buscar en todas las colas
     t_pcb* encontrado = buscar_en_cola(cola_new, pid);
@@ -56,6 +56,8 @@ t_pcb* buscar_en_cola(t_squeue* cola, uint32_t pid) {
     }
     return NULL;
 }
+*/
+
 
     // Procesar el resto de mensajes
     /*

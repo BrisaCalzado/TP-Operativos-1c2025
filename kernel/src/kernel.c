@@ -46,6 +46,7 @@ int main(int argc, char* argv[]) {
     cola_susp_ready = squeue_create();
     cola_susp_blocked = squeue_create();
     cola_blocked = squeue_create();
+    cola_global_de_pcb = squeue_create();
 
     //Inicializar semáforo para planificador de largo plazo
     sem_init(&sem_nuevo_proceso, 0, 0);
@@ -57,6 +58,7 @@ int main(int argc, char* argv[]) {
     //Crear proceso inicial 
     t_pcb* proceso_inicial = crear_pcb(0, archivo_pseudocodigo, tamanio_proceso);    
     squeue_push(cola_new, proceso_inicial); // Agregar a la cola NEW (requerido por el diagrama de estados)
+    squeue_push(cola_global_de_pcb, proceso_inicial);
     sem_post(&sem_nuevo_proceso);  // Notificar al planificador
 
     //Lanzar hilo planificador de largo plazo

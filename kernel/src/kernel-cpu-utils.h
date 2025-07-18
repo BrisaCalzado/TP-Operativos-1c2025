@@ -15,4 +15,6 @@ void registrar_fd(int id_cpu, int fd, bool es_dispatch);
 
 void registrar_nueva_cpu(int fd_dispatch, int fd_interrupt, uint32_t id_cpu);
 
+void* hilo_respuesta_por_cpu(void* args);
+
 #endif

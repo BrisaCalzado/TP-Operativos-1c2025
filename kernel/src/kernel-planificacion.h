@@ -28,6 +28,9 @@ void actualizar_estimacion_rafaga(t_pcb* pcb);
 void enviar_interrupcion_cpu(uint32_t pid, uint32_t id_cpu);
 t_cpu* buscar_cpu_por_id(uint32_t id_cpu);
 
+void* hilo_respuesta_por_cpu(void* args);
+t_pcb* buscar_pcb_por_pid(uint32_t pid);
+t_pcb* buscar_en_cola(t_squeue* cola, uint32_t pid);
 
 
 void syscall_init_proc(char* archivo, uint32_t tamanio);
