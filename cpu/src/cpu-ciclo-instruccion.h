@@ -2,6 +2,7 @@
 #define CPU_CICLO_INSTRUCCION_H_
 
 #include <gestor-cpu.h>
+#include <time.h>
 
 void ciclo_de_instruccion();
 char* fetch(uint32_t pid, uint32_t pc);
@@ -29,6 +30,7 @@ void manejar_syscall_EXIT(uint32_t pid);
 bool validar_parametros(const char* nombre_instruccion, char** partes_instruccion, 
                        int parametros_esperados, uint32_t pid);
 int contar_parametros(char** partes_instruccion);
+uint32_t tiempo_actual_ms();
 
 //Monitores 
 void incrementar_PC();

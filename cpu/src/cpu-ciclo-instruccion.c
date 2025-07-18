@@ -21,10 +21,9 @@ void ciclo_de_instruccion() {
 
         // Si comienza la ejecución de una ráfaga (solo la primera vez que entra)
         if(!rafaga_en_curso) {
-            inicio_rafaga = clock();
+            inicio_rafaga = tiempo_actual_ms();
             rafaga_en_curso = true;
         }
-
 
         // 1. FETCH
         uint32_t pid, pc;
@@ -39,7 +38,7 @@ void ciclo_de_instruccion() {
             ejecutando_cambia_FALSE();
             // Cuando termina la ráfaga por error, calculo la duración y la envío
             if(rafaga_en_curso) {
-                duracion_rafaga = (uint32_t) round(((clock() - inicio_rafaga) / (double)CLOCKS_PER_SEC) * 1000.0);
+                duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
                 enviar_interrupcion_al_kernel(ERROR_PROCESO, duracion_rafaga);
                 rafaga_en_curso = false;
             }
@@ -59,7 +58,7 @@ void ciclo_de_instruccion() {
             ejecutando_cambia_FALSE();
             // Termina ráfaga por error de instrucción
             if(rafaga_en_curso) {
-                duracion_rafaga = (uint32_t) round(((clock() - inicio_rafaga) / (double)CLOCKS_PER_SEC) * 1000.0);
+                duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
                 enviar_interrupcion_al_kernel(ERROR_PROCESO, duracion_rafaga);
                 rafaga_en_curso = false;
             }
@@ -78,7 +77,7 @@ void ciclo_de_instruccion() {
         //Envío mi propia interrupción si tengo un motivo para hacerlo
         // Si hay motivo de devolución (syscall, exit, error, IO, excepto INIT_PROC)
         if (motivo != -1) {
-            duracion_rafaga = (uint32_t) round(((clock() - inicio_rafaga) / (double)CLOCKS_PER_SEC) * 1000.0);
+            duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
             log_debug(cpu_log_debug, "rafaga ejecutada: %d", duracion_rafaga);
             enviar_interrupcion_al_kernel(motivo, duracion_rafaga);
             rafaga_en_curso = false;
@@ -91,7 +90,7 @@ void ciclo_de_instruccion() {
         // 4. CHECK INTERRUPT
         pthread_mutex_lock(&mutex_interrupcion);
         if(interrupcion_recibida) {
-            duracion_rafaga = (uint32_t) round(((clock() - inicio_rafaga) / (double)CLOCKS_PER_SEC) * 1000.0);
+            duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
             log_debug(cpu_log_debug, "Interrupción de Kernel en Ciclo de Instrucciones");
             enviar_interrupcion_al_kernel(INTERRUPCION_SRT, duracion_rafaga);
             interrupcion_recibida = false;
@@ -102,6 +101,7 @@ void ciclo_de_instruccion() {
          
     }
 }
+
 
 char* fetch(uint32_t pid, uint32_t pc) {
     // Crear y enviar solicitud a memoria
@@ -232,6 +232,7 @@ void ejecutar_NOOP(uint32_t pid){
 }
 
 void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
+    usleep(RETARDO_CACHE * 1000); 
 
     // Validar parámetros
     if (!validar_parametros("WRITE", partes_instruccion, 2, pid)) return;
@@ -283,6 +284,7 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
         }
 
         log_error(cpu_log_debug, "PID: %d - Error: no se pudo almacenar página en caché para escritura", pid);
+
         return;
     }
 
@@ -308,6 +310,8 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
 
 void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
     
+    usleep(RETARDO_CACHE * 1000); 
+
     // Validar parámetros
     if (!validar_parametros("READ", partes_instruccion, 2, pid)) return;
 
@@ -487,6 +491,12 @@ int contar_parametros(char** partes_instruccion) {
         contador++;
     }
     return contador;
+}
+
+uint32_t tiempo_actual_ms() {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint32_t)(ts.tv_sec * 1000 + ts.tv_nsec / 1000000);
 }
 
 // Monitores
