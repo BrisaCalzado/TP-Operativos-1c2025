@@ -269,7 +269,7 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
         }
 
         // Almacenar página en caché
-        cache_almacenar_pagina(pid, pagina, dir_fisica);
+        cache_almacenar_pagina(pid, pagina, dir_fisica, dir_logica);
 
         // Reintentar escritura en caché ahora que ya está almacenada
         entrada = cache_buscar_entrada(pid, pagina);
@@ -336,7 +336,7 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
 
         uint32_t dir_fisica = traducir_direccion(dir_logica, pid);
 
-        cache_almacenar_pagina(pid, pagina, dir_fisica); // Guarda en Cache
+        cache_almacenar_pagina(pid, pagina, dir_fisica, dir_logica); // Guarda en Cache
 
         valor_leido = cache_leer_entrada(pid, pagina, tamanio);   
         

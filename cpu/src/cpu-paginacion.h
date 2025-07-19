@@ -55,7 +55,7 @@ typedef struct {
     char* contenido;
     bool modificada;
     bool referencia; 
-    uint32_t dir_fisica;
+    uint32_t dir_logica;
 } t_entrada_cache;
 
 typedef struct {
@@ -78,9 +78,9 @@ int cache_encontrar_victima_clock();
 
 // Operacione básicas
 char *cache_leer_entrada(uint32_t pid, uint32_t pagina, uint32_t tamanio);
-void cache_almacenar_pagina(uint32_t pid, uint32_t pagina, uint32_t dir_fisica);
-void cache_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica);
-void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica);
+void cache_almacenar_pagina(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, uint32_t dir_logica);
+void cache_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, uint32_t dir_logica);
+void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, uint32_t dir_logica);
 
 
 // Modularización

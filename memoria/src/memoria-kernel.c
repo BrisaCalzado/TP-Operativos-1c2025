@@ -102,6 +102,7 @@ void iniciar_proceso(int fd, t_paquete* paquete) {
     nuevo_proceso->cantidad_paginas = cantidad_paginas;
     nuevo_proceso->pid = pid;
     nuevo_proceso->tamanio = tamanio;
+    nuevo_proceso->subidas_mem_prin = 0;
     
 
     // Crear tablas de páginas multinivel

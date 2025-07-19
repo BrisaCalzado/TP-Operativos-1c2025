@@ -3,8 +3,7 @@
 t_cache cache;
 
 // Inicialización y destrucción
-void cache_init(uint32_t entradas, const char *algoritmo)
-{
+void cache_init(uint32_t entradas, const char *algoritmo) {
     if (strcmp(algoritmo, "CLOCK") != 0 && strcmp(algoritmo, "CLOCK-M") != 0)
     {
         log_debug(cpu_log_debug, "Algoritmo de reemplazo de caché no válido: %s", algoritmo);
@@ -20,8 +19,7 @@ void cache_init(uint32_t entradas, const char *algoritmo)
     log_debug(cpu_log_debug, "Caché de páginas inicializada - Entradas: %d, Algoritmo: %s", entradas, algoritmo);
 }
 
-void cache_destroy()
-{
+void cache_destroy() {
     pthread_mutex_lock(&cache.mutex);
 
     for (int i = 0; i < list_size(cache.entradas); i++)
@@ -154,17 +152,17 @@ char *cache_leer_entrada(uint32_t pid, uint32_t pagina, uint32_t tamanio) {
     return valor_leido;    
 }
 
-void cache_almacenar_pagina(uint32_t pid, uint32_t pagina, uint32_t dir_fisica) {
+void cache_almacenar_pagina(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, uint32_t dir_logica) {
     
     // Agregar a caché
     if (list_size(cache.entradas) < cache.cantidad_entradas) {
-        cache_agregar_entrada(pid, pagina, dir_fisica);
+        cache_agregar_entrada(pid, pagina, dir_fisica, dir_logica);
     } else {
-        cache_reemplazar_entrada(pid, pagina, dir_fisica);
+        cache_reemplazar_entrada(pid, pagina, dir_fisica, dir_logica);
     }
 }
 
-void cache_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica) {
+void cache_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, uint32_t dir_logica) {
     pthread_mutex_lock(&cache.mutex);
     
     char* contenido = cache_solicitar_pagina_a_memoria(pid, dir_fisica);
@@ -175,7 +173,7 @@ void cache_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica) {
     nueva->contenido = strdup(contenido);
     nueva->modificada = false;
     nueva->referencia = true;
-    nueva->dir_fisica = dir_fisica;
+    nueva->dir_logica = dir_logica;
 
     list_add(cache.entradas, nueva);
     //LOG OBLIGATORIO
@@ -184,7 +182,7 @@ void cache_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica) {
     pthread_mutex_unlock(&cache.mutex);
 }
 
-void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica) {
+void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, uint32_t dir_logica) {
     int indice_victima;
 
     // Elegir algoritmo
@@ -220,7 +218,7 @@ void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica
     nueva->contenido = strdup(contenido_nuevo);
     nueva->modificada = false;
     nueva->referencia = true;
-    nueva->dir_fisica = dir_fisica;
+    nueva->dir_logica = dir_logica;
 
     list_replace(cache.entradas, indice_victima, nueva);
     log_debug(cpu_log_debug, "PID: %d - Cache Replace - Pagina: %d (Reemplazada)", pid, pagina);
@@ -249,18 +247,14 @@ t_entrada_cache *cache_buscar_entrada(uint32_t pid, uint32_t pagina) {
     return NULL;
 }
 
-void cache_limpiar_por_proceso(uint32_t pid)
-{
+void cache_limpiar_por_proceso(uint32_t pid) {
     pthread_mutex_lock(&cache.mutex);
 
-    for (int i = list_size(cache.entradas) - 1; i >= 0; i--)
-    {
+    for (int i = list_size(cache.entradas) - 1; i >= 0; i--) {
         t_entrada_cache *entrada = list_get(cache.entradas, i);
 
-        if (entrada->pid == pid)
-        {
-            if (entrada->modificada)
-            {
+        if (entrada->pid == pid) {
+            if (entrada->modificada) {
                 cache_escribir_entrada_a_memoria(pid, entrada);
             }
 
@@ -300,10 +294,12 @@ char *cache_solicitar_pagina_a_memoria(uint32_t pid, uint32_t dir_fisica){
 
 void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada) {
     
+    uint32_t dir_fisica = traducir_direccion(entrada->dir_logica, pid);
+
     t_buffer *buffer = crear_buffer();
     cargar_uint32_buffer(buffer, pid);
-    cargar_uint32_buffer(buffer, entrada->dir_fisica);
-    cargar_bytes_buffer(buffer, entrada->contenido, config_paginacion->tam_pagina);
+    cargar_uint32_buffer(buffer, dir_fisica);
+    cargar_bytes_buffer(buffer, entrada->contenido, config_paginacion.tam_pagina);
 
     t_paquete *paquete = crear_paquete(OPCODE_ACTUALIZAR_PAGINA, buffer);
     enviar_paquete(paquete, fd_memoria);
