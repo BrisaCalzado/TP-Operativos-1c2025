@@ -50,17 +50,24 @@ void manejar_fifo() {
     t_pcb* pcb = squeue_peek(cola_new);
     log_debug(kernel_log_debug, "Intentando inicializar proceso PID: %d (tamaño: %u)", pcb->pid, pcb->tamanio_proceso);
     
-    if (solicitar_inicio_a_memoria(pcb->pid, pcb->tamanio_proceso, pcb->archivo_pseudocodigo)) {
+    bool espacio_disponible = true;
+    while(espacio_disponible && !squeue_is_empty(cola_new)) {
+        if (solicitar_inicio_a_memoria(pcb->pid, pcb->tamanio_proceso, pcb->archivo_pseudocodigo)) {
         pcb = squeue_pop(cola_new);
         pcb_cambio_estado(pcb, READY);
         squeue_push(cola_ready, pcb);
         log_debug(kernel_log_debug, "Proceso PID %d encola en READY", pcb->pid);
         evaluar_desalojo_srt(pcb);
         sem_post(&sem_procesos_en_ready);
-    } 
-    else {
-        log_debug(kernel_log_debug, "No hay espacio para PID %d. Esperando liberación...", pcb->pid);
+        } 
+        else {
+            log_debug(kernel_log_debug, "No hay espacio para PID %d. Esperando liberación...", pcb->pid);
+            espacio_disponible = false;
+        }
+
     }
+
+    
 }
 
 void manejar_pmcp() {
