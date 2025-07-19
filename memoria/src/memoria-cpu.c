@@ -26,7 +26,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
 
       switch (paquete->codigo_operacion) {
         case OPCODE_OBTENER_CONFIG_PAG: {
-        log_info(memoria_log, "Recibida solicitud de config_pag");
+        log_debug(memoria_log_debug, "Recibida solicitud de config_pag");
         //preparamos el paquete con la config_pag
                 t_buffer* buffer = crear_buffer();
                 cargar_uint32_buffer(buffer, TAM_PAGINA);
@@ -207,8 +207,24 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
     }
     case OPCODE_ACTUALIZAR_PAGINA: {
         log_debug(memoria_log_debug, "opcode ACTUALIZAR PAGINA RECIBIDO recibido");
-        
+        uint32_t pid = extraer_uint32_buffer(paquete->buffer);
+        uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
+        uint32_t tamanio = 0;
+        char* contenido = extraer_bytes_buffer(paquete->buffer, &tamanio);
 
+        if (dir_fisica % TAM_PAGINA != 0 || tamanio != TAM_PAGINA) {
+            log_error(memoria_log, "Actualización de página: dirección o tamaño inválido. PID %u", pid);
+            free(contenido);
+        break;
+        }
+
+        pthread_mutex_lock(&memoria_global->mutex);
+        memcpy(memoria_global->espacio_usuario + dir_fisica, contenido, TAM_PAGINA);
+        pthread_mutex_unlock(&memoria_global->mutex);
+
+        log_debug(memoria_log_debug, "## PID: %u - Actualizar página - Dir. Física: %u - Tamaño: %u", pid, dir_fisica, TAM_PAGINA);
+
+    // Responder OK
         t_buffer* buffer = crear_buffer();
         cargar_string_buffer(buffer, "OK");
         t_paquete* respuesta = crear_paquete(RESPUESTA_ACTUALIZAR_PAGINA, buffer);

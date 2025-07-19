@@ -94,11 +94,13 @@ int recibir_operacion(int socket_cliente);
 t_buffer* crear_buffer();
 void destruir_buffer (t_buffer* un_buffer);
 void cargar_info_buffer(t_buffer* un_buffer, void* info, int size_info);
+void cargar_bytes_buffer(t_buffer* un_buffer, void* bytes, uint32_t tamanio);
 void cargar_int_buffer(t_buffer* un_buffer, int int_value);
 void cargar_uint32_buffer(t_buffer* un_buffer, uint32_t un_value);
 void cargar_string_buffer(t_buffer* un_buffer, char* un_string);
 void* extraer_info_buffer(t_buffer* un_buffer);
 int extraer_int_buffer(t_buffer* un_buffer);
+char* extraer_bytes_buffer(t_buffer* un_buffer, uint32_t* tamanio);
 uint32_t extraer_uint32_buffer(t_buffer* un_buffer);
 char* extraer_string_buffer(t_buffer* un_buffer);
 

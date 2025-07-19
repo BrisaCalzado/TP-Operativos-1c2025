@@ -13,6 +13,6 @@
 
 
 void* atender_memoria_kernel(int fd_kernel);
-void atender_kernel_iniciar_proceso(int fd, t_paquete* paquete);
+void iniciar_proceso(int fd, t_paquete* paquete);
 
 #endif

@@ -14,7 +14,7 @@ void* atender_memoria_kernel(int fd_kernel) {
     switch (paquete->codigo_operacion) {
         case INICIAR_PROCESO: { 
             log_debug(memoria_log_debug, "reconocio inic proc"); 
-            atender_kernel_iniciar_proceso(fd_kernel, paquete);
+            iniciar_proceso(fd_kernel, paquete);
             close(fd_kernel);
             break;
         }
@@ -75,7 +75,7 @@ void* atender_memoria_kernel(int fd_kernel) {
     return NULL;
 }
 
-void atender_kernel_iniciar_proceso(int fd, t_paquete* paquete) {
+void iniciar_proceso(int fd, t_paquete* paquete) {
     uint32_t pid = extraer_uint32_buffer(paquete->buffer);
     uint32_t tamanio = extraer_uint32_buffer(paquete->buffer);
     char* nombre_archivo = extraer_string_buffer(paquete->buffer);
@@ -119,14 +119,14 @@ void atender_kernel_iniciar_proceso(int fd, t_paquete* paquete) {
         t_entrada_tabla_paginas* entrada = buscar_o_crear_entrada_tabla(nuevo_proceso->tabla_raiz, pagina);
         entrada->frame = marco;
         entrada->presente = 1;
-        inicializar_frame(marco); // opcional: poner en cero el marco físico
+        inicializar_frame(marco); // poner en cero el marco físico
+        nuevo_proceso->subidas_mem_prin++;
     }
 
     // Inicializar métricas y otros campos 
     nuevo_proceso->accesos_tabla_paginas = 0;
     nuevo_proceso->instrucciones_solicitadas = 0;
     nuevo_proceso->bajadas_swap = 0;
-    nuevo_proceso->subidas_mem_prin = 0;
     nuevo_proceso->lecturas_mem = 0;
     nuevo_proceso->escrituras_mem = 0;
 

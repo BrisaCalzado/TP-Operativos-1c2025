@@ -171,7 +171,10 @@ void cargar_uint32_buffer(t_buffer* un_buffer, uint32_t un_value){
 
 void cargar_string_buffer(t_buffer* un_buffer, char* un_string){
 	cargar_info_buffer(un_buffer, un_string, strlen(un_string) + 1);
-} 
+}
+void cargar_bytes_buffer(t_buffer* un_buffer, void* bytes, uint32_t tamanio) {
+    cargar_info_buffer(un_buffer, bytes, tamanio);
+}
 
 void* extraer_info_buffer(t_buffer* un_buffer){
 	if(un_buffer->size == 0){ // el segmentation fault aparece acà no puede extraer el pid y el pc
@@ -209,6 +212,45 @@ void* extraer_info_buffer(t_buffer* un_buffer){
 
 	return info;
 }
+char* extraer_bytes_buffer(t_buffer* un_buffer, uint32_t* tamanio) {
+    // Sacar el tamaño de la info
+    if (un_buffer->size == 0) {
+        printf("\n[ERROR] Al intentar extraer contenido de un t_buffer vacío\n");
+        exit(EXIT_FAILURE);
+    }
+    if (un_buffer->size < 0) {
+        printf("\n[ERROR] El t_buffer contiene un valor negativo\n");
+        exit(EXIT_FAILURE);
+    }
+
+    int size_info;
+    memcpy(&size_info, un_buffer->stream, sizeof(int));
+
+    char* bytes = malloc(size_info);
+    memcpy(bytes, un_buffer->stream + sizeof(int), size_info);
+
+    // Avanzar el stream del buffer, igual que en extraer_info_buffer:
+    int nuevo_size = un_buffer->size - sizeof(int) - size_info;
+    if(nuevo_size == 0){
+        un_buffer->size = 0;
+        free(un_buffer->stream);
+        un_buffer->stream = NULL;
+    } else if(nuevo_size < 0){
+        perror("\n[ERROR_INFO] BUFFER con tamaño negativo");
+        exit(EXIT_FAILURE);
+    } else {
+        void *nuevo_stream = malloc(nuevo_size);
+        memcpy(nuevo_stream, un_buffer->stream + sizeof(int) + size_info, nuevo_size);
+        free(un_buffer->stream);
+        un_buffer->size = nuevo_size;
+        un_buffer->stream = nuevo_stream;
+    }
+
+    // Devolver el tamaño por parámetro
+    *tamanio = size_info;
+    return bytes;
+}
+
 
 int extraer_int_buffer(t_buffer* un_buffer){
 	int* un_entero = extraer_info_buffer(un_buffer);
