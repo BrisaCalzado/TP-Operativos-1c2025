@@ -4,7 +4,6 @@
 void ciclo_de_instruccion() {
     clock_t inicio_rafaga = 0;
     uint32_t duracion_rafaga = 0;
-    bool rafaga_en_curso = false;
 
     while(1) {
         // Verificar si hay proceso en ejecución
@@ -15,14 +14,12 @@ void ciclo_de_instruccion() {
          if(!ejecutando) { 
             usleep(1000);
             // Si no hay proceso ejecutando, reseteo el flag de ráfaga
-            rafaga_en_curso = false;
             continue;
         }
 
         // Si comienza la ejecución de una ráfaga (solo la primera vez que entra)
-        if(!rafaga_en_curso) {
+        if(ejecutando) {
             inicio_rafaga = tiempo_actual_ms();
-            rafaga_en_curso = true;
         }
 
         // 1. FETCH
@@ -35,13 +32,12 @@ void ciclo_de_instruccion() {
         char* instruccion = fetch(pid, pc);
         if(instruccion == NULL) {
             log_debug(cpu_log_debug, "PID: %d - Error al obtener instrucción en PC: %d", pid, pc);
-            ejecutando_cambia_FALSE();
+            
             // Cuando termina la ráfaga por error, calculo la duración y la envío
-            if(rafaga_en_curso) {
-                duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
-                enviar_interrupcion_al_kernel(ERROR_PROCESO, duracion_rafaga);
-                rafaga_en_curso = false;
-            }
+            duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
+            enviar_interrupcion_al_kernel(ERROR_PROCESO, duracion_rafaga);
+            
+            ejecutando_cambia_FALSE();
             continue;
         }
 
@@ -55,13 +51,13 @@ void ciclo_de_instruccion() {
         if(partes == NULL || partes[0] == NULL) {
             log_debug(cpu_log_debug, "PID: %d - Instrucción inválida: %s", pid, instruccion);
             free(instruccion);
-            ejecutando_cambia_FALSE();
+            
             // Termina ráfaga por error de instrucción
-            if(rafaga_en_curso) {
-                duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
-                enviar_interrupcion_al_kernel(ERROR_PROCESO, duracion_rafaga);
-                rafaga_en_curso = false;
-            }
+            
+            duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
+            enviar_interrupcion_al_kernel(ERROR_PROCESO, duracion_rafaga);
+                
+            ejecutando_cambia_FALSE();
             continue;
         }
         // 3. EXECUTE
@@ -80,7 +76,7 @@ void ciclo_de_instruccion() {
             duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
             log_debug(cpu_log_debug, "rafaga ejecutada: %d", duracion_rafaga);
             enviar_interrupcion_al_kernel(motivo, duracion_rafaga);
-            rafaga_en_curso = false;
+            
             if(motivo != SYS_INIT_PROC){
                 ejecutando_cambia_FALSE();  
                 continue;
@@ -95,7 +91,6 @@ void ciclo_de_instruccion() {
             enviar_interrupcion_al_kernel(INTERRUPCION_SRT, duracion_rafaga);
             interrupcion_recibida = false;
             ejecutando_cambia_FALSE();
-            rafaga_en_curso = false;
         }
         pthread_mutex_unlock(&mutex_interrupcion);
          
