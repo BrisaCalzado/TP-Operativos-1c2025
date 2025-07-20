@@ -39,6 +39,8 @@ extern t_log* cpu_log;
 extern t_log* cpu_log_debug;
 extern t_config* cpu_config;
 
+extern sem_t sem_ciclo_instruccion;
+
 extern char* IP_MEMORIA;
 extern char* PUERTO_MEMORIA;  
 extern char* IP_KERNEL;

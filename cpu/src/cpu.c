@@ -42,6 +42,9 @@ int main(int argc, char* argv[]){
     //Inicializacion de CACHE
     cache_init(ENTRADAS_CACHE, REEMPLAZO_CACHE);
 
+    //Inicializar semaforos
+    sem_init(&sem_ciclo_instruccion, 0, 0); 
+
     //Inicializar contexto
     contexto_actual.pid = 0;
     contexto_actual.pc = 0;

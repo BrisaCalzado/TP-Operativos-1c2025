@@ -6,21 +6,14 @@ void ciclo_de_instruccion() {
     uint32_t duracion_rafaga = 0;
 
     while(1) {
-        // Verificar si hay proceso en ejecución
-        pthread_mutex_lock(&contexto_actual.mutex);
-        bool ejecutando = contexto_actual.ejecutando;
-        pthread_mutex_unlock(&contexto_actual.mutex);
- 
-         if(!ejecutando) { 
-            usleep(1000);
-            // Si no hay proceso ejecutando, reseteo el flag de ráfaga
-            continue;
-        }
 
-        // Si comienza la ejecución de una ráfaga (solo la primera vez que entra)
-        if(ejecutando) {
-            inicio_rafaga = tiempo_actual_ms();
-        }
+        // 0. Esperar por un nuevo proceso
+        sem_wait(&sem_ciclo_instruccion);
+
+        // Si comienza la ejecución de una ráfaga
+        inicio_rafaga = tiempo_actual_ms();
+
+        while(1) {
 
         // 1. FETCH
         uint32_t pid, pc;
@@ -93,7 +86,7 @@ void ciclo_de_instruccion() {
             ejecutando_cambia_FALSE();
         }
         pthread_mutex_unlock(&mutex_interrupcion);
-         
+        } 
     }
 }
 

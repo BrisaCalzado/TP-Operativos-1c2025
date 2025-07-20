@@ -25,6 +25,8 @@ t_log* cpu_log;
 t_log* cpu_log_debug;
 t_config* cpu_config;
 
+sem_t sem_ciclo_instruccion;
+
 char* IP_MEMORIA;
 char* PUERTO_MEMORIA;  
 char* IP_KERNEL;

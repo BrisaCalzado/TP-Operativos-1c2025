@@ -20,6 +20,10 @@ void* atender_cpu_kernel_dispatch() {
                 pthread_mutex_unlock(&contexto_actual.mutex);
                 
                 log_debug(cpu_log_debug, "Proceso PID %d asignado a CPU (PC: %d)", pid, pc);
+                
+                // Señalizar al hilo del ciclo de instrucción que hay un nuevo proceso
+                sem_post(&sem_ciclo_instruccion);
+                
                 break;
             }
             default:
