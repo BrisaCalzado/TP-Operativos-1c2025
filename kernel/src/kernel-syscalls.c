@@ -65,6 +65,7 @@ void syscall_init_proc(char* archivo, uint32_t tamanio) {
 
 void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     // 1. Buscar dispositivo IO
+    log_debug(kernel_log_debug, "mileanesa1");
     t_dispositivo_io* disp = buscar_dispositivo_io(dispositivo);//valido dispositivo sino finalizar proceso
     if (disp == NULL) {
         log_error(kernel_log, "Dispositivo %s no encontrado", dispositivo);
@@ -72,6 +73,7 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
         finalizar_proceso(pcb);
         return;
     }
+    log_debug(kernel_log_debug, "mileanesa1");
 
     // 2. Cambiar estado a BLOCKED
     pcb_cambio_estado(pcb, BLOCKED);
@@ -94,6 +96,7 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
         disp->proceso_actual = pcb; //var compartida
         enviar_pedido_a_io(disp, pcb->pid, tiempo);
         log_debug(kernel_log_debug, "PID %d enviado directamente a IO %s", pcb->pid, dispositivo);
+        free(bloqueado);
     }
     pthread_mutex_unlock(&disp->mutex);
 

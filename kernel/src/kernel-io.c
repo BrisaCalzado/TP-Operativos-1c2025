@@ -20,6 +20,7 @@ void* atender_kernel_io(void* fd_io_ptr) {
 
     
     char* nombre_io = extraer_string_buffer(paquete->buffer);
+    destruir_paquete(paquete);
 
     // Crear dispositivo IO y agregar a la lista global
     t_dispositivo_io* nuevo = malloc(sizeof(t_dispositivo_io));
@@ -35,9 +36,34 @@ void* atender_kernel_io(void* fd_io_ptr) {
     pthread_mutex_unlock(&mutex_dispositivos_io);
 
     log_debug(kernel_log_debug, "Se conectó IO: %s", nombre_io);
-    destruir_paquete(paquete);
+    
 
     while(1) {
+        int cod_op = recibir_operacion(fd_io);
+
+        if (cod_op <= 0) { // Desconexión o error (0 es cierre gracioso, -1 es error)
+            log_error(kernel_log, "Desconexión de IO: %s", nombre_io);
+            eliminar_dispositivo_io(nombre_io); // Elimina de lista y desbloquea procesos esperando
+            break;
+        }
+
+        switch (cod_op) {
+            case FIN_IO: {
+                t_paquete* fin = recibir_paquete(fd_io);
+                if (fin) {
+                    manejar_fin_io(nombre_io); // Libera y atiende próximos
+                    destruir_paquete(fin);
+                }
+                break;
+            }
+            default:
+                log_warning(kernel_log, "Operacion desconocida (%d) de IO: %s", cod_op, nombre_io);
+                // No se debe salir, solo registrar el evento
+                break;
+        }
+    }
+
+    /*while(1) {
         t_paquete* fin = recibir_paquete(fd_io);
         if (paquete == NULL) {
             log_error(kernel_log_debug, "Desconexión de Kernel");
@@ -58,7 +84,7 @@ void* atender_kernel_io(void* fd_io_ptr) {
             eliminar_dispositivo_io(nombre_io);
             break;
         }
-    }
+    }*/
 /*    // Ciclo de atención de ese IO
    bool control_key = true;
     while (control_key) {
@@ -154,18 +180,37 @@ void manejar_fin_io(char* nombre_io) {
 
 
 t_dispositivo_io* buscar_dispositivo_io(char* nombre) {
-    t_dispositivo_io* encontrado = NULL;
+    t_dispositivo_io* disp_libre = NULL;
+    t_dispositivo_io* disp_cola_corta = NULL;
+    int cola_mas_corta = -1;
+
     pthread_mutex_lock(&mutex_dispositivos_io);
+
     for (int i = 0; i < list_size(dispositivos_io); i++) {
         t_dispositivo_io* io = list_get(dispositivos_io, i);
         if (strcmp(io->nombre, nombre) == 0) {
-            encontrado = io;
-            break;
+            if (!io->ocupado) {
+                disp_libre = io;
+                break; 
+            } else {
+                int size_cola = squeue_size(io->cola_bloqueados);
+                if (disp_cola_corta == NULL || size_cola < cola_mas_corta) {
+                    disp_cola_corta = io;
+                    cola_mas_corta = size_cola;
+                }
+            }
         }
     }
+
     pthread_mutex_unlock(&mutex_dispositivos_io);
-    return encontrado;
+
+    if (disp_libre != NULL) {
+        return disp_libre;
+    } else {
+        return disp_cola_corta;
+    }
 }
+
 
 void enviar_pedido_a_io(t_dispositivo_io* io, int pid, int duracion) {
     t_buffer* buffer = crear_buffer();
