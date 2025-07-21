@@ -9,18 +9,24 @@ void ciclo_de_instruccion() {
 
         // 0. Esperar por un nuevo proceso
         sem_wait(&sem_ciclo_instruccion);
+        pthread_mutex_lock(&contexto_actual.mutex);
+        contexto_actual.ejecutando = true;
+        pthread_mutex_unlock(&contexto_actual.mutex);
+        log_warning(cpu_log_debug, "paso wait");
 
         // Si comienza la ejecución de una ráfaga
         inicio_rafaga = tiempo_actual_ms();
+        log_warning(cpu_log_debug, "paso wait1 %d", contexto_actual.ejecutando);
 
         while(contexto_actual.ejecutando) {
-
+        log_warning(cpu_log_debug, "paso wait2");
         // 1. FETCH
         uint32_t pid, pc;
         pthread_mutex_lock(&contexto_actual.mutex);
         pid = contexto_actual.pid;
         pc = contexto_actual.pc;
         pthread_mutex_unlock(&contexto_actual.mutex);
+        log_warning(cpu_log_debug, "paso wait3");
 
         char* instruccion = fetch(pid, pc);
         if(instruccion == NULL) {

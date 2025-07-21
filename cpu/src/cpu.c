@@ -83,9 +83,9 @@ int main(int argc, char* argv[]){
     
 
     //Esperar a que terminen
+    pthread_join(hilo_ciclo, NULL);
     pthread_join(hilo_kernel_dispatch, NULL);
     pthread_join(hilo_kernel_interrupt, NULL); 
-    pthread_join(hilo_ciclo, NULL);
 
     // Liberar recursos 
     

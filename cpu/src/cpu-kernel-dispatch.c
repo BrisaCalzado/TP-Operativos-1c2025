@@ -16,13 +16,14 @@ void* atender_cpu_kernel_dispatch() {
                 pthread_mutex_lock(&contexto_actual.mutex);
                 contexto_actual.pid = pid;
                 contexto_actual.pc = pc;
-                contexto_actual.ejecutando = true;
+                //contexto_actual.ejecutando = true;
                 pthread_mutex_unlock(&contexto_actual.mutex);
                 
-                log_debug(cpu_log_debug, "Proceso PID %d asignado a CPU (PC: %d)", pid, pc);
+                log_debug(cpu_log_debug, "Proceso PID %d asignado a CPU %d (PC: %d)", pid, identificador_cpu, pc);
                 
                 // Señalizar al hilo del ciclo de instrucción que hay un nuevo proceso
                 sem_post(&sem_ciclo_instruccion);
+                log_warning(cpu_log_debug, "paso semaforo");
                 
                 break;
             }
