@@ -46,29 +46,39 @@ void *planificador_largo_plazo(void* arg) {
 
 void manejar_fifo() {
     log_debug(kernel_log_debug, "Algoritmo de largo plazo: FIFO");
-
-    t_pcb* pcb = squeue_peek(cola_new);
-    log_debug(kernel_log_debug, "Intentando inicializar proceso PID: %d (tamaño: %u)", pcb->pid, pcb->tamanio_proceso);
     
-    bool espacio_disponible = true;
-    while(espacio_disponible && !squeue_is_empty(cola_new)) {
-        if (solicitar_inicio_a_memoria(pcb->pid, pcb->tamanio_proceso, pcb->archivo_pseudocodigo)) {
-        pcb = squeue_pop(cola_new);
-        pcb_cambio_estado(pcb, READY);
-        squeue_push(cola_ready, pcb);
-        log_debug(kernel_log_debug, "Proceso PID %d encola en READY", pcb->pid);
-        evaluar_desalojo_srt(pcb);
-        sem_post(&sem_procesos_en_ready);
+    // Mientras la cola NEW no esté vacía
+    while (!squeue_is_empty(cola_new)) { 
+        t_pcb* pcb_actual = squeue_peek(cola_new); // <-- Obtener el PCB actual al inicio de CADA iteración
+        log_debug(kernel_log_debug, "Intentando inicializar proceso PID: %d (tamaño: %u)", pcb_actual->pid, pcb_actual->tamanio_proceso);
+
+        // Intentar solicitar inicio a Memoria para el PCB actual
+        if (solicitar_inicio_a_memoria(pcb_actual->pid, pcb_actual->tamanio_proceso, pcb_actual->archivo_pseudocodigo)) {
+            // Si Memoria lo acepta, entonces sí lo removemos de NEW y lo pasamos a READY
+            t_pcb* pcb_procesado = squeue_pop(cola_new); // Se asume que pcb_procesado es el mismo que pcb_actual
+            
+            // Verificación opcional, pero buena práctica:
+            if (pcb_procesado != pcb_actual) {
+                log_error(kernel_log_debug, "Error lógico: PCB peeked no es el mismo que PCB popped!");
+                // Manejar este caso si es un error crítico
+            }
+
+            pcb_cambio_estado(pcb_procesado, READY);
+            squeue_push(cola_ready, pcb_procesado);
+            log_debug(kernel_log_debug, "Proceso PID %d encola en READY", pcb_procesado->pid);
+            evaluar_desalojo_srt(pcb_procesado);
+            sem_post(&sem_procesos_en_ready);
         } 
         else {
-            log_debug(kernel_log_debug, "No hay espacio para PID %d. Esperando liberación...", pcb->pid);
-            espacio_disponible = false;
+            log_debug(kernel_log_debug, "No hay espacio para PID %d. Esperando liberación...", pcb_actual->pid);
+            // Si no hay espacio para el proceso actual, salimos del bucle.
+            // El planificador de largo plazo volverá a intentar en el siguiente ciclo
+            // (cuando se postee sem_espacio_memoria o llegue un nuevo proceso).
+            break; 
         }
-
     }
-
-    
 }
+
 
 void manejar_pmcp() {
     log_debug(kernel_log_debug, "Algoritmo de largo plazo: PMCP");

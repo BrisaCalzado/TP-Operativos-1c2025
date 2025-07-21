@@ -13,7 +13,7 @@ void ciclo_de_instruccion() {
         // Si comienza la ejecución de una ráfaga
         inicio_rafaga = tiempo_actual_ms();
 
-        while(1) {
+        while(contexto_actual.ejecutando) {
 
         // 1. FETCH
         uint32_t pid, pc;
