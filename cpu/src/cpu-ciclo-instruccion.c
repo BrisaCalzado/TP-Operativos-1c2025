@@ -9,89 +9,87 @@ void ciclo_de_instruccion() {
 
         // 0. Esperar por un nuevo proceso
         sem_wait(&sem_ciclo_instruccion);
+        
         pthread_mutex_lock(&contexto_actual.mutex);
         contexto_actual.ejecutando = true;
         pthread_mutex_unlock(&contexto_actual.mutex);
-        log_warning(cpu_log_debug, "paso wait");
 
         // Si comienza la ejecución de una ráfaga
         inicio_rafaga = tiempo_actual_ms();
-        log_warning(cpu_log_debug, "paso wait1 %d", contexto_actual.ejecutando);
 
         while(contexto_actual.ejecutando) {
-        log_warning(cpu_log_debug, "paso wait2");
-        // 1. FETCH
-        uint32_t pid, pc;
-        pthread_mutex_lock(&contexto_actual.mutex);
-        pid = contexto_actual.pid;
-        pc = contexto_actual.pc;
-        pthread_mutex_unlock(&contexto_actual.mutex);
-        log_warning(cpu_log_debug, "paso wait3");
-
-        char* instruccion = fetch(pid, pc);
-        if(instruccion == NULL) {
-            log_debug(cpu_log_debug, "PID: %d - Error al obtener instrucción en PC: %d", pid, pc);
-            
-            // Cuando termina la ráfaga por error, calculo la duración y la envío
-            duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
-            enviar_interrupcion_al_kernel(ERROR_PROCESO, duracion_rafaga);
-            
-            ejecutando_cambia_FALSE();
-            continue;
-        }
-
-        //Log obligatorio
-        log_info(cpu_log, "## PID: %d - FETCH - Program Counter: %d", pid, pc);
-
-        // 2. DECODE  
-
-        char** partes = string_split(instruccion, " "); //Divide la instrucción (ej. "WRITE 8 Hola") en partes: ["WRITE", "8", "Hola", NULL]
         
-        if(partes == NULL || partes[0] == NULL) {
-            log_debug(cpu_log_debug, "PID: %d - Instrucción inválida: %s", pid, instruccion);
-            free(instruccion);
+            // 1. FETCH
+            uint32_t pid, pc;
+            pthread_mutex_lock(&contexto_actual.mutex);
+            pid = contexto_actual.pid;
+            pc = contexto_actual.pc;
+            pthread_mutex_unlock(&contexto_actual.mutex);
             
-            // Termina ráfaga por error de instrucción
-            
-            duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
-            enviar_interrupcion_al_kernel(ERROR_PROCESO, duracion_rafaga);
+            char* instruccion = fetch(pid, pc);
+            if(instruccion == NULL) {
+                log_debug(cpu_log_debug, "PID: %d - Error al obtener instrucción en PC: %d", pid, pc);
                 
-            ejecutando_cambia_FALSE();
-            continue;
-        }
-        // 3. EXECUTE
-        t_motivo_devolucion motivo = -1; //valor por defecto - no hay motivos para interrumpir
-
-        execute(partes, &motivo);
-
-        // Liberar recursos
-        free(instruccion);
-        string_array_free(partes); 
-
-
-        //Envío mi propia interrupción si tengo un motivo para hacerlo
-        // Si hay motivo de devolución (syscall, exit, error, IO, excepto INIT_PROC)
-        if (motivo != -1) {
-            duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
-            log_debug(cpu_log_debug, "rafaga ejecutada: %d", duracion_rafaga);
-            enviar_interrupcion_al_kernel(motivo, duracion_rafaga);
-            
-            if(motivo != SYS_INIT_PROC){
-                ejecutando_cambia_FALSE();  
+                // Cuando termina la ráfaga por error, calculo la duración y la envío
+                duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
+                enviar_interrupcion_al_kernel(ERROR_PROCESO, duracion_rafaga);
+                
+                ejecutando_cambia_FALSE();
                 continue;
             }
-        }
 
-        // 4. CHECK INTERRUPT
-        pthread_mutex_lock(&mutex_interrupcion);
-        if(interrupcion_recibida) {
-            duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
-            log_debug(cpu_log_debug, "Interrupción de Kernel en Ciclo de Instrucciones");
-            enviar_interrupcion_al_kernel(INTERRUPCION_SRT, duracion_rafaga);
-            interrupcion_recibida = false;
-            ejecutando_cambia_FALSE();
-        }
-        pthread_mutex_unlock(&mutex_interrupcion);
+            //Log obligatorio
+            log_info(cpu_log, "## PID: %d - FETCH - Program Counter: %d", pid, pc);
+
+            // 2. DECODE  
+
+            char** partes = string_split(instruccion, " "); //Divide la instrucción (ej. "WRITE 8 Hola") en partes: ["WRITE", "8", "Hola", NULL]
+            
+            if(partes == NULL || partes[0] == NULL) {
+                log_debug(cpu_log_debug, "PID: %d - Instrucción inválida: %s", pid, instruccion);
+                free(instruccion);
+                
+                // Termina ráfaga por error de instrucción
+                
+                duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
+                enviar_interrupcion_al_kernel(ERROR_PROCESO, duracion_rafaga);
+                    
+                ejecutando_cambia_FALSE();
+                continue;
+            }
+            // 3. EXECUTE
+            t_motivo_devolucion motivo = -1; //valor por defecto - no hay motivos para interrumpir
+
+            execute(partes, &motivo);
+
+            // Liberar recursos
+            free(instruccion);
+            string_array_free(partes); 
+
+
+            //Envío mi propia interrupción si tengo un motivo para hacerlo
+            // Si hay motivo de devolución (syscall, exit, error, IO, excepto INIT_PROC)
+            if (motivo != -1) {
+                duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
+                log_debug(cpu_log_debug, "rafaga ejecutada: %d", duracion_rafaga);
+                enviar_interrupcion_al_kernel(motivo, duracion_rafaga);
+                
+                if(motivo != SYS_INIT_PROC){
+                    ejecutando_cambia_FALSE();  
+                    continue;
+                }
+            }
+
+            // 4. CHECK INTERRUPT
+            pthread_mutex_lock(&mutex_interrupcion);
+            if(interrupcion_recibida) {
+                duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
+                log_debug(cpu_log_debug, "Interrupción de Kernel en Ciclo de Instrucciones");
+                enviar_interrupcion_al_kernel(INTERRUPCION_SRT, duracion_rafaga);
+                interrupcion_recibida = false;
+                ejecutando_cambia_FALSE();
+            }
+            pthread_mutex_unlock(&mutex_interrupcion);
         } 
     }
 }
@@ -137,24 +135,30 @@ void enviar_interrupcion_al_kernel(t_motivo_devolucion motivo, uint32_t duracion
     t_buffer* buffer = crear_buffer();
     
     // Cargar los datos necesarios para la respuesta
+    pthread_mutex_lock(&contexto_actual.mutex);
     cargar_uint32_buffer(buffer, contexto_actual.pid);  // PID del proceso
     cargar_uint32_buffer(buffer, contexto_actual.pc);// PC actualizado
+    pthread_mutex_unlock(&contexto_actual.mutex);
     cargar_uint32_buffer(buffer, motivo);  // Motivo (para SJF con desalojo)
     cargar_uint32_buffer(buffer, duracion_rafaga);  //Duración de ráfaga
 
      // Agregar campos que el kernel espera (aunque no siempre se usen)
     switch (motivo) {
         case SYS_INIT_PROC:
+            pthread_mutex_lock(&contexto_actual.mutex);
             cargar_string_buffer(buffer, contexto_actual.nombre_archivo); 
             cargar_uint32_buffer(buffer, contexto_actual.tamanio);
+            pthread_mutex_unlock(&contexto_actual.mutex);
             cargar_string_buffer(buffer, ""); 
             cargar_uint32_buffer(buffer, 0);
             break;
         case INTERRUPCION_IO:
             cargar_string_buffer(buffer, ""); 
             cargar_uint32_buffer(buffer, 0);
+            pthread_mutex_lock(&contexto_actual.mutex);
             cargar_string_buffer(buffer, contexto_actual.dispositivo); 
             cargar_uint32_buffer(buffer, contexto_actual.tiempo_io);
+            pthread_mutex_unlock(&contexto_actual.mutex);
             break;
         default: // por si es exit o dump memory q no tienen ningun parametro
             cargar_string_buffer(buffer, ""); // campo archivo
@@ -186,7 +190,9 @@ const char* motivo_a_string(t_motivo_devolucion motivo) {
 
 void execute(char** partes_instruccion, t_motivo_devolucion* motivo) {
     char* operacion = partes_instruccion[0];
+    pthread_mutex_lock(&contexto_actual.mutex);
     uint32_t pid = contexto_actual.pid;
+    pthread_mutex_unlock(&contexto_actual.mutex);
     bool pc_fue_modificado = false;
 
     if (strcmp(operacion, "NOOP") == 0) {

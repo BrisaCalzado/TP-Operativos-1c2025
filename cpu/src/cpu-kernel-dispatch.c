@@ -16,7 +16,6 @@ void* atender_cpu_kernel_dispatch() {
                 pthread_mutex_lock(&contexto_actual.mutex);
                 contexto_actual.pid = pid;
                 contexto_actual.pc = pc;
-                //contexto_actual.ejecutando = true;
                 pthread_mutex_unlock(&contexto_actual.mutex);
                 
                 log_debug(cpu_log_debug, "Proceso PID %d asignado a CPU %d (PC: %d)", pid, identificador_cpu, pc);
@@ -34,8 +33,3 @@ void* atender_cpu_kernel_dispatch() {
     }
     return NULL;
 }
-
-
-
-
-

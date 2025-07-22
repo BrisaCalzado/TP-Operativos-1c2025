@@ -20,8 +20,7 @@ int main(int argc, char* argv[]){
 
     log_debug(cpu_log_debug, "CPU %d iniciada", identificador_cpu);
 
-    char ruta_config[100];
-    sprintf(ruta_config, "configs/cpu%d.config", identificador_cpu);
+    char* ruta_config = argv[2];
     cpu_config = iniciar_config(ruta_config);
     
     IP_MEMORIA = config_get_string_value(cpu_config, "IP_MEMORIA");
