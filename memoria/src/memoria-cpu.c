@@ -16,13 +16,13 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
   
   while (control_key) {
         
-      log_debug(memoria_log_debug, "Esperando operación de CPU (fd=%d)", fd_cpu);
+      //log_debug(memoria_log_debug, "Esperando operación de CPU (fd=%d)", fd_cpu);
       t_paquete* paquete = recibir_paquete(fd_cpu);
       if (!paquete) {
       log_error(memoria_log, "Desconexion de CPU o error en recibir_paquete");
       //op_code cod_op = recibir_operacion(cliente_fd);
       break;}
-      log_debug(memoria_log_debug, "Recibido paquete de CPU (fd=%d)", fd_cpu);
+      //log_debug(memoria_log_debug, "Recibido paquete de CPU (fd=%d)", fd_cpu);
 
       switch (paquete->codigo_operacion) {
         case OPCODE_OBTENER_CONFIG_PAG: {
@@ -42,7 +42,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
       //Acceso a tabla de Paginas
         case OPCODE_OBTENER_MARCO:{
           log_debug(memoria_log_debug, "opcode obtener marco recibido");
-          log_debug(memoria_log_debug, "Tamaño de buffer recibido: %d, opcode: %d", paquete->buffer->size, paquete->codigo_operacion);
+          //log_debug(memoria_log_debug, "Tamaño de buffer recibido: %d, opcode: %d", paquete->buffer->size, paquete->codigo_operacion);
 
           uint32_t pid = extraer_uint32_buffer(paquete->buffer);
           uint32_t  indices[CANTIDAD_NIVELES];
@@ -59,6 +59,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
           destruir_paquete(paquete);
         break;
         }
+
         case OPCODE_OBTENER_INSTRUCCION: {
         log_debug(memoria_log_debug, "opcode obtener instruccion recibido");
     
@@ -94,10 +95,6 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         
         log_debug(memoria_log_debug, "opcode LEER_PAGINA recibido");
 
-        /* if(!paq) {
-            log_error(memoria_log_debug, "No se pudo recibir paquete de CPU");
-            break;
-        } */
         uint32_t pid = extraer_uint32_buffer(paquete->buffer);
         uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
         uint32_t tamanio = extraer_uint32_buffer(paquete->buffer);
@@ -179,15 +176,18 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
 
         size_t tamanio = strlen(dato);
 
+        t_proceso_memoria* proceso = buscar_proceso(pid);
+
         pthread_mutex_lock(&memoria_global->mutex);
 
         // Validar que el rango esté dentro del espacio de usuario
-        if (dir_fisica + tamanio > memoria_global->frames_totales * TAM_PAGINA) {
-            log_error(memoria_log_debug, "WRITE fuera de rango! PID: %u", pid);
-            pthread_mutex_unlock(&memoria_global->mutex);
-            free(dato);
-            break;
+        if (!proceso || dir_fisica + tamanio > proceso->tamanio) {
+        log_error(memoria_log_debug, "WRITE fuera de rango! PID: %u", pid);
+        pthread_mutex_unlock(&memoria_global->mutex);
+        free(dato);
+        break;
         }
+
 
         // Escritura
         memcpy(memoria_global->espacio_usuario + dir_fisica, dato, tamanio);
@@ -195,7 +195,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         // Log obligatorio
         log_info(memoria_log, "## PID: %u - Escritura - Dir. Física: %u - Tamaño: %zu", pid, dir_fisica, tamanio);
 
-        t_proceso_memoria* proceso = buscar_proceso(pid);
+        //t_proceso_memoria* proceso = buscar_proceso(pid);
         if (proceso) {
         proceso->escrituras_mem++;
         }
@@ -205,8 +205,9 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         break;
     
     }
+
     case OPCODE_ACTUALIZAR_PAGINA: {
-        log_debug(memoria_log_debug, "opcode ACTUALIZAR PAGINA RECIBIDO recibido");
+        log_warning(memoria_log_debug, "opcode ACTUALIZAR PAGINA RECIBIDO recibido");
         uint32_t pid = extraer_uint32_buffer(paquete->buffer);
         uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
         uint32_t tamanio = 0;
@@ -258,11 +259,14 @@ int obtener_frame_multinivel(t_tabla_pagina* tabla_raiz, uint32_t* indices, uint
 
         if (nivel == CANTIDAD_NIVELES - 1) {
             t_entrada_tabla_paginas* entrada = &actual->entradas[idx];
-            if (entrada->presente && entrada->frame >= 0)
+            if (entrada->presente && entrada->frame >= 0) {
+            log_debug(memoria_log_debug, "PID %u - Acceso a página %d -> Frame: %d, Presente: %d",
+          pid, idx, entrada->frame, entrada->presente);
                 return entrada->frame;
-            else
+            
+            }else
                 return -1; // Página no presente
-        } else {
+        }else {
             if (!actual->entradas[idx].subtabla)
                 return -1; // Tabla vacía
             actual = actual->entradas[idx].subtabla;

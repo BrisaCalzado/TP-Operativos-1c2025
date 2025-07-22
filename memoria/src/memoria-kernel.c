@@ -110,6 +110,8 @@ void iniciar_proceso(int fd, t_paquete* paquete) {
     // Asignar marcos físicos a cada página del proceso
     for (uint32_t pagina = 0; pagina < cantidad_paginas; pagina++) {
         int marco = asignar_frame_libre(pid,pagina); // busca en el  CUADRO DE FRMAES
+        log_debug(memoria_log_debug, "PID: %u - Página %d asignada al frame %d", pid, pagina, marco);
+
         if (marco == -1) {
             log_error(memoria_log, "No hay marcos libres al crear proceso PID %d", pid);
             // Podrías liberar recursos y avisar error
@@ -122,6 +124,9 @@ void iniciar_proceso(int fd, t_paquete* paquete) {
         entrada->presente = 1;
         inicializar_frame(marco); // poner en cero el marco físico
         nuevo_proceso->subidas_mem_prin++;
+        log_debug(memoria_log_debug, "PID %u - Entrada obtenida para página %d -> %p", pid, pagina, (void*)entrada);
+        log_debug(memoria_log_debug, "PID %u - Entrada[%d] -> frame: %d, presente: %d",
+          pid, pagina, entrada->frame, entrada->presente);
     }
 
     // Inicializar métricas y otros campos 

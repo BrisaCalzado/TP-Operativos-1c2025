@@ -232,7 +232,7 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
     if (!validar_parametros("WRITE", partes_instruccion, 2, pid)) return;
 
     // Parsear parámetros
-    uint32_t dir_logica = strtol(partes_instruccion[1], NULL, 16);  // dirección lógica (hex)
+    uint32_t dir_logica = strtol(partes_instruccion[1], NULL, 10);  // dirección lógica (DEC)
     char* dato = partes_instruccion[2];  // cadena a escribir
 
     // Calcular número de página y desplazamiento
@@ -310,7 +310,7 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
     if (!validar_parametros("READ", partes_instruccion, 2, pid)) return;
 
     // Parsear parámetros
-    uint32_t dir_logica = strtol(partes_instruccion[1], NULL, 16); // Hexadecimal
+    uint32_t dir_logica = strtol(partes_instruccion[1], NULL, 10); // decimal
     uint32_t tamanio = atoi(partes_instruccion[2]); // Tamaño a leer
 
     // Obtener número de página 

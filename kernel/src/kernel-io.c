@@ -174,6 +174,8 @@ void manejar_fin_io(char* nombre_io) {
         log_debug(kernel_log_debug, "chau4");
         io->ocupado = false;
         log_debug(kernel_log_debug, "IO %s quedó libre", io->nombre);
+        sem_post(&sem_espacio_memoria);
+        sem_post(&sem_nuevo_proceso);
     }
     pthread_mutex_unlock(&io->mutex);
 }
