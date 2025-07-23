@@ -155,22 +155,27 @@ char *cache_leer_entrada(uint32_t pid, uint32_t pagina, uint32_t tamanio) {
 }
 
 void cache_almacenar_pagina(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, uint32_t dir_logica) {
+    log_debug(cpu_log_debug, "dir fisica %d almacenar pagina", dir_fisica);
     
     // Agregar a caché
     if (list_size(cache.entradas) < cache.cantidad_entradas) {
+        log_debug(cpu_log_debug, "agregando entrada");
         cache_agregar_entrada(pid, pagina, dir_fisica, dir_logica);
     } else {
+        log_debug(cpu_log_debug, "reemplazando entrada");
         cache_reemplazar_entrada(pid, pagina, dir_fisica, dir_logica);
     }
     return;
 }
 
 void cache_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, uint32_t dir_logica) {
-    pthread_mutex_lock(&cache.mutex);
+    log_debug(cpu_log_debug, "dir fisica %d agregar entrada", dir_fisica);
     
     char* contenido = cache_solicitar_pagina_a_memoria(pid, dir_fisica);
 
     t_entrada_cache *nueva = malloc(sizeof(t_entrada_cache));
+
+    pthread_mutex_lock(&cache.mutex);
     nueva->pid = pid;
     nueva->pagina = pagina;
     nueva->contenido = strdup(contenido);
@@ -188,13 +193,20 @@ void cache_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, u
 
 void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, uint32_t dir_logica) {
     int indice_victima;
+    log_debug(cpu_log_debug, "dir fisica %d reemplazar entrada", dir_fisica);
+
 
     // Elegir algoritmo
     if (strcmp(cache.algoritmo_reemplazo, "CLOCK") == 0) {
+        log_debug(cpu_log_debug, "buscando victima");
         indice_victima = cache_encontrar_victima_clock();
+        log_debug(cpu_log_debug, "Victima %d", indice_victima);
+
     }
     if (strcmp(cache.algoritmo_reemplazo, "CLOCK-M") == 0) {
+        log_debug(cpu_log_debug, "buscando victima");
         indice_victima = cache_encontrar_victima_clock_m();
+        log_debug(cpu_log_debug, "Victima %d", indice_victima);
     }
 
     if (indice_victima == -1) {
@@ -207,11 +219,14 @@ void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica
     pthread_mutex_unlock(&cache.mutex);
     
     if (victima->modificada) { 
+        log_debug(cpu_log_debug, "escribiendo entrada en memora");
         cache_escribir_entrada_a_memoria(victima->pid, victima);
     }
 
     free(victima->contenido);
     free(victima);
+    
+    log_debug(cpu_log_debug, "dir fisica %d reemplazar entrada 2", dir_fisica);
 
     char* contenido_nuevo = cache_solicitar_pagina_a_memoria(pid, dir_fisica);
 
@@ -277,6 +292,8 @@ void cache_limpiar_por_proceso(uint32_t pid) {
 // Con Memoria
 
 char *cache_solicitar_pagina_a_memoria(uint32_t pid, uint32_t dir_fisica){
+    log_debug(cpu_log_debug, "dir fisica %d solicitada a memoria", dir_fisica);
+    
     t_buffer *buffer = crear_buffer();
     cargar_uint32_buffer(buffer, pid);
     cargar_uint32_buffer(buffer, dir_fisica);
@@ -301,21 +318,29 @@ char *cache_solicitar_pagina_a_memoria(uint32_t pid, uint32_t dir_fisica){
 void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada) {
     
     uint32_t dir_fisica = traducir_direccion(entrada->dir_logica, pid);
+    log_debug(cpu_log_debug, "se tradujo direccion");
+
+    log_debug(cpu_log_debug, "dir fisica %d escrita a memoria", dir_fisica);
 
     t_buffer *buffer = crear_buffer();
     cargar_uint32_buffer(buffer, pid);
     cargar_uint32_buffer(buffer, dir_fisica);
     cargar_bytes_buffer(buffer, entrada->contenido, config_paginacion.tam_pagina);
+    log_debug(cpu_log_debug, "buffer creado");
 
     t_paquete *paquete = crear_paquete(OPCODE_ACTUALIZAR_PAGINA, buffer);
     enviar_paquete(paquete, fd_memoria);
     destruir_paquete(paquete);
+    log_debug(cpu_log_debug, "paquete enviado");
 
     pthread_mutex_lock(&cache.mutex);
     entrada->modificada = false;
-    pthread_mutex_lock(&cache.mutex);
+    pthread_mutex_unlock(&cache.mutex);
 
+    log_debug(cpu_log_debug, "esperando paquete");
     t_paquete* respuesta = recibir_paquete(fd_memoria);
+    log_debug(cpu_log_debug, "recibi paquete");
+
     if(respuesta && respuesta->codigo_operacion == RESPUESTA_ACTUALIZAR_PAGINA){
         log_debug(cpu_log_debug, "pagina actualizada para PID %d", pid);
         destruir_paquete(respuesta);

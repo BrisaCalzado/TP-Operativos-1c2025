@@ -40,7 +40,7 @@ uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
     uint32_t nro_pagina = (uint32_t)floor(dir_logica / config_paginacion.tam_pagina);
     uint32_t desplazamiento = dir_logica % config_paginacion.tam_pagina;
     log_debug(cpu_log_debug,
-    "PID: %d - Dirección lógica: %u - Página: %u - Offset: %u",
+    "PID: %d - Dirección lógica: %d - Página: %d - Offset: %d",
     pid, dir_logica, nro_pagina, desplazamiento);
    
     // 2. Consultar TLB 
@@ -86,7 +86,7 @@ uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
     
     // 4. Calcular dirección física
     uint32_t dir_fisica = (marco * config_paginacion.tam_pagina) + desplazamiento;
-    log_debug(cpu_log_debug, " PID: %u, Dir física: %u",pid, dir_fisica);
+    log_debug(cpu_log_debug, " PID: %d, Dir física: %d",pid, dir_fisica);
     
     //LOG OBLIGATORIO
     log_info(cpu_log, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, nro_pagina, marco);

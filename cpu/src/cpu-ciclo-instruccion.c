@@ -307,7 +307,7 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
     enviar_paquete(paquete, fd_memoria);
     destruir_paquete(paquete);
 
-    log_info(cpu_log, "PID: %d - WRITE - Dirección física: %x - Valor: %s", pid, dir_fisica, dato);
+    log_info(cpu_log, "PID: %d - WRITE - Dirección física: %d - Valor: %s", pid, dir_fisica, dato);
 }
 
 void ejecutar_READ(uint32_t pid, char** partes_instruccion) {

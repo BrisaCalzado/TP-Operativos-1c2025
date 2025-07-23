@@ -99,6 +99,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
         uint32_t tamanio = extraer_uint32_buffer(paquete->buffer);
         destruir_paquete(paquete);
+        
 
         // Validaciones
         if(tamanio != TAM_PAGINA) {
