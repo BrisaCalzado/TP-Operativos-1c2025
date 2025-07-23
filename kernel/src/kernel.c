@@ -14,7 +14,8 @@ int main(int argc, char* argv[]) {
     pthread_mutex_t mutex_dispositivos_io;
 
     //Configuración
-    kernel_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/kernel/kernel_config.config"); 
+    char* ruta_config = argv[3];
+    kernel_config = iniciar_config(ruta_config); 
     
     //Logs
     kernel_log = iniciar_logger("kernel.log", "KERNEL_LOG", 1, LOG_LEVEL_INFO);
