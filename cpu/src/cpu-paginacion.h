@@ -88,7 +88,7 @@ t_entrada_cache *cache_buscar_entrada(uint32_t pid, uint32_t pagina);
 void cache_limpiar_por_proceso(uint32_t pid);
 
 // Con Memoria
-char* cache_solicitar_pagina_a_memoria(uint32_t pid, uint32_t dir_fisica);
+char* cache_solicitar_pagina_a_memoria(uint32_t pid, uint32_t dir_fisica, uint32_t dir_logica);
 void cache_actualizar_memoria(uint32_t pid);
 void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada);
 
