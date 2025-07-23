@@ -17,6 +17,7 @@ void cache_init(uint32_t entradas, const char *algoritmo) {
     cache.puntero_clock = 0;
 
     log_debug(cpu_log_debug, "Caché de páginas inicializada - Entradas: %d, Algoritmo: %s", entradas, algoritmo);
+    return;
 }
 
 void cache_destroy() {
@@ -35,6 +36,7 @@ void cache_destroy() {
     pthread_mutex_destroy(&cache.mutex);
 
     log_debug(cpu_log_debug, "Caché de páginas destruida correctamente");
+    return;
 }
 
 // Algoritmos
@@ -160,6 +162,7 @@ void cache_almacenar_pagina(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, 
     } else {
         cache_reemplazar_entrada(pid, pagina, dir_fisica, dir_logica);
     }
+    return;
 }
 
 void cache_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, uint32_t dir_logica) {
@@ -180,6 +183,7 @@ void cache_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, u
     log_info(cpu_log, "PID: %d - Cache Add - Pagina: %d", pid, pagina);
 
     pthread_mutex_unlock(&cache.mutex);
+    return;
 }
 
 void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, uint32_t dir_logica) {
@@ -226,6 +230,7 @@ void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica
     // avanzar ptro para la proxima búsqueda
     cache.puntero_clock = (cache.puntero_clock + 1) % cache.cantidad_entradas;
     pthread_mutex_unlock(&cache.mutex);
+    return;
 }
 
 // Modularización
@@ -265,6 +270,7 @@ void cache_limpiar_por_proceso(uint32_t pid) {
     }
 
     pthread_mutex_unlock(&cache.mutex);
+    return;
 }
 
 
@@ -317,6 +323,7 @@ void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada) {
 
     // Log obligatotio
     log_info(cpu_log, "PID: %d - Memory Update - Página: %d", pid, entrada->pagina);
+    return;
 }
 
 
@@ -335,4 +342,5 @@ void cache_actualizar_memoria(uint32_t pid)
     }
 
     pthread_mutex_unlock(&cache.mutex);
+    return;
 }

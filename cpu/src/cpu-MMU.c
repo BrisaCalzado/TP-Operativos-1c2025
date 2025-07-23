@@ -7,7 +7,6 @@ void obtener_config_paginacion_memoria() {
     t_paquete* paquete = crear_paquete(OPCODE_OBTENER_CONFIG_PAG, NULL);
     enviar_paquete(paquete,fd_memoria);
     destruir_paquete(paquete);
-    //enviar_codigo(fd_memoria, OPCODE_OBTENER_CONFIG_PAG);
 
     log_debug(cpu_log_debug, "Esperando paquete config_pag de memoria");
     t_paquete* respuesta = recibir_paquete(fd_memoria);
