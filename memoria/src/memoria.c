@@ -31,7 +31,8 @@ int main(int argc, char* argv[]) {
     memoria_log = iniciar_logger("memoria.log", "MEMORIA_LOG", 1, LOG_LEVEL_INFO);
     memoria_log_debug = iniciar_logger("memoria-debugging.log", "MEMORIA_LOG", 1, LOG_LEVEL_DEBUG);
 
-    memoria_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/memoria/memoria_config.config"); 
+    char* ruta_config = argv[1];
+    memoria_config = iniciar_config(ruta_config);
 
     PUERTO_ESCUCHA  = config_get_string_value(memoria_config, "PUERTO_ESCUCHA");
     TAM_MEMORIA = config_get_int_value(memoria_config, "TAM_MEMORIA");
