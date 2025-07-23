@@ -173,6 +173,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         uint32_t pid = extraer_uint32_buffer(paquete->buffer);
         uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
         char* dato = extraer_string_buffer(paquete->buffer);
+        log_debug(memoria_log_debug, "WRITE - pid:%d dir_fisica:%d dato:%s", pid, dir_fisica, dato);
 
         size_t tamanio = strlen(dato);
 
@@ -181,14 +182,14 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         pthread_mutex_lock(&memoria_global->mutex);
 
         // Validar que el rango esté dentro del espacio de usuario
-        if (!proceso || dir_fisica + tamanio > proceso->tamanio) {
+        if (!proceso || dir_fisica + tamanio > TAM_MEMORIA) {
         log_error(memoria_log_debug, "WRITE fuera de rango! PID: %u", pid);
         pthread_mutex_unlock(&memoria_global->mutex);
         free(dato);
         break;
         }
 
-
+        log_debug(memoria_log_debug, "memcpy a offset %u, tamaño %zu, dato: %s", dir_fisica, tamanio, dato);
         // Escritura
         memcpy(memoria_global->espacio_usuario + dir_fisica, dato, tamanio);
 

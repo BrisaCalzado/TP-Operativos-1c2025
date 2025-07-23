@@ -74,7 +74,7 @@ bool cargar_proceso_de_swap(t_proceso_memoria* proceso) {
         }
 
         // Leer desde swap al marco de memoria principal
-        fseek(archivo_swap, entrada->swap_offset, SEEK_SET);
+        fseek(archivo_swap, entrada->swap_offset * TAM_PAGINA, SEEK_SET);
         fread(memoria_global->espacio_usuario + frame * TAM_PAGINA, 1, TAM_PAGINA, archivo_swap);
 
         // Actualizar la entrada
