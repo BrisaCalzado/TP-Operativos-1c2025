@@ -241,6 +241,8 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
     uint32_t dir_logica = strtol(partes_instruccion[1], NULL, 10);  // dirección lógica (DEC)
     char* dato = partes_instruccion[2];  // cadena a escribir
 
+    log_info(cpu_log, "## PID: %d - Ejecutando: WRITE - Dir. Lógica: %d - Dato: %s", pid, dir_logica, dato);
+
     // Calcular número de página y desplazamiento
     uint32_t pagina = dir_logica / config_paginacion.tam_pagina;
     uint32_t desplazamiento = dir_logica % config_paginacion.tam_pagina;
@@ -318,6 +320,8 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
     // Parsear parámetros
     uint32_t dir_logica = strtol(partes_instruccion[1], NULL, 10); // decimal
     uint32_t tamanio = atoi(partes_instruccion[2]); // Tamaño a leer
+
+    log_info(cpu_log, "## PID: %d - Ejecutando: READ - Dir. Lógica: %d - Tamaño: %d", pid, dir_logica, tamanio);
 
     // Obtener número de página 
     uint32_t pagina = dir_logica / config_paginacion.tam_pagina;
@@ -437,6 +441,8 @@ void manejar_syscall_IO(uint32_t pid, char** partes_instruccion) {
 
     if (!validar_parametros("IO", partes_instruccion, 2, pid)) return;
 
+    log_info(cpu_log, "## PID: %d - Ejecutando: SYSCAL IO - Dispositivo: %s - Tiempo: %d", pid, strdup(partes_instruccion[1]), atoi(partes_instruccion[2]));
+
     pthread_mutex_lock(&contexto_actual.mutex);
     contexto_actual.dispositivo = strdup(partes_instruccion[1]);
     contexto_actual.tiempo_io = atoi(partes_instruccion[2]);
@@ -448,6 +454,8 @@ void manejar_syscall_INIT_PROC(uint32_t pid, char** partes_instruccion) {
     
     if (!validar_parametros("INIT_PROC", partes_instruccion, 2, pid)) return;
 
+    log_info(cpu_log, "## PID: %d - Ejecutando: SYSCAL INIT_PROC - Archivo: %s - Tamanio: %d", pid, strdup(partes_instruccion[1]), atoi(partes_instruccion[2]));
+
     pthread_mutex_lock(&contexto_actual.mutex);
     contexto_actual.nombre_archivo = strdup(partes_instruccion[1]);
     contexto_actual.tamanio = atoi(partes_instruccion[2]);
@@ -455,12 +463,18 @@ void manejar_syscall_INIT_PROC(uint32_t pid, char** partes_instruccion) {
 }
 
 void manejar_syscall_DUMP_MEMORY(uint32_t pid){
+
+    log_info(cpu_log, "## PID: %d - Ejecutando: SYSCAL DUMP_MEMORY", pid);
+
     if(config_paginacion.cache_habilitada) {
         cache_actualizar_memoria(pid);
     }
 }
 
 void manejar_syscall_EXIT(uint32_t pid){
+
+    log_info(cpu_log, "## PID: %d - Ejecutando: SYSCAL EXIT", pid);
+
     if(config_paginacion.cache_habilitada) {
         cache_limpiar_por_proceso(pid);
     }
