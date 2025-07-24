@@ -18,6 +18,7 @@
 #include<semaphore.h>
 #include <math.h>
 #include <sys/time.h>
+#include <fcntl.h>
 
 typedef enum {
 	MENSAJE = 0,

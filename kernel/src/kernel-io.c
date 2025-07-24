@@ -30,12 +30,17 @@ void* atender_kernel_io(void* fd_io_ptr) {
     nuevo->ocupado = false;
     pthread_mutex_init(&nuevo->mutex, NULL);
 
+    // Asegurar y asignar un ID único
+    pthread_mutex_lock(&mutex_proximo_id_io);
+    nuevo->id_dispositivo = proximo_id_io++;
+    pthread_mutex_unlock(&mutex_proximo_id_io);
+
     //aseguro la adicion a la lista global
     pthread_mutex_lock(&mutex_dispositivos_io);
     list_add(dispositivos_io, nuevo);
     pthread_mutex_unlock(&mutex_dispositivos_io);
 
-    log_debug(kernel_log_debug, "Se conectó IO: %s", nombre_io);
+    log_debug(kernel_log_debug, "Se conectó IO: %s (ID: %d)", nombre_io, nuevo->id_dispositivo);
     
 
     while(1) {
@@ -153,6 +158,12 @@ void manejar_fin_io(char* nombre_io) {
             remover_de_cola_por_pid(cola_blocked, pcb->pid);
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb);
+
+            for(int a = 0; a < squeue_size(cola_ready); a++) {
+                t_pcb* aa = squeue_get(cola_ready, a);
+                log_debug(kernel_log_debug, "Pids en COLA_READY: %d", aa->pid);
+            }
+
             evaluar_desalojo_srt(pcb);
             sem_post(&sem_procesos_en_ready);
             log_info(kernel_log, "## (%d) Finalizó IO y pasa a READY", pcb->pid);
@@ -163,17 +174,15 @@ void manejar_fin_io(char* nombre_io) {
 
     // 2. Atender el siguiente proceso en la cola, si existe
     if (!squeue_is_empty(io->cola_bloqueados)/*io->cola_bloqueados != NULL*/) {
-        log_debug(kernel_log_debug, "chau3");
         t_bloqueado_io* siguiente = (t_bloqueado_io*) squeue_pop(io->cola_bloqueados);
         enviar_pedido_a_io(io, siguiente->pcb->pid, siguiente->duracion_io);
         io->proceso_actual = siguiente->pcb;
         io->ocupado = true;
-        log_debug(kernel_log_debug, "Proceso %d enviado a IO %s", siguiente->pcb->pid, io->nombre);
+        log_debug(kernel_log_debug, "Proceso %d enviado a IO %s (ID: %d)", siguiente->pcb->pid, io->nombre, io->id_dispositivo);
         free(siguiente);
     } else {
-        log_debug(kernel_log_debug, "chau4");
         io->ocupado = false;
-        log_debug(kernel_log_debug, "IO %s quedó libre", io->nombre);
+        log_debug(kernel_log_debug, "IO %s (ID: %d) quedó libre", io->nombre, io->id_dispositivo);
         sem_post(&sem_espacio_memoria);
         sem_post(&sem_nuevo_proceso);
     }
@@ -242,8 +251,8 @@ void eliminar_dispositivo_io(char* nombre) {
         if (io->proceso_actual != NULL) {
             //pcb_cambio_estado(io->proceso_actual, EXIT);
             finalizar_proceso(io->proceso_actual);
-            log_warning(kernel_log, "Proceso %d a EXIT por desconexión IO: %s", 
-                       io->proceso_actual->pid, nombre);
+            log_warning(kernel_log_debug, "Proceso %d a EXIT por desconexión IO: %s, (ID: %d)", 
+                       io->proceso_actual->pid, nombre, io->id_dispositivo);
         }
         
         // 2. Procesos en cola de espera
@@ -251,7 +260,7 @@ void eliminar_dispositivo_io(char* nombre) {
             t_bloqueado_io* bloqueado = squeue_pop(io->cola_bloqueados);
             //pcb_cambio_estado(bloqueado->pcb, EXIT);
             finalizar_proceso(bloqueado->pcb);
-            log_warning(kernel_log, "Proceso %d a EXIT por desconexión IO: %s", bloqueado->pcb->pid, nombre);
+            log_warning(kernel_log, "Proceso %d a EXIT por desconexión IO: %s (ID: %d)", bloqueado->pcb->pid, nombre, io->id_dispositivo);
             free(bloqueado);
         }
         pthread_mutex_unlock(&io->mutex);

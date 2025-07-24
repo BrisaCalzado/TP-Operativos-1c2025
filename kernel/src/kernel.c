@@ -37,6 +37,8 @@ int main(int argc, char* argv[]) {
     conexiones_cpu = list_create();
     dispositivos_io = list_create();
     pthread_mutex_init(&mutex_dispositivos_io, NULL);
+    proximo_id_io = 0;
+    pthread_mutex_init(&mutex_proximo_id_io, NULL);
     
     //Variables para planificacion corto plazo   
     tiempo_ejecucion_actual = 0; 

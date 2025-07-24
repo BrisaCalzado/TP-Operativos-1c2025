@@ -66,4 +66,7 @@ extern pthread_mutex_t mutex_cpus;
 
 extern t_squeue* cola_global_de_pcb;
 
+extern int proximo_id_io; 
+extern pthread_mutex_t mutex_proximo_id_io; 
+
 #endif

@@ -7,6 +7,7 @@
 
 typedef struct {
     char* nombre;
+    int id_dispositivo;
     int fd;
     t_squeue* cola_bloqueados;
     bool ocupado;

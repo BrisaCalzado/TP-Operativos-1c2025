@@ -32,6 +32,12 @@ void syscall_dump_memory(t_pcb* pcb) {
         remover_de_cola_por_pid(cola_blocked, pcb->pid);
         pcb_cambio_estado(pcb, READY);
         squeue_push(cola_ready, pcb);
+
+        for(int a = 0; a < squeue_size(cola_ready); a++) {
+            t_pcb* aa = squeue_get(cola_ready, a);
+            log_debug(kernel_log_debug, "Pids en COLA_READY: %d", aa->pid);
+        }
+
         evaluar_desalojo_srt(pcb);
         sem_post(&sem_procesos_en_ready);
         } else {
@@ -90,12 +96,19 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     pthread_mutex_lock(&disp->mutex);
     if (disp->ocupado) {
         squeue_push(disp->cola_bloqueados, bloqueado); //var compartida
-        log_debug(kernel_log_debug, "PID %d en cola de %s", pcb->pid, dispositivo);
+        log_debug(kernel_log_debug, "PID %d en cola de %s (ID: %d)", pcb->pid, dispositivo, disp->id_dispositivo);
+        for (int h = 0; h < squeue_size(disp->cola_bloqueados); h++) {
+            t_bloqueado_io* bloqueado_en_cola = squeue_get(disp->cola_bloqueados, h);
+            if (bloqueado_en_cola != NULL && bloqueado_en_cola->pcb != NULL) {
+                log_debug(kernel_log_debug, "  - PID %d esperando en IO %s (duración: %d)", 
+                    bloqueado_en_cola->pcb->pid, dispositivo, bloqueado_en_cola->duracion_io);
+            }
+        }
     } else {
         disp->ocupado = true; //var compartida
         disp->proceso_actual = pcb; //var compartida
         enviar_pedido_a_io(disp, pcb->pid, tiempo);
-        log_debug(kernel_log_debug, "PID %d enviado directamente a IO %s", pcb->pid, dispositivo);
+        log_debug(kernel_log_debug, "PID %d enviado directamente a IO %s (ID: %d)", pcb->pid, dispositivo, disp->id_dispositivo);
         free(bloqueado);
     }
     pthread_mutex_unlock(&disp->mutex);

@@ -25,6 +25,12 @@ void *planificador_largo_plazo(void* arg) {
                 pcb = squeue_pop(cola_susp_ready);
                 pcb_cambio_estado(pcb, READY);
                 squeue_push(cola_ready, pcb);
+
+                for(int a = 0; a < squeue_size(cola_ready); a++) {
+                    t_pcb* aa = squeue_get(cola_ready, a);
+                    log_debug(kernel_log_debug, "Pids en COLA_READY: %d", aa->pid);
+                }
+
                 evaluar_desalojo_srt(pcb);
                 sem_post(&sem_procesos_en_ready);
                 continue; // Volver a verificar SUSP_READY --> lo pusimos para priorizar reintentar procesos de cola_susp_ready antes que mirar cola_new --> para que no vaya directo al if de la cola de new
@@ -66,6 +72,12 @@ void manejar_fifo() {
             pcb_cambio_estado(pcb_procesado, READY);
             squeue_push(cola_ready, pcb_procesado);
             log_debug(kernel_log_debug, "Proceso PID %d encola en READY", pcb_procesado->pid);
+
+            for(int a = 0; a < squeue_size(cola_ready); a++) {
+                t_pcb* aa = squeue_get(cola_ready, a);
+                log_debug(kernel_log_debug, "Pids en COLA_READY: %d", aa->pid);
+            }
+
             evaluar_desalojo_srt(pcb_procesado);
             sem_post(&sem_procesos_en_ready);
         } 
@@ -110,6 +122,12 @@ void manejar_pmcp() {
             pcb_cambio_estado(mas_pequeno, READY);
             squeue_push(cola_ready, mas_pequeno);
             log_debug(kernel_log_debug, "Proceso PID %d (tamaño %u) encola en READY", mas_pequeno->pid, mas_pequeno->tamanio_proceso);
+
+            for(int a = 0; a < squeue_size(cola_ready); a++) {
+                t_pcb* aa = squeue_get(cola_ready, a);
+                log_debug(kernel_log_debug, "Pids en COLA_READY: %d", aa->pid);
+            }
+
             evaluar_desalojo_srt(mas_pequeno);
             sem_post(&sem_procesos_en_ready);
         } else {
@@ -289,6 +307,14 @@ void *planificador_corto_plazo() {
 
     while (1) {
         sem_wait(&sem_procesos_en_ready);  // Espera bloqueante hasta que haya procesos
+        sem_wait(&sem_cpu_libre);
+
+        log_debug(kernel_log_debug, "Contenido de la cola READY:");
+        for (int i = 0; i < squeue_size(cola_ready); i++) {
+            t_pcb* pcb = squeue_get(cola_ready, i);
+            log_debug(kernel_log_debug, "-> PID: %d | PC: %d | EI: %f", pcb->pid, pcb->program_counter, pcb->estimacion_rafaga);
+        }
+
         
         // 1. Seleccionar próximo proceso según algoritmo
         t_pcb* pcb = NULL;
@@ -317,8 +343,11 @@ void *planificador_corto_plazo() {
         log_debug(kernel_log_debug, "## (%d) - Proceso seleccionado para ejecución", pcb->pid);
 
         // 3. Obtener CPU libre
-        sem_wait(&sem_cpu_libre);
+        //sem_wait(&sem_cpu_libre);
         //sem cpu libre y lo inicializo en 1  //> post cuando libero una cpu
+        limpiar_cpus_desconectadas();
+        log_debug(kernel_log_debug, "Checking for available CPUs...");
+
         t_cpu* cpu_libre = obtener_cpu_libre();
         if (cpu_libre == NULL) {
             log_warning(kernel_log, "No hay CPUs disponibles, reencolando PID %d", pcb->pid);
@@ -411,9 +440,56 @@ t_pcb* obtener_proceso_srt(t_squeue* cola_ready) {
 
     return proceso_seleccionado;
 }
+/*
+static int next_cpu_to_check = 0; 
+pthread_mutex_t mutex_next_cpu_index = PTHREAD_MUTEX_INITIALIZER; 
+t_cpu* obtener_cpu_libre() {
+    t_cpu* cpu_libre = NULL;
+    
+    pthread_mutex_lock(&mutex_cpus); // Protege la lista de CPUs conectadas
+    pthread_mutex_lock(&mutex_next_cpu_index); // Protege el índice compartido
+
+    int num_cpus = list_size(cpus_conectadas);
+    if (num_cpus == 0) {
+        pthread_mutex_unlock(&mutex_next_cpu_index);
+        pthread_mutex_unlock(&mutex_cpus);
+        return NULL; // No hay CPUs conectadas
+    }
+
+    // Iterar 'num_cpus' veces para asegurar que revisamos todas las CPUs
+    // Empezamos la búsqueda desde 'next_cpu_to_check' y volvemos al inicio si es necesario
+    for (int i = 0; i < num_cpus; i++) {
+        int current_index = (next_cpu_to_check + i) % num_cpus;
+        t_cpu* cpu = list_get(cpus_conectadas, current_index);
+        
+        pthread_mutex_lock(&cpu->mutex); // Protege el estado de la CPU individual
+        if (cpu->proceso_actual == NULL) { // ¿Está esta CPU ociosa?
+            cpu_libre = cpu;
+            // Actualizamos el índice para que la próxima vez empecemos la búsqueda en la siguiente CPU
+            next_cpu_to_check = (current_index + 1) % num_cpus; 
+            pthread_mutex_unlock(&cpu->mutex);
+            break; // ¡Encontramos una CPU libre, salimos!
+        }
+        pthread_mutex_unlock(&cpu->mutex); // Si no está libre, la desbloqueamos y seguimos buscando
+    }
+    
+    pthread_mutex_unlock(&mutex_next_cpu_index);
+    pthread_mutex_unlock(&mutex_cpus);
+    
+    return cpu_libre;
+}*/
 
 t_cpu* obtener_cpu_libre() {
     t_cpu* cpu_libre = NULL;
+
+    pthread_mutex_lock(&mutex_cpus);
+    for(int h = 0; h < list_size(cpus_conectadas); h++) {
+        t_cpu* cpu1 = list_get(cpus_conectadas, h);
+        if(cpu1->proceso_actual == NULL) {
+            log_debug(kernel_log_debug, "cpu libre: -> ID_CPU: %d", cpu1->id_cpu);
+        }
+    }
+    pthread_mutex_unlock(&mutex_cpus);
     
     pthread_mutex_lock(&mutex_cpus);
     for (int i = 0; i < list_size(cpus_conectadas); i++) {
@@ -431,9 +507,31 @@ t_cpu* obtener_cpu_libre() {
     return cpu_libre;
 }
 
+bool cpu_esta_conectada(t_cpu* cpu) {
+    // Verificar si los file descriptors siguen válidos
+    if (fcntl(cpu->fd_dispatch, F_GETFL) == -1 || fcntl(cpu->fd_interrupt, F_GETFL) == -1) {
+        return false;
+    }
+    return true;
+}
+
+void limpiar_cpus_desconectadas() {
+    pthread_mutex_lock(&mutex_cpus);
+    
+    for (int i = list_size(cpus_conectadas) - 1; i >= 0; i--) {
+        t_cpu* cpu = list_get(cpus_conectadas, i);
+        if (!cpu_esta_conectada(cpu)) {
+            list_remove(cpus_conectadas, i);
+            free(cpu);
+        }
+    }
+    
+    pthread_mutex_unlock(&mutex_cpus);
+}
+
 void enviar_proceso_a_cpu(t_pcb* pcb, t_cpu* cpu) {
-    log_debug(kernel_log_debug, "Enviando proceso PID %d a CPU %d (PC: %d)", 
-             pcb->pid, cpu->id_cpu, pcb->program_counter);
+    log_debug(kernel_log_debug, "Enviando proceso PID %d a CPU %d (PC: %d) - (Total CPUs: %d)", 
+             pcb->pid, cpu->id_cpu, pcb->program_counter, list_size(cpus_conectadas));
     
     // Bloquear CPU para actualizar su estado
     pthread_mutex_lock(&cpu->mutex);
@@ -520,7 +618,21 @@ void* hilo_respuesta_por_cpu(void* args) {
             if (paquete) {
                 destruir_paquete(paquete);
             }
-            // Aquí puedes añadir lógica para manejar la desconexión de la CPU (ej. eliminarla de la lista de CPUs disponibles)
+            // Eliminar la CPU de la lista global
+            pthread_mutex_lock(&mutex_cpus);
+
+            for (int i = 0; i < list_size(cpus_conectadas); i++) {
+                t_cpu* c = list_get(cpus_conectadas, i);
+                if (c->id_cpu == cpu->id_cpu) {
+                    list_remove_and_destroy_element(cpus_conectadas, i, free);
+                    break;
+                }
+            }
+
+            pthread_mutex_unlock(&mutex_cpus);
+
+            close(cpu->fd_dispatch);
+            close(cpu->fd_interrupt);
             break; // Salir del bucle y terminar el hilo
         }
 

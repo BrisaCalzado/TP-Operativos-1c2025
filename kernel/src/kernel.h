@@ -64,4 +64,7 @@ pthread_mutex_t mutex_cpus;       // Mutex para la lista de CPUs
 
 t_squeue* cola_global_de_pcb;
 
+int proximo_id_io; 
+pthread_mutex_t mutex_proximo_id_io; 
+
 #endif 
