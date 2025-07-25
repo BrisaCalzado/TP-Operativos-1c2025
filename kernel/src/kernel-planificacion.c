@@ -942,16 +942,13 @@ bool desuspender_proceso(uint32_t pid) {
     // Esperar respuesta
     t_paquete* respuesta = recibir_paquete(socket_memoria);
     bool resultado = false;
-
-    log_debug(kernel_log_debug, "amapola1");
     
     if (respuesta->codigo_operacion == RESPUESTA_DESUSPENDER_PROCESO) {
-        log_debug(kernel_log_debug, "amapola2");
         resultado = extraer_int_buffer(respuesta->buffer);
         if(resultado) {
             log_debug(kernel_log_debug, "Memoria permitio que se desuspenda el proceso");
         } else {
-            log_debug(kernel_log_debug, "Memoria no permitio desuspender proceso");
+            log_debug(kernel_log_debug, "Memoria no permitio desuspender proceso pid: %d", pid);
         }
     } else {
         log_error(kernel_log, "Respuesta inesperada");
