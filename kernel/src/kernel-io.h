@@ -26,11 +26,13 @@ extern pthread_mutex_t mutex_dispositivos_io;
 
 void* atender_kernel_io(void* fd_io_ptr);
 void* aceptar_conexiones_io(void* _);
-void manejar_fin_io(char* nombre_io);
+void manejar_fin_io(t_dispositivo_io* io_que_finalizo);
 t_dispositivo_io* buscar_dispositivo_io(char* nombre);
 
 
 void enviar_pedido_a_io(t_dispositivo_io* io, int pid, int duracion);
-void eliminar_dispositivo_io(char* nombre);
+//void eliminar_dispositivo_io(char* nombre);
+void eliminar_dispositivo_io_por_fd(int fd);
+
 
 #endif

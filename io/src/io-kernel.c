@@ -9,7 +9,7 @@ void* atender_io_kernel() {
 
     switch (paquete->codigo_operacion) {
     case PAQUETE:
-      int pid = extraer_int_buffer(paquete->buffer);    
+      uint32_t pid = extraer_uint32_buffer(paquete->buffer);    
       int duracion = extraer_int_buffer(paquete->buffer);
 
       log_info(io_log, "## PID: %d - Inicio de IO - Tiempo: %d", pid, duracion);
@@ -19,9 +19,12 @@ void* atender_io_kernel() {
       // Avisar al Kernel que terminó la operación de IO
       t_buffer* buffer_fin = crear_buffer();
       cargar_string_buffer(buffer_fin, nombre_dispositivo);
+      cargar_uint32_buffer(buffer_fin, pid);
 
       t_paquete* fin_io = crear_paquete(FIN_IO, buffer_fin);
       enviar_paquete(fin_io, fd_kernel);
+
+      log_warning(io_log, "envio paquete, %s", nombre_dispositivo);
 
       destruir_paquete(fin_io);
       break;
