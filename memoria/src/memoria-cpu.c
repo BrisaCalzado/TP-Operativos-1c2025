@@ -61,6 +61,8 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         }
 
         case OPCODE_OBTENER_INSTRUCCION: {
+        usleep(RETARDO_MEMORIA * 1000);
+        
         log_debug(memoria_log_debug, "opcode obtener instruccion recibido");
     
         //log_debug(memoria_log_debug, "Tamaño de buffer recibido: %d, opcode: %d", paquete->buffer->size, paquete->codigo_operacion);
