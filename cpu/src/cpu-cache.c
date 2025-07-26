@@ -131,23 +131,16 @@ char *cache_leer_entrada(uint32_t pid, uint32_t pagina, uint32_t tamanio) {
     t_entrada_cache* entrada = cache_buscar_entrada(pid, pagina);
 
     pthread_mutex_lock(&cache.mutex);
-    if (entrada == NULL)
-    {
-        // Log Obligatorio
-        log_info(cpu_log, "PID: %d - Cache MISS - Página: %d", pid, pagina);    
+    if (entrada == NULL) {     
         pthread_mutex_unlock(&cache.mutex);
         return NULL;
     }
-    
     entrada->referencia = true; //Marcar uso para los algoritmos
 
      // Copiar solo los primeros 'tamanio' bytes
     char* valor_leido = malloc(tamanio + 1); // +1 para el '\0'
     strncpy(valor_leido, entrada->contenido, tamanio);
     valor_leido[tamanio] = '\0'; // Asegurar terminación
-
-    // Log Obligatorio
-    log_info(cpu_log, "PID: %d - Cache HIT - Página: %d", pid, pagina);
     
     pthread_mutex_unlock(&cache.mutex);
 
@@ -253,16 +246,18 @@ void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica
 t_entrada_cache *cache_buscar_entrada(uint32_t pid, uint32_t pagina) {
 
     pthread_mutex_lock(&cache.mutex);
-    for (int i = 0; i < list_size(cache.entradas); i++)
-    {
+    for (int i = 0; i < list_size(cache.entradas); i++) {
         t_entrada_cache *entrada = list_get(cache.entradas, i);
 
-        if (entrada->pid == pid && entrada->pagina == pagina)
-        {
+        if (entrada->pid == pid && entrada->pagina == pagina) {
+            // Log Obligatorio
+            log_info(cpu_log, "PID: %d - Cache HIT - Página: %d", pid, pagina); 
             pthread_mutex_unlock(&cache.mutex);
             return entrada;
         }
     }
+    // Log Obligatorio
+    log_info(cpu_log, "PID: %d - Cache MISS - Página: %d", pid, pagina); 
     pthread_mutex_unlock(&cache.mutex);
     return NULL;
 }

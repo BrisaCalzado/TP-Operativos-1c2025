@@ -36,21 +36,19 @@ uint32_t tlb_obtener_marco(uint32_t pid, uint32_t pagina) {
             
             //LOG OBLIGATORIO
             log_info(cpu_log, "PID: %d - TLB HIT - Pagina: %d", pid, pagina);
-            break;
+            pthread_mutex_unlock(&tlb.mutex);
+            return marco;
         }
     }
-    
-    pthread_mutex_unlock(&tlb.mutex);
     
     if(marco == -1) {
         log_info(cpu_log, "PID: %d - TLB MISS - Pagina: %d", pid, pagina);
     }
-    
+
+    pthread_mutex_unlock(&tlb.mutex);
     return marco;
-    /*PREGS SOBRE ESTA FUNCION
-    2. CON TLB MISS ALCANZA CON SOLO LOGEAR EN ESTA FUNCION O HAY QUE HACER LA CONSULTA A MEMORIA ACA
-    */
 }
+
 
 void tlb_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t marco) {
     pthread_mutex_lock(&tlb.mutex);
@@ -93,7 +91,7 @@ void tlb_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t marco) {
         if(strcmp(tlb.algoritmo_reemplazo, "FIFO") == 0) {
             // FIFO: la entrada más antigua (menor tiempo_creacion)
             uint64_t menor_tiempo = UINT64_MAX;
-            for(int i = 1; i < list_size(tlb.entradas); i++) {
+            for(int i = 0; i < list_size(tlb.entradas); i++) {
                 t_entrada_tlb* entrada = list_get(tlb.entradas, i);
                 if(entrada->tiempo_creacion < menor_tiempo) {
                     menor_tiempo = entrada->tiempo_creacion;
@@ -104,7 +102,7 @@ void tlb_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t marco) {
         else if(strcmp(tlb.algoritmo_reemplazo, "LRU") == 0) {
             // LRU: la entrada menos recientemente usada (menor ultimo_acceso)
             uint64_t menor_tiempo = UINT64_MAX;
-            for(int i = 1; i < list_size(tlb.entradas); i++) {
+            for(int i = 0; i < list_size(tlb.entradas); i++) {
                 t_entrada_tlb* entrada = list_get(tlb.entradas, i);
                 if(entrada->ultimo_acceso < menor_tiempo) {
                     menor_tiempo = entrada->ultimo_acceso;
@@ -122,7 +120,6 @@ void tlb_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t marco) {
         victima->ultimo_acceso = tlb.contador_tiempo;
         victima->referencia = true;
         
-        log_debug(cpu_log_debug, "TLB Reemplazo - Victima: P%d Pag.%d -> P%d Pag.%d", victima->pid, victima->pagina, pid, pagina);
     }
     
     pthread_mutex_unlock(&tlb.mutex);
