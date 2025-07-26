@@ -266,7 +266,7 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
         uint32_t dir_fisica = traducir_direccion(dir_logica, pid);
 
         if (dir_fisica == -1) {
-            log_error(cpu_log_debug, "PID: %d - Error en traducción de dirección lógica: %x", pid, dir_logica);
+            log_error(cpu_log_debug, "PID: %d - Error en traducción de dirección lógica: %d", pid, dir_logica);
             return;
         }
 
@@ -294,7 +294,7 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
     uint32_t dir_fisica = traducir_direccion(dir_logica, pid);
 
     if (dir_fisica == -1) {
-        log_error(cpu_log_debug, "PID: %d - Error en traducción de dirección lógica: %x", pid, dir_logica);
+        log_error(cpu_log_debug, "PID: %d - Error en traducción de dirección lógica: %d", pid, dir_logica);
         return;
     }
 
@@ -353,6 +353,8 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
     // TRADUCCIÓN (TLB/MMU) -- obtengo direccion fisica para pedirle a memoria
     uint32_t dir_fisica = traducir_direccion(dir_logica, pid);
     
+    log_warning(cpu_log_debug, "Direccion fisica %d", dir_fisica);
+    
     if (dir_fisica == -1) {
         log_error(cpu_log_debug, "Error en traducción");
         return;
@@ -380,7 +382,7 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
     destruir_paquete(respuesta);
 
     // Resultado
-    log_info(cpu_log, "PID: %d - READ - Dir. Física: %x - Valor: %s", pid, dir_fisica, valor_leido);
+    log_info(cpu_log, "PID: %d - READ - Dir. Física: %d - Valor: %s", pid, dir_fisica, valor_leido);
     printf("Valor leído: %s\n", valor_leido);
     free(valor_leido);
 

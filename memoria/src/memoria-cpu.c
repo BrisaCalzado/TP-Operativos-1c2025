@@ -148,8 +148,9 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
             break;
         }
 
-        char* contenido = malloc(tamanio);
+        char* contenido = malloc(tamanio + 1);
         memcpy(contenido, memoria_global->espacio_usuario + dir_fisica, tamanio);
+        contenido[tamanio] = '\0';
 
         // Log obligatorio
         log_info(memoria_log, "## PID: %u - Lectura - Dir. Física: %u - Tamaño: %u", pid, dir_fisica, tamanio);
