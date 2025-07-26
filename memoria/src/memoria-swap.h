@@ -36,6 +36,7 @@ int reservar_slot_swap(void);
 
 // Libera un slot (lo marca como libre)
 void liberar_slot_swap(int slot);
+void limpiar_swapfile_selectivo(t_proceso_memoria* proceso);
 
 
 // Devuelve el índice del primer slot libre, o -1 si no hay slots libres

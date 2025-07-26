@@ -53,6 +53,7 @@ void liberar_bitmap_swap() {
         bitmap_swap_slots = NULL;
     }
 }
+
 void cerrar_swap() {
     if (swap_fd != -1) {
         close(swap_fd);
@@ -97,13 +98,27 @@ int reservar_slot_swap(void) {
     return -1; // No hay slot libre
 }
 
-void liberar_slot_swap(int slot) {
+/*void liberar_slot_swap(int slot) {
     
     if (slot >= 0 && slot < N_SLOTS) {
         pthread_mutex_lock(&mutex_bitmap_swap);
         bitmap_swap_slots[slot] = false;
         pthread_mutex_unlock(&mutex_bitmap_swap);
 }
+}*/
+
+void liberar_slot_swap(int slot) {
+    if (slot >= 0 && slot < N_SLOTS) {
+        pthread_mutex_lock(&mutex_bitmap_swap);
+        bitmap_swap_slots[slot] = false;
+        
+        lseek(swap_fd, slot * TAM_PAGINA, SEEK_SET);
+        char* buffer_cero = calloc(1, TAM_PAGINA);
+        write(swap_fd, buffer_cero, TAM_PAGINA);
+        free(buffer_cero);
+        
+        pthread_mutex_unlock(&mutex_bitmap_swap);
+    }
 }
         
 
@@ -320,4 +335,34 @@ bool escribir_pagina_entera(uint32_t pid, uint32_t nro_pagina, void* buffer) {
     proceso->escrituras_mem++;
     log_info(memoria_log, "## PID: %u - Escritura Página Completa (con swap-in si fue necesario) - Página: %u - Frame: %d", pid, nro_pagina, entrada->frame);
     return true;
+}
+
+void limpiar_swapfile_selectivo(t_proceso_memoria* proceso) {
+    pthread_mutex_lock(&mutex_swapfile);
+    pthread_mutex_lock(&mutex_bitmap_swap);
+    
+    char* buffer_cero = calloc(1, TAM_PAGINA);
+    uint32_t paginas_proceso = (proceso->tamanio + TAM_PAGINA - 1) / TAM_PAGINA;
+
+    for (uint32_t pagina = 0; pagina < paginas_proceso; pagina++) {
+        t_entrada_tabla_paginas* entrada = buscar_entrada_tabla_pagina(
+            proceso->tabla_raiz, pagina, CANTIDAD_NIVELES, ENTRADAS_POR_TABLA);
+
+        if (entrada && entrada->swap_offset != -1) {
+            // Limpiar físicamente el contenido en el archivo swap
+            lseek(swap_fd, entrada->swap_offset * TAM_PAGINA, SEEK_SET);
+            write(swap_fd, buffer_cero, TAM_PAGINA);
+            
+            // Liberar el slot en el bitmap
+            bitmap_swap_slots[entrada->swap_offset] = false;
+            entrada->swap_offset = -1;
+
+            log_debug(memoria_log_debug, "Limpieza swap: PID %u Pág %u Slot %d", 
+                     proceso->pid, pagina, entrada->swap_offset);
+        }
+    }
+    
+    free(buffer_cero);
+    pthread_mutex_unlock(&mutex_bitmap_swap);
+    pthread_mutex_unlock(&mutex_swapfile);
 }
