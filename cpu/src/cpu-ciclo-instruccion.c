@@ -71,7 +71,7 @@ void ciclo_de_instruccion() {
             // Si hay motivo de devolución (syscall, exit, error, IO, excepto INIT_PROC)
             if (motivo != -1) {
                 duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
-                log_debug(cpu_log_debug, "rafaga ejecutada: %d", duracion_rafaga);
+                log_debug(cpu_log_debug, "Rafaga ejecutada: %d", duracion_rafaga);
                 enviar_interrupcion_al_kernel(motivo, duracion_rafaga);
                 
                 if(motivo != SYS_INIT_PROC){
@@ -102,13 +102,12 @@ char* fetch(uint32_t pid, uint32_t pc) {
     cargar_uint32_buffer(buffer, pc);
     
     t_paquete* paquete = crear_paquete(OPCODE_OBTENER_INSTRUCCION, buffer);
-    log_debug(cpu_log, "Enviando paquete OPCODE_OBTENER_INSTRUCCION: pid=%d pc=%d buffer_size=%d", pid, pc, buffer->size);
     enviar_paquete(paquete, fd_memoria);
     destruir_paquete(paquete);
 
     // Esperar respuesta de memoria
     t_paquete* respuesta = recibir_paquete(fd_memoria);
-    log_debug(cpu_log, "Recibí paquete de Memoria: opcode=%d, tam=%d", respuesta->codigo_operacion, respuesta->buffer->size);
+
       if (respuesta == NULL || respuesta->codigo_operacion != OPCODE_INSTRUCCION) {
         if (respuesta) destruir_paquete(respuesta);
         return NULL;
@@ -352,8 +351,6 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
 
     // TRADUCCIÓN (TLB/MMU) -- obtengo direccion fisica para pedirle a memoria
     uint32_t dir_fisica = traducir_direccion(dir_logica, pid);
-    
-    log_warning(cpu_log_debug, "Direccion fisica %d", dir_fisica);
     
     if (dir_fisica == -1) {
         log_error(cpu_log_debug, "Error en traducción");

@@ -8,15 +8,12 @@ void obtener_config_paginacion_memoria() {
     enviar_paquete(paquete,fd_memoria);
     destruir_paquete(paquete);
 
-    log_debug(cpu_log_debug, "Esperando paquete config_pag de memoria");
     t_paquete* respuesta = recibir_paquete(fd_memoria);
-    log_debug(cpu_log_debug, "Recibio respuesta del fdmemoria: %d", fd_memoria);
 
     if (respuesta == NULL) {
         log_error(cpu_log_debug, "No se recibió el paquete de configuración de Memoria");
         return;
     }
-    log_debug(cpu_log_debug, "Paquete de configuración recibido desde Memoria");
 
     config_paginacion.tam_pagina = extraer_uint32_buffer(respuesta->buffer);
     config_paginacion.niveles = extraer_uint32_buffer(respuesta->buffer);
@@ -86,7 +83,6 @@ uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
     
     // 4. Calcular dirección física
     uint32_t dir_fisica = (marco * config_paginacion.tam_pagina) + desplazamiento;
-    log_debug(cpu_log_debug, " PID: %d, Dir física: %d",pid, dir_fisica);
     
     //LOG OBLIGATORIO
     log_info(cpu_log, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, nro_pagina, marco);
