@@ -58,7 +58,7 @@ bool suspender_proceso(uint32_t pid) {
 
     bool error = false;
     t_suspend_context context = { proceso, &error };
-    log_debug(memoria_log_debug,"hasta aca anda1");
+    
     recorrer_todas_las_paginas(proceso->tabla_raiz, suspender_pagina_si_presente, &context);
 
     if (error) {

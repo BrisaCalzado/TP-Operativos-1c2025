@@ -169,6 +169,7 @@ bool cargar_proceso_de_swap(t_proceso_memoria* proceso) {
         // Liberar slot de swap en el bitmap
         pthread_mutex_lock(&mutex_bitmap_swap);
         bitmap_swap_slots[entrada->swap_offset] = false;
+        entrada->swap_offset_anterior = entrada->swap_offset;
         entrada->swap_offset = -1;
         pthread_mutex_unlock(&mutex_bitmap_swap);
 

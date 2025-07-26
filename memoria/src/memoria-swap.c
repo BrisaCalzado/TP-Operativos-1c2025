@@ -348,17 +348,17 @@ void limpiar_swapfile_selectivo(t_proceso_memoria* proceso) {
         t_entrada_tabla_paginas* entrada = buscar_entrada_tabla_pagina(
             proceso->tabla_raiz, pagina, CANTIDAD_NIVELES, ENTRADAS_POR_TABLA);
 
-        if (entrada && entrada->swap_offset != -1) {
-            // Limpiar físicamente el contenido en el archivo swap
-            lseek(swap_fd, entrada->swap_offset * TAM_PAGINA, SEEK_SET);
+        // Usar swap_offset_anterior para limpiar
+        if (entrada && entrada->swap_offset_anterior != -1) {
+            lseek(swap_fd, entrada->swap_offset_anterior * TAM_PAGINA, SEEK_SET);
             write(swap_fd, buffer_cero, TAM_PAGINA);
-            
-            // Liberar el slot en el bitmap
-            bitmap_swap_slots[entrada->swap_offset] = false;
-            entrada->swap_offset = -1;
+
+            // Liberar slot en bitmap (por si no lo hiciste antes)
+            bitmap_swap_slots[entrada->swap_offset_anterior] = false;
+            entrada->swap_offset_anterior = -1;
 
             log_debug(memoria_log_debug, "Limpieza swap: PID %u Pág %u Slot %d", 
-                     proceso->pid, pagina, entrada->swap_offset);
+                     proceso->pid, pagina, entrada->swap_offset_anterior);
         }
     }
     

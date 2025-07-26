@@ -125,6 +125,7 @@ t_tabla_pagina* crear_tabla_pagina_nivel(int nivel_actual, int niveles_totales) 
         tabla->entradas[i].modificada = false;
         tabla->entradas[i].frame = -1;
         tabla->entradas[i].swap_offset = -1;
+        tabla->entradas[i].swap_offset_anterior = -1;
 
         if (nivel_actual < niveles_totales - 1) {
             tabla->entradas[i].subtabla = crear_tabla_pagina_nivel(nivel_actual + 1, niveles_totales);
@@ -284,6 +285,14 @@ t_entrada_tabla_paginas* buscar_o_crear_entrada_tabla(t_tabla_pagina* tabla_raiz
             // Crear subtabla si no existe
             actual->entradas[idx].subtabla = malloc(sizeof(t_tabla_pagina));
             actual->entradas[idx].subtabla->entradas = calloc(ENTRADAS_POR_TABLA, sizeof(t_entrada_tabla_paginas));
+            for (int j = 0; j < ENTRADAS_POR_TABLA; j++) {
+                actual->entradas[idx].subtabla->entradas[j].frame = -1;
+                actual->entradas[idx].subtabla->entradas[j].presente = false;
+                actual->entradas[idx].subtabla->entradas[j].modificada = false;
+                actual->entradas[idx].subtabla->entradas[j].swap_offset = -1;
+                actual->entradas[idx].subtabla->entradas[j].swap_offset_anterior = -1;
+                actual->entradas[idx].subtabla->entradas[j].subtabla = NULL;
+            }
         }
         actual = actual->entradas[idx].subtabla;
     }

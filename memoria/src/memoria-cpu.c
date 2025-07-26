@@ -15,14 +15,11 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
   bool control_key = 1;
   
   while (control_key) {
-        
-      //log_debug(memoria_log_debug, "Esperando operación de CPU (fd=%d)", fd_cpu);
       t_paquete* paquete = recibir_paquete(fd_cpu);
       if (!paquete) {
       log_error(memoria_log, "Desconexion de CPU o error en recibir_paquete");
-      //op_code cod_op = recibir_operacion(cliente_fd);
+      
       break;}
-      //log_debug(memoria_log_debug, "Recibido paquete de CPU (fd=%d)", fd_cpu);
 
       switch (paquete->codigo_operacion) {
         case OPCODE_OBTENER_CONFIG_PAG: {
@@ -33,6 +30,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
                 cargar_uint32_buffer(buffer, CANTIDAD_NIVELES);
                 cargar_uint32_buffer(buffer, ENTRADAS_POR_TABLA);
                 t_paquete* paquete = crear_paquete(OPCODE_OBTENER_CONFIG_PAG, buffer);
+                usleep(RETARDO_MEMORIA * 1000);
                 enviar_paquete(paquete, fd_cpu);
 
                 log_debug(memoria_log_debug, "paquete con el config_pag enviado a cpu");
@@ -53,6 +51,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
 
           t_tabla_pagina* tabla_raiz = buscar_tabla_raiz(pid);
           int frame = obtener_frame_multinivel(tabla_raiz, indices, pid);
+          usleep(RETARDO_MEMORIA * 1000);
 
           enviar_respuesta_frame(fd_cpu, frame);
 
@@ -61,7 +60,6 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         }
 
         case OPCODE_OBTENER_INSTRUCCION: {
-        usleep(RETARDO_MEMORIA * 1000);
         
         log_debug(memoria_log_debug, "opcode obtener instruccion recibido");
     
@@ -79,7 +77,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         } else {
             instruccion = strdup(""); // O devuelve NULL, según protocolo
         }
-
+        usleep(RETARDO_MEMORIA * 1000);
          // LOG OBLIGATORIO:
         log_info(memoria_log, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
 
@@ -125,6 +123,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         }
 
         // Enviar el contenido de la página como buffer string
+        usleep(RETARDO_MEMORIA * 1000);
         t_buffer* buffer = crear_buffer();
         cargar_string_buffer(buffer, contenido);
         t_paquete* respuesta = crear_paquete(OPCODE_VALOR_PAGINA, buffer);
@@ -160,7 +159,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         }
 
         pthread_mutex_unlock(&memoria_global->mutex);
-
+        usleep(RETARDO_MEMORIA * 1000);
         // Enviar respuesta
         t_buffer* buffer = crear_buffer();
         cargar_string_buffer(buffer,contenido);
@@ -195,6 +194,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         log_debug(memoria_log_debug, "memcpy a offset %u, tamaño %zu, dato: %s", dir_fisica, tamanio, dato);
         // Escritura
         memcpy(memoria_global->espacio_usuario + dir_fisica, dato, tamanio);
+        usleep(RETARDO_MEMORIA * 1000);
 
         // Log obligatorio
         log_info(memoria_log, "## PID: %u - Escritura - Dir. Física: %u - Tamaño: %zu", pid, dir_fisica, tamanio);
@@ -226,7 +226,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         pthread_mutex_lock(&memoria_global->mutex);
         memcpy(memoria_global->espacio_usuario + dir_fisica, contenido, TAM_PAGINA);
         pthread_mutex_unlock(&memoria_global->mutex);
-
+        usleep(RETARDO_MEMORIA * 1000);
         log_debug(memoria_log_debug, "## PID: %u - Actualizar página - Dir. Física: %u - Tamaño: %u", pid, dir_fisica, TAM_PAGINA);
 
     // Responder OK

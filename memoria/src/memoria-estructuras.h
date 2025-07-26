@@ -21,6 +21,7 @@ typedef struct {
     bool presente;              // si está en memoria
     bool modificada;            // dirty bit
     int swap_offset;           // offset en SWAP, -1 si no fue bajada
+    int swap_offset_anterior;
     t_tabla_pagina* subtabla;   // NULL si es último nivel
 } t_entrada_tabla_paginas;
 
