@@ -303,7 +303,7 @@ void manejar_fin_io(t_dispositivo_io* io_que_finalizo) {
 
             for(int a = 0; a < squeue_size(cola_ready); a++) {
                 t_pcb* aa = squeue_get(cola_ready, a);
-                log_debug(kernel_log_debug, "Pids en COLA_READY: %d", aa->pid);
+                log_debug(kernel_log_debug, "Pids en COLA_READY: %d | EI: %f", aa->pid, aa->estimacion_rafaga);
             }
 
             evaluar_desalojo_srt(pcb);

@@ -35,7 +35,7 @@ void syscall_dump_memory(t_pcb* pcb) {
 
         for(int a = 0; a < squeue_size(cola_ready); a++) {
             t_pcb* aa = squeue_get(cola_ready, a);
-            log_debug(kernel_log_debug, "Pids en COLA_READY: %d", aa->pid);
+            log_debug(kernel_log_debug, "Pids en COLA_READY: %d | EI: %f", aa->pid, aa->estimacion_rafaga);
         }
 
         evaluar_desalojo_srt(pcb);

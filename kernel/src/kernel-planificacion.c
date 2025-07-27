@@ -28,7 +28,7 @@ void *planificador_largo_plazo(void* arg) {
 
                 for(int a = 0; a < squeue_size(cola_ready); a++) {
                     t_pcb* aa = squeue_get(cola_ready, a);
-                    log_debug(kernel_log_debug, "Pids en COLA_READY: %d", aa->pid);
+                    log_debug(kernel_log_debug, "Pids en COLA_READY: %d | EI: %f", aa->pid, aa->estimacion_rafaga);
                 }
 
                 evaluar_desalojo_srt(pcb);
@@ -75,7 +75,7 @@ void manejar_fifo() {
 
             for(int a = 0; a < squeue_size(cola_ready); a++) {
                 t_pcb* aa = squeue_get(cola_ready, a);
-                log_debug(kernel_log_debug, "Pids en COLA_READY: %d", aa->pid);
+                log_debug(kernel_log_debug, "Pids en COLA_READY: %d | EI: %f", aa->pid, aa->estimacion_rafaga);
             }
 
             evaluar_desalojo_srt(pcb_procesado);
@@ -125,7 +125,7 @@ void manejar_pmcp() {
 
             for(int a = 0; a < squeue_size(cola_ready); a++) {
                 t_pcb* aa = squeue_get(cola_ready, a);
-                log_debug(kernel_log_debug, "Pids en COLA_READY: %d", aa->pid);
+                log_debug(kernel_log_debug, "Pids en COLA_READY: %d | EI: %f", aa->pid, aa->estimacion_rafaga);
             }
 
             evaluar_desalojo_srt(mas_pequeno);
@@ -358,7 +358,7 @@ void *planificador_corto_plazo() {
         }
 
         // 4. Asignar proceso a CPU
-        tiempo_ejecucion_actual = 0;  // Resetear contador // Para la rafaga
+        //tiempo_ejecucion_actual = 0;  // Resetear contador // Para la rafaga
         
         enviar_proceso_a_cpu(pcb, cpu_libre);
             
@@ -711,10 +711,12 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
     
     // Actualización de estado
     pcb->program_counter = respuesta.pc_actualizado;
-    tiempo_ejecucion_actual = respuesta.rafaga_ejecutada;
+    //tiempo_ejecucion_actual = respuesta.rafaga_ejecutada;
     pcb->tiempo_ejecutado += respuesta.rafaga_ejecutada;
 
-    actualizar_estimacion_rafaga(pcb);
+    if (respuesta.motivo == INTERRUPCION_IO || respuesta.motivo == SYS_DUMP_MEMORY) {
+        actualizar_estimacion_rafaga(pcb);
+    }
     
     // Manejar según el motivo de devolución
     switch (respuesta.motivo) {          
@@ -742,9 +744,10 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             break;
         case INTERRUPCION_SRT:
             log_debug(kernel_log_debug, "## (%d) - Proceso devuelto por INTERRUPCION_SRT", pcb->pid);
+            pcb->estimacion_rafaga = pcb->estimacion_rafaga - respuesta.rafaga_ejecutada;  //es el tiempo restante 
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb);
-            evaluar_desalojo_srt(pcb);
+            //evaluar_desalojo_srt(pcb);
             sem_post(&sem_procesos_en_ready);
             break;
             
@@ -796,14 +799,14 @@ void evaluar_desalojo_srt(t_pcb* pcb_nuevo) {
         t_pcb* pcb_a_desalojar = cpu_a_desalojar->proceso_actual;
         log_info(kernel_log, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb_a_desalojar->pid);
 
+        pthread_mutex_unlock(&mutex_cpus);
         // Desalojar el proceso
         enviar_interrupcion_cpu(pcb_a_desalojar->pid, cpu_a_desalojar->id_cpu);
         
         // Cambiar estado y reencolar
-        pcb_cambio_estado(pcb_a_desalojar, READY);
-        squeue_push(cola_ready, pcb_a_desalojar);
-        
-        sem_post(&sem_procesos_en_ready);
+        //pcb_cambio_estado(pcb_a_desalojar, READY);
+        //squeue_push(cola_ready, pcb_a_desalojar);
+        //sem_post(&sem_procesos_en_ready);
     }
     
     pthread_mutex_unlock(&mutex_cpus);
@@ -811,7 +814,7 @@ void evaluar_desalojo_srt(t_pcb* pcb_nuevo) {
 
 void actualizar_estimacion_rafaga(t_pcb* pcb) {
     double estimacion_anterior = pcb->estimacion_rafaga; // Est(n)
-    double rafaga_real = tiempo_ejecucion_actual;  // R(n)
+    double rafaga_real = pcb->tiempo_ejecutado;  // R(n)
 
     // Fórmula: Est(n+1) = α * R(n) + (1 - α) * Est(n)
 
