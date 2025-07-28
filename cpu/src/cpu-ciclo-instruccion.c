@@ -225,13 +225,9 @@ void execute(char** partes_instruccion, t_motivo_devolucion* motivo) {
 void ejecutar_NOOP(uint32_t pid){
     //log obligatorio
     log_info(cpu_log, "## PID: %d - Ejecutando: NOOP", pid); //Log obligatorio
-    // Simular tiempo de ciclo (usando retardo de configuración)
-    //usleep(RETARDO_CACHE * 1000);  // Convertir ms a microsegundos
-   
 }
 
 void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
-    usleep(RETARDO_CACHE * 1000); 
 
     // Validar parámetros
     if (!validar_parametros("WRITE", partes_instruccion, 2, pid)) return;
@@ -248,6 +244,7 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
 
     // CACHE habilitada
     if (config_paginacion.cache_habilitada) {
+        usleep(RETARDO_CACHE * 1000); 
         t_entrada_cache* entrada = cache_buscar_entrada(pid, pagina);
 
         if (entrada != NULL) {
@@ -310,8 +307,6 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
 }
 
 void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
-    
-    usleep(RETARDO_CACHE * 1000); 
 
     // Validar parámetros
     if (!validar_parametros("READ", partes_instruccion, 2, pid)) return;
@@ -328,6 +323,7 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
 
     // CACHE (si está habilitada) -- obtengo el dato
     if (config_paginacion.cache_habilitada) {
+        usleep(RETARDO_CACHE * 1000); 
         valor_leido = cache_leer_entrada(pid, pagina, tamanio);
         
         if (valor_leido != NULL) {

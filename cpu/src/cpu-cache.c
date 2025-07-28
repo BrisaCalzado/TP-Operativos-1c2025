@@ -157,6 +157,9 @@ void cache_almacenar_pagina(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, 
     } else {
         cache_reemplazar_entrada(pid, pagina, dir_fisica, dir_logica);
     }
+
+    //LOG OBLIGATORIO
+    log_info(cpu_log, "PID: %d - Cache Add - Pagina: %d", pid, pagina);
     return;
 }
 
@@ -175,8 +178,6 @@ void cache_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica, u
     nueva->dir_logica = dir_logica;
 
     list_add(cache.entradas, nueva);
-    //LOG OBLIGATORIO
-    log_info(cpu_log, "PID: %d - Cache Add - Pagina: %d", pid, pagina);
 
     pthread_mutex_unlock(&cache.mutex);
     return;

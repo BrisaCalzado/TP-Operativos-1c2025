@@ -112,7 +112,7 @@ void tlb_agregar_entrada(uint32_t pid, uint32_t pagina, uint32_t marco) {
         }
 
         t_entrada_tlb* victima_ptr = list_get(tlb.entradas, indice_victima);
-        log_debug(cpu_log_debug, "TLB Victima IDENTIFICADA (Indice %d): P%d Pag.%d, Marco %d (Creacion %u, Acceso %u)",
+        log_debug(cpu_log_debug, "TLB Victima IDENTIFICADA (Indice %d): P%d Pag.%d, Marco %d (Creacion %lu, Acceso %lu)",
                   indice_victima, victima_ptr->pid, victima_ptr->pagina, victima_ptr->marco,
                   victima_ptr->tiempo_creacion, victima_ptr->ultimo_acceso);
 
