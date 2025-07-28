@@ -298,6 +298,7 @@ void manejar_fin_io(t_dispositivo_io* io_que_finalizo) {
         } else {
             pthread_mutex_unlock(&pcb->mutex);
             remover_de_cola_por_pid(cola_blocked, pcb->pid);
+            log_info(kernel_log, "## (%d) Finalizó IO y pasa a READY", pcb->pid);
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb);
 
@@ -308,7 +309,6 @@ void manejar_fin_io(t_dispositivo_io* io_que_finalizo) {
 
             evaluar_desalojo_srt(pcb);
             sem_post(&sem_procesos_en_ready);
-            log_info(kernel_log, "## (%d) Finalizó IO y pasa a READY", pcb->pid);
         }
 
         io->proceso_actual = NULL;
@@ -320,6 +320,7 @@ void manejar_fin_io(t_dispositivo_io* io_que_finalizo) {
         enviar_pedido_a_io(io, siguiente->pcb->pid, siguiente->duracion_io);
         io->proceso_actual = siguiente->pcb;
         io->ocupado = true;
+        log_info(kernel_log, "## (%d) - Bloqueado por IO: %s", siguiente->pcb->pid, io->nombre);
         log_debug(kernel_log_debug, "Proceso %d enviado a IO %s (ID: %d)", siguiente->pcb->pid, io->nombre, io->id_dispositivo);
         free(siguiente);
     } else {

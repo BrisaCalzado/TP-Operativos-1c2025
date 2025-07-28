@@ -25,6 +25,8 @@ typedef struct {
     // Campos nuevos para planificación SJF/SRT
     double estimacion_rafaga;      // Estimación actual de la ráfaga de CPU
     double tiempo_ejecutado;      // Para SRT (lleva cuenta del tiempo ya ejecutado)
+    uint64_t tiempo_inicio_dispatch; 
+    double estimacion_rafaga_al_dispatch;
     pthread_mutex_t mutex;      // mutex para proteger los estados para no leer uno que se este modificando por ej
 } t_pcb;
 

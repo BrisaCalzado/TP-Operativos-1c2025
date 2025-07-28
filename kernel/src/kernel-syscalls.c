@@ -67,11 +67,11 @@ void syscall_init_proc(char* archivo, uint32_t tamanio) {
     squeue_push(cola_new, nuevo);
     squeue_push(cola_global_de_pcb, nuevo);
     sem_post(&sem_nuevo_proceso);
+    sem_post(&sem_espacio_memoria); 
 }
 
 void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     // 1. Buscar dispositivo IO
-    log_debug(kernel_log_debug, "mileanesa1");
     t_dispositivo_io* disp = buscar_dispositivo_io(dispositivo);//valido dispositivo sino finalizar proceso
     if (disp == NULL) {
         log_error(kernel_log, "Dispositivo %s no encontrado", dispositivo);
@@ -79,12 +79,11 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
         finalizar_proceso(pcb);
         return;
     }
-    log_debug(kernel_log_debug, "mileanesa1");
 
     // 2. Cambiar estado a BLOCKED
     pcb_cambio_estado(pcb, BLOCKED);
     squeue_push(cola_blocked, pcb);
-    log_info(kernel_log, "## (%d) - Bloqueado por IO: %s", pcb->pid, dispositivo);
+    //log_info(kernel_log, "## (%d) - Bloqueado por IO: %s", pcb->pid, dispositivo);
 
     // 3. Estructura para bloquear el proceso
     t_bloqueado_io* bloqueado = malloc(sizeof(t_bloqueado_io));
@@ -107,6 +106,7 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     } else {
         disp->ocupado = true; //var compartida
         disp->proceso_actual = pcb; //var compartida
+        log_info(kernel_log, "## (%d) - Bloqueado por IO: %s", pcb->pid, dispositivo);
         enviar_pedido_a_io(disp, pcb->pid, tiempo);
         log_debug(kernel_log_debug, "PID %d enviado directamente a IO %s (ID: %d)", pcb->pid, dispositivo, disp->id_dispositivo);
         free(bloqueado);

@@ -225,6 +225,8 @@ void finalizar_proceso(t_pcb* pcb) {
     pcb_cambio_estado(pcb, EXIT);  
 
     enviar_finalizacion_a_memoria(pid);
+
+    log_info(kernel_log, "## PID %d - Finaliza el proceso.", pid);
     
     mostrar_metricas_pcb(pcb);
     
@@ -237,8 +239,6 @@ void finalizar_proceso(t_pcb* pcb) {
     remover_de_cola_por_pid(cola_global_de_pcb, pid);
 
     destruir_pcb(pcb);
-    
-    log_info(kernel_log, "## PID %d - Finaliza el proceso.", pid);
 
     // 5. Notificar al planificador para reintentar cargar procesos
     sem_post(&sem_espacio_memoria);
@@ -278,26 +278,6 @@ void enviar_finalizacion_a_memoria(uint32_t pid) {
 
 // -------------------CORTO PLAZO
 
-//-- funciones auxiliares nuevas--
-/*
-void registrar_nueva_cpu(int fd_dispatch, int fd_interrupt, uint32_t id_cpu) {
-    t_cpu* cpu = malloc(sizeof(t_cpu));
-    cpu->id_cpu = id_cpu;
-    cpu->fd_dispatch = fd_dispatch;
-    cpu->fd_interrupt = fd_interrupt;
-    cpu->proceso_actual = NULL;
-    pthread_mutex_init(&cpu->mutex, NULL);
-    
-    pthread_mutex_lock(&mutex_cpus);
-    list_add(cpus_conectadas, cpu);
-    pthread_mutex_unlock(&mutex_cpus);
-    
-    log_info(kernel_log, "CPU %d registrada (Dispatch FD: %d, Interrupt FD: %d)", id_cpu, fd_dispatch, fd_interrupt);
-}
-*/
-//-- funciones auxiliares nuevas--
-
-
 void *planificador_corto_plazo() {
     log_debug(kernel_log_debug, "Planificador de corto plazo iniciado - Algoritmo: %s", ALGORITMO_CORTO_PLAZO);
 
@@ -327,7 +307,7 @@ void *planificador_corto_plazo() {
             pcb = obtener_proceso_sjf(cola_ready);
         }
         else if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
-            pcb = obtener_proceso_srt(cola_ready);
+            pcb = obtener_proceso_sjf(cola_ready);
         } else {
             log_error(kernel_log, "Algoritmo de planificación no reconocido: %s", ALGORITMO_CORTO_PLAZO);
             continue;
@@ -361,6 +341,11 @@ void *planificador_corto_plazo() {
         //tiempo_ejecucion_actual = 0;  // Resetear contador // Para la rafaga
         
         enviar_proceso_a_cpu(pcb, cpu_libre);
+
+        if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") == 0) {
+            pcb->tiempo_inicio_dispatch = get_current_time_milliseconds();
+            pcb->estimacion_rafaga_al_dispatch = pcb->estimacion_rafaga;
+        }
             
         // 5. Manejar respuesta de CPU (en un hilo separado por CPU)
         /*pthread_t hilo_respuesta;
@@ -402,7 +387,7 @@ t_pcb* obtener_proceso_sjf(t_squeue* cola_ready) { // elegimos proceso con menor
 
     return proceso_seleccionado;
 }
-
+/*
 t_pcb* obtener_proceso_srt(t_squeue* cola_ready) {
     if (squeue_is_empty(cola_ready)) {
         return NULL;
@@ -439,44 +424,6 @@ t_pcb* obtener_proceso_srt(t_squeue* cola_ready) {
     pthread_mutex_unlock(cola_ready->mutex);
 
     return proceso_seleccionado;
-}
-/*
-static int next_cpu_to_check = 0; 
-pthread_mutex_t mutex_next_cpu_index = PTHREAD_MUTEX_INITIALIZER; 
-t_cpu* obtener_cpu_libre() {
-    t_cpu* cpu_libre = NULL;
-    
-    pthread_mutex_lock(&mutex_cpus); // Protege la lista de CPUs conectadas
-    pthread_mutex_lock(&mutex_next_cpu_index); // Protege el índice compartido
-
-    int num_cpus = list_size(cpus_conectadas);
-    if (num_cpus == 0) {
-        pthread_mutex_unlock(&mutex_next_cpu_index);
-        pthread_mutex_unlock(&mutex_cpus);
-        return NULL; // No hay CPUs conectadas
-    }
-
-    // Iterar 'num_cpus' veces para asegurar que revisamos todas las CPUs
-    // Empezamos la búsqueda desde 'next_cpu_to_check' y volvemos al inicio si es necesario
-    for (int i = 0; i < num_cpus; i++) {
-        int current_index = (next_cpu_to_check + i) % num_cpus;
-        t_cpu* cpu = list_get(cpus_conectadas, current_index);
-        
-        pthread_mutex_lock(&cpu->mutex); // Protege el estado de la CPU individual
-        if (cpu->proceso_actual == NULL) { // ¿Está esta CPU ociosa?
-            cpu_libre = cpu;
-            // Actualizamos el índice para que la próxima vez empecemos la búsqueda en la siguiente CPU
-            next_cpu_to_check = (current_index + 1) % num_cpus; 
-            pthread_mutex_unlock(&cpu->mutex);
-            break; // ¡Encontramos una CPU libre, salimos!
-        }
-        pthread_mutex_unlock(&cpu->mutex); // Si no está libre, la desbloqueamos y seguimos buscando
-    }
-    
-    pthread_mutex_unlock(&mutex_next_cpu_index);
-    pthread_mutex_unlock(&mutex_cpus);
-    
-    return cpu_libre;
 }*/
 
 t_cpu* obtener_cpu_libre() {
@@ -547,62 +494,6 @@ void enviar_proceso_a_cpu(t_pcb* pcb, t_cpu* cpu) {
     enviar_paquete(paquete, cpu->fd_dispatch);
     destruir_paquete(paquete);
 }
-
-/*void* manejar_respuesta_cpu(void* args) {
-    log_debug(kernel_log_debug, "hola1");
-    t_args_respuesta* parametros = (t_args_respuesta*)args;
-    t_pcb* pcb = parametros->pcb;
-    t_cpu* cpu = parametros->cpu;
-    
-    // 1. Recibir respuesta de la CPU específica
-    while(1) {
-    
-        t_respuesta_cpu respuesta;
-        t_paquete* paquete = recibir_paquete(cpu->fd_dispatch);
-        log_debug(kernel_log_debug, "hola2");
-        
-        if (paquete == NULL || paquete->codigo_operacion != RESPUESTA_DISPATCH) {
-            log_error(kernel_log, "Error en respuesta de CPU %d", cpu->id_cpu);
-            respuesta.motivo = ERROR_PROCESO;
-        }
-        log_debug(kernel_log_debug, "hola3");
-        
-        respuesta.pid = extraer_uint32_buffer(paquete->buffer);
-        respuesta.pc_actualizado = extraer_uint32_buffer(paquete->buffer);
-        respuesta.motivo = extraer_uint32_buffer(paquete->buffer);
-        respuesta.rafaga_ejecutada = extraer_uint32_buffer(paquete->buffer);
-
-        respuesta.archivo = extraer_string_buffer(paquete->buffer);//no se si usa char*
-        respuesta.tamanio = extraer_uint32_buffer(paquete->buffer);
-        respuesta.dispositivo = extraer_string_buffer(paquete->buffer);
-        respuesta.tiempo = extraer_uint32_buffer(paquete->buffer);
-        
-        log_debug(kernel_log_debug, "hola4");
-
-        if (paquete != NULL) {
-            destruir_paquete(paquete);
-        }
-
-        // 2. Procesar la respuesta
-        procesar_respuesta_cpu(pcb, respuesta, cpu);
-        
-        // 3. Liberar CPU
-        if (respuesta.motivo != SYS_INIT_PROC) {
-            pthread_mutex_lock(&cpu->mutex);
-            cpu->proceso_actual = NULL;
-            pthread_mutex_unlock(&cpu->mutex);
-            sem_post(&sem_cpu_libre);
-        }
-        
-        //if (respuesta.archivo) free(respuesta.archivo);
-        //if (respuesta.dispositivo) free(respuesta.dispositivo);
-        //free(parametros);
-    }
-    //free(parametros);
-    free(args);
-    return NULL;
-    
-}*/
 
 void* hilo_respuesta_por_cpu(void* args) {
     t_cpu* cpu = (t_cpu*)args;
@@ -744,10 +635,9 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             break;
         case INTERRUPCION_SRT:
             log_debug(kernel_log_debug, "## (%d) - Proceso devuelto por INTERRUPCION_SRT", pcb->pid);
-            pcb->estimacion_rafaga = pcb->estimacion_rafaga - respuesta.rafaga_ejecutada;  //es el tiempo restante 
+            pcb->estimacion_rafaga = pcb->estimacion_rafaga_al_dispatch - respuesta.rafaga_ejecutada;  //es el tiempo restante 
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb);
-            //evaluar_desalojo_srt(pcb);
             sem_post(&sem_procesos_en_ready);
             break;
             
@@ -760,7 +650,7 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             break;
     }
 }
-/////////
+/*
 void evaluar_desalojo_srt(t_pcb* pcb_nuevo) {
     if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") != 0) {
         return;
@@ -802,14 +692,167 @@ void evaluar_desalojo_srt(t_pcb* pcb_nuevo) {
         pthread_mutex_unlock(&mutex_cpus);
         // Desalojar el proceso
         enviar_interrupcion_cpu(pcb_a_desalojar->pid, cpu_a_desalojar->id_cpu);
-        
-        // Cambiar estado y reencolar
-        //pcb_cambio_estado(pcb_a_desalojar, READY);
-        //squeue_push(cola_ready, pcb_a_desalojar);
-        //sem_post(&sem_procesos_en_ready);
     }
     
     pthread_mutex_unlock(&mutex_cpus);
+}*/
+/*
+void evaluar_desalojo_srt(t_pcb* pcb_nuevo) {
+    if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") != 0) return;
+    
+    log_warning(kernel_log_debug, "hola1");
+    
+    // Verificar si hay CPUs libres (condición corregida)
+    int cpus_ocupadas = list_count_satisfying(cpus_conectadas, cpu_esta_ocupada);
+    if (cpus_ocupadas < list_size(cpus_conectadas)) {
+        log_debug(kernel_log_debug, "Hay CPUs libres, no desalojar");
+        return;
+    }
+    log_warning(kernel_log_debug, "hola2 - No hay CPUs libres, evaluando desalojo");
+    
+    pthread_mutex_lock(&mutex_cpus);
+    
+    t_cpu* cpu_victima = NULL;
+    t_pcb* pcb_victima = NULL;
+    double menor_ventaja = 0;
+    
+    // Calcular tiempo restante del nuevo proceso (no ha ejecutado nada aún)
+    double restante_nuevo = pcb_nuevo->estimacion_rafaga;
+    
+    // Buscar proceso en ejecución con mayor tiempo restante que sea mayor que el nuevo
+    for (int i = 0; i < list_size(cpus_conectadas); i++) {
+        t_cpu* cpu = list_get(cpus_conectadas, i);
+        pthread_mutex_lock(&cpu->mutex);
+        
+        if (cpu->proceso_actual) {
+            t_pcb* pcb_actual = cpu->proceso_actual;
+            
+            // Pausar cronómetro para calcular tiempo exacto
+            double tiempo_transcurrido = pausar_cronometro(pcb_actual);
+            double restante_actual = pcb_actual->estimacion_rafaga - tiempo_transcurrido;
+            log_debug(kernel_log_debug, "restante_actual: %f", restante_actual);
+            
+            if (restante_actual < 0) restante_actual = 0;
+            
+            // Si el nuevo proceso tiene menor tiempo restante
+            if (restante_nuevo < restante_actual) {
+                double ventaja = restante_actual - restante_nuevo;
+                
+                if (ventaja > menor_ventaja) {
+                    menor_ventaja = ventaja;
+                    cpu_victima = cpu;
+                    pcb_victima = pcb_actual;
+                }
+            }
+            
+            // Reanudar cronómetro si no es seleccionado
+            if (pcb_actual != pcb_victima) {
+                continuar_cronometro(pcb_actual);
+            }
+        }
+        
+        pthread_mutex_unlock(&cpu->mutex);
+    }
+    log_warning(kernel_log_debug, "hola3");
+    
+    if (cpu_victima && pcb_victima) {
+        log_warning(kernel_log_debug, "hola4 - Desalojando PID %d", pcb_victima->pid);
+        // Solo pausamos el cronómetro (la actualización se hará en procesar_respuesta_cpu)
+        pausar_cronometro(pcb_victima);
+        pcb_victima->tiempo_ejecutado = 0;  // Reiniciamos el contador
+        
+        log_info(kernel_log, "## (%d) - Desalojado por algoritmo SRT", pcb_victima->pid);
+        
+        pthread_mutex_unlock(&mutex_cpus);
+        enviar_interrupcion_cpu(pcb_victima->pid, cpu_victima->id_cpu);
+    }
+    
+    pthread_mutex_unlock(&mutex_cpus);
+}*/
+
+void evaluar_desalojo_srt(t_pcb* pcb_nuevo_en_ready) {
+    if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") != 0) {
+        return;
+    }
+    
+    // 4) Que no se hagan desalojos cuando hay cpus libres
+    // Contar CPUs ocupadas para saber si hay alguna libre
+    pthread_mutex_lock(&mutex_cpus); // Bloquea la lista de CPUs para una lectura consistente
+    int cpus_ocupadas_count = 0;
+    for (int i = 0; i < list_size(cpus_conectadas); i++) {
+        t_cpu* cpu = list_get(cpus_conectadas, i);
+        pthread_mutex_lock(&cpu->mutex); // Bloquea cada CPU individualmente
+        if (cpu->proceso_actual != NULL) { // Si hay un proceso asignado, la CPU está ocupada
+            cpus_ocupadas_count++;
+        }
+        pthread_mutex_unlock(&cpu->mutex); // Libera el mutex de la CPU individual
+    }
+    
+    // Si la cantidad de CPUs ocupadas es menor que el total de CPUs, significa que hay CPUs libres.
+    if (cpus_ocupadas_count < list_size(cpus_conectadas)) {
+        log_debug(kernel_log_debug, "Hay CPUs libres (%d de %d), no se evalúa desalojo por SRT.", cpus_ocupadas_count, list_size(cpus_conectadas));
+        pthread_mutex_unlock(&mutex_cpus); 
+        return; 
+    }
+    log_debug(kernel_log_debug, "No hay CPUs libres, evaluando desalojo para PID %d", pcb_nuevo_en_ready->pid);
+    
+    // Tiempo restante del nuevo proceso (ya debe estar actualizado correctamente en el PCB al entrar a READY)
+    double tiempo_restante_nuevo = pcb_nuevo_en_ready->estimacion_rafaga;
+    if (tiempo_restante_nuevo < 0) tiempo_restante_nuevo = 0;
+
+    t_cpu* cpu_victima = NULL;
+    t_pcb* pcb_victima = NULL;
+    double mayor_tiempo_restante_en_exec = -1; // Para encontrar el proceso más largo entre los desalojables
+
+    // 2) Se fija para todos los procesos que se están ejecutando en las distintas CPUs
+    for (int i = 0; i < list_size(cpus_conectadas); i++) {
+        t_cpu* cpu = list_get(cpus_conectadas, i);
+        pthread_mutex_lock(&cpu->mutex); // Bloquear la CPU individual para acceder a su proceso
+
+        if (cpu->proceso_actual != NULL) {
+            t_pcb* pcb_actual = cpu->proceso_actual;
+            
+            // Calcular tiempo transcurrido en la ráfaga actual usando el timestamp de dispatch
+            // Aquí es donde el "cronómetro" se "pausa" para la evaluación.
+            // Es el tiempo transcurrido desde que se despachó hasta ahora.
+            uint64_t tiempo_transcurrido_ms = get_current_time_milliseconds() - pcb_actual->tiempo_inicio_dispatch;
+            
+            // Calcular el tiempo restante ACTUAL de la ráfaga en ejecución.
+            // IMPORTANTE: Usamos `estimacion_rafaga_al_dispatch` porque es la estimación ORIGINAL de ESTA ráfaga,
+            // y no `estimacion_rafaga` que podría haberse modificado si el proceso ya fue preempido antes.
+            double tiempo_restante_actual = pcb_actual->estimacion_rafaga_al_dispatch - (double)tiempo_transcurrido_ms;
+            
+            if (tiempo_restante_actual < 0) tiempo_restante_actual = 0; // Asegurar no negativo
+
+            log_debug(kernel_log_debug, "  - PID %d (ejecutando): EI al dispatch: %.3f ms | Transcurrido: %llu ms | Restante calculado: %.3f ms",
+                      pcb_actual->pid, pcb_actual->estimacion_rafaga_al_dispatch, tiempo_transcurrido_ms, tiempo_restante_actual);
+
+            // Si el nuevo proceso (`pcb_nuevo_en_ready`) es más corto que el proceso actual en ejecución
+            if (tiempo_restante_nuevo < tiempo_restante_actual) {
+                // Buscamos el proceso en ejecución que tiene el MAYOR tiempo restante,
+                // entre todos los que son más largos que el pcb_nuevo_en_ready.
+                // Esto nos da el mejor candidato para desalojar.
+                if (cpu_victima == NULL || tiempo_restante_actual > mayor_tiempo_restante_en_exec) {
+                    mayor_tiempo_restante_en_exec = tiempo_restante_actual;
+                    cpu_victima = cpu;
+                    pcb_victima = pcb_actual;
+                }
+            }
+        }
+        pthread_mutex_unlock(&cpu->mutex); // Libera el mutex de la CPU individual
+    }
+    
+    // Si se encontró un proceso para desalojar
+    if (cpu_victima != NULL) {
+        log_info(kernel_log, "## (%d) - Desalojado por algoritmo SRT (nuevo proceso %d)", pcb_victima->pid, pcb_nuevo_en_ready->pid);
+        
+        pthread_mutex_unlock(&mutex_cpus); // Libera el mutex global antes de enviar la interrupción
+                                          // Esto es crucial para evitar deadlocks si enviar_interrupcion_cpu bloquea.
+        // Envía la interrupción a la CPU de la víctima
+        enviar_interrupcion_cpu(pcb_victima->pid, cpu_victima->id_cpu);
+    } else {
+        pthread_mutex_unlock(&mutex_cpus); // Si no se desaloja, libera el mutex global
+    }
 }
 
 void actualizar_estimacion_rafaga(t_pcb* pcb) {
@@ -962,38 +1005,9 @@ bool desuspender_proceso(uint32_t pid) {
     return resultado;
 }
 
-/*
-void* planificador_mediano_plazo (void* args) {
-    t_pcb* pcb = (t_pcb*)args;
-
-    // Esperar el tiempo de suspensión configurado
-    usleep(TIEMPO_SUSPENSION * 1000); // Convertir ms a μs
-
-    pthread_mutex_lock(&pcb->mutex);
-    if (pcb->estado_actual == BLOCKED) {
-        pthread_mutex_unlock(&pcb->mutex);
-        suspender_proceso(pcb);
-    } else {
-        pthread_mutex_unlock(&pcb->mutex);
-    }
-
-    return NULL;
+uint64_t get_current_time_milliseconds() {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)(ts.tv_sec * 1000 + ts.tv_nsec / 1000000);
 }
 
-void suspender_proceso(t_pcb* pcb) {
-    // 1. Cambiar estado a SUSP_BLOCKED
-    pcb_cambio_estado(pcb, SUSP_BLOCKED);
-    
-    // 2. Enviar a SWAP (comunicación con Memoria)
-    enviar_a_swap(pcb->pid);
-    
-    // 3. Mover a cola de SUSP_BLOCKED
-    squeue_push(cola_susp_blocked, pcb);
-
-    // 4. Sacar de coda COLA_BLOCKED
-    remover_de_cola_por_pid(cola_blocked, pcb->pid);
-    
-    // 5. Intentar cargar nuevos procesos ahora que hay más memoria libre
-    sem_post(&sem_espacio_memoria);
-}
-*/

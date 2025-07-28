@@ -16,6 +16,9 @@ t_pcb* crear_pcb(uint32_t pid, char* archivo_pseudocodigo, uint32_t tamanio_proc
     pcb->estimacion_rafaga = ESTIMACION_INICIAL; // Inicialmente es la del archivo de pseudocodigo
     pcb->tiempo_ejecutado = 0.0;
 
+    pcb->tiempo_inicio_dispatch = 0; // Se llenará al despachar
+    pcb->estimacion_rafaga_al_dispatch = 0.0; // Se llenará al despachar
+
     // Inicializar métricas
     for(int i = 0; i < 7; i++) {
         pcb->contador_estados[i] = 0;
