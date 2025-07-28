@@ -21,6 +21,7 @@ void inicializar_swap(); //si
 void inicializar_bitmap_swap(int n_slots); //si
 
 void asegurar_tamanio_swap(const char* path_swap, size_t tamanio_swap); //si
+void limpiar_swap(const char* path_swap, size_t tamanio_swap);
 
 void liberar_bitmap_swap(); //si
 

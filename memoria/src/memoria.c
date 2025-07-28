@@ -57,9 +57,6 @@ int main(int argc, char* argv[]) {
 
     memoria_global->frames = calloc(memoria_global->frames_totales,sizeof(t_frame));
     inicializar_tabla_frames(memoria_global);
-/////////////////OJO ELIMINAR"!!
-    
-    //bitmap_frames = calloc(CANTIDAD_FRAMES, sizeof(bool)); // todos en false al inicio
 
     // ----- INICIALIZACIÓN DE SWAP -----
     inicializar_swap();

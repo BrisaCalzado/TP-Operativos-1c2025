@@ -33,62 +33,7 @@ t_proceso_memoria* buscar_proceso_suspendido(uint32_t pid) {
     return NULL;
 }
 
-/*bool cargar_proceso_de_swap(t_proceso_memoria* proceso) {
-    uint32_t paginas_necesarias = (proceso->tamanio + TAM_PAGINA - 1) / TAM_PAGINA;
 
-    // Verificar espacio
-    uint32_t frames_libres = 0;
-    for (int i = 0; i < memoria_global->frames_totales; i++)
-        if (!memoria_global->frames[i].ocupado) frames_libres++;
-    if (frames_libres < paginas_necesarias)
-        return false;
-
-    FILE* archivo_swap = fopen(PATH_SWAPFILE, "rb+");
-    if (!archivo_swap) return false;
-
-    for (uint32_t pagina = 0; pagina < paginas_necesarias; pagina++) {
-        // Buscar un frame libre
-        int frame = -1;
-        for (int f = 0; f < memoria_global->frames_totales; f++) {
-            if (!memoria_global->frames[f].ocupado) {
-                frame = f;
-                // Marcar el frame como ocupado y registrar el dueño y página
-                memoria_global->frames[f].ocupado = true;
-                memoria_global->frames[f].pid = proceso->pid;
-                memoria_global->frames[f].pagina = pagina;
-                break;
-            }
-        }
-        if (frame == -1) {
-            fclose(archivo_swap);
-            return false;
-        }
-
-        // Buscar la entrada de tabla de páginas multinivel
-        t_entrada_tabla_paginas* entrada = buscar_entrada_tabla_pagina(
-            proceso->tabla_raiz, pagina, CANTIDAD_NIVELES, ENTRADAS_POR_TABLA);
-
-        if (!entrada || entrada->swap_offset == -1) {
-            fclose(archivo_swap);
-            return false;
-        }
-
-        // Leer desde swap al marco de memoria principal
-        fseek(archivo_swap, entrada->swap_offset * TAM_PAGINA, SEEK_SET);
-        fread(memoria_global->espacio_usuario + frame * TAM_PAGINA, 1, TAM_PAGINA, archivo_swap);
-
-        // Actualizar la entrada
-        entrada->presente = true;
-        entrada->frame = frame;
-        entrada->swap_offset = -1;
-        entrada->modificada = false;
-
-        proceso->subidas_mem_prin++;
-    }
-    fclose(archivo_swap);
-    proceso->en_swap = false;
-    return true;
-}*/
 
 bool cargar_proceso_de_swap(t_proceso_memoria* proceso) {
     uint32_t paginas_necesarias = (proceso->tamanio + TAM_PAGINA - 1) / TAM_PAGINA;
@@ -182,7 +127,7 @@ bool cargar_proceso_de_swap(t_proceso_memoria* proceso) {
     
     if (exito) {
         proceso->en_swap = false;
-        log_info(memoria_log, "Proceso %u cargado desde swap exitosamente (%d páginas)", 
+        log_debug(memoria_log_debug, "Proceso %u cargado desde swap exitosamente (%d páginas)", 
                 proceso->pid, paginas_necesarias);
     } else {
         // Limpiar frames asignados parcialmente
@@ -198,9 +143,6 @@ bool cargar_proceso_de_swap(t_proceso_memoria* proceso) {
     return exito;
 }
 
-/*void mover_a_memoria_principal(t_proceso_memoria* proceso) {
-    proceso->en_swap = false;
-}*/
 
 void mover_a_memoria_principal(t_proceso_memoria* proceso) {
 
@@ -209,44 +151,7 @@ void mover_a_memoria_principal(t_proceso_memoria* proceso) {
     log_debug(memoria_log_debug, "Proceso %u movido a memoria principal", proceso->pid);
 }
 
-/*bool desuspender_proceso(uint32_t pid) {
-    t_proceso_memoria* proceso = buscar_proceso_suspendido(pid);
-    if (!proceso) return false;
-    if (!cargar_proceso_de_swap(proceso)) return false;
-    mover_a_memoria_principal(proceso);
-    return true;
-}*/
 
-/*bool desuspender_proceso(uint32_t pid) {
-    t_proceso_memoria* proceso = buscar_proceso_suspendido(pid);
-    if (!proceso) {
-        return false;
-    }
-    if (!cargar_proceso_de_swap(proceso)) {
-        return false;
-    }
-    mover_a_memoria_principal(proceso);
-
-    size_t bytes_a_limpiar = proceso->tamanio;
-    void* buffer_ceros = calloc(1, bytes_a_limpiar);
-
-    if (buffer_ceros == NULL) {
-        fprintf(stderr, "Advertencia: No se pudo asignar memoria para limpiar el slot %d de SWAP. Continuará sin limpiar.\n", proceso->swap_slot);
-    } else {
-        if (!escribir_pagina_swap(proceso->swap_slot, buffer_ceros, bytes_a_limpiar)) {
-            fprintf(stderr, "Advertencia: Falló la escritura de ceros en el slot %d de SWAP. El contenido anterior puede persistir.\n", proceso->swap_slot);
-        }
-        free(buffer_ceros);
-    }
-    
-    liberar_slot_swap(proceso->swap_slot);
-
-    proceso->en_swap = false;
-    
-    proceso->swap_slot = -1;
-
-    return true;
-}*/
 
 bool desuspender_proceso(uint32_t pid) {
     t_proceso_memoria* proceso = buscar_proceso_suspendido(pid);
@@ -275,4 +180,3 @@ bool desuspender_proceso(uint32_t pid) {
     log_info(memoria_log, "Proceso %u desuspendido exitosamente (swap limpiado)", pid);
     return true;
 }
-

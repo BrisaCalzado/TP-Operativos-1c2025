@@ -19,7 +19,7 @@ void inicializar_swap() {
     N_SLOTS = TAMANIO_SWAP / TAM_PAGINA;
 
     asegurar_tamanio_swap(PATH_SWAPFILE, TAMANIO_SWAP);
-
+    limpiar_swap(PATH_SWAPFILE, TAMANIO_SWAP);
     inicializar_bitmap_swap(N_SLOTS);
     pthread_mutex_init(&mutex_swapfile,NULL);
     abrir_swap(PATH_SWAPFILE);
@@ -32,6 +32,25 @@ void inicializar_bitmap_swap(int n_slots) {
     }
     bitmap_swap_slots = calloc(n_slots, sizeof(bool));
     pthread_mutex_init(&mutex_bitmap_swap,NULL);
+}
+void limpiar_swap(const char* path_swap, size_t tamanio_swap) {
+    FILE* f = fopen(path_swap, "wb");
+    if (!f) {
+        perror("Error limpiando swapfile");
+        return;
+    }
+    // Crear un buffer de ceros (puede ser más chico, por ejemplo 1 MB e ir de a bloques)
+    size_t block = 1024 * 1024;
+    char* zeros = calloc(block, 1);
+    size_t escritos = 0;
+    while (escritos < tamanio_swap) {
+        size_t to_write = block;
+        if (tamanio_swap - escritos < block) to_write = tamanio_swap - escritos;
+        fwrite(zeros, 1, to_write, f);
+        escritos += to_write;
+    }
+    free(zeros);
+    fclose(f);
 }
 
 void asegurar_tamanio_swap(const char* path_swap, size_t tamanio_swap) {

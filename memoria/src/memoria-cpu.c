@@ -51,7 +51,6 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
 
           t_tabla_pagina* tabla_raiz = buscar_tabla_raiz(pid);
           int frame = obtener_frame_multinivel(tabla_raiz, indices, pid);
-          usleep(RETARDO_MEMORIA * 1000);
 
           enviar_respuesta_frame(fd_cpu, frame);
 
@@ -122,8 +121,14 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
             break;
         }
 
-        // Enviar el contenido de la página como buffer string
+        // **Sumar métrica de lectura**
+        t_proceso_memoria* proceso = buscar_proceso(pid);
+        if (proceso) proceso->lecturas_mem++;
+
+
         usleep(RETARDO_MEMORIA * 1000);
+
+        // Enviar el contenido de la página como buffer string
         t_buffer* buffer = crear_buffer();
         cargar_string_buffer(buffer, contenido);
         t_paquete* respuesta = crear_paquete(OPCODE_VALOR_PAGINA, buffer);
@@ -218,15 +223,24 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         uint32_t tamanio = 0;
         char* contenido = extraer_bytes_buffer(paquete->buffer, &tamanio);
 
-        if (dir_fisica % TAM_PAGINA != 0 || tamanio != TAM_PAGINA) {
+            // Protege contra paquetes cortos
+        if (dir_fisica % TAM_PAGINA != 0 || tamanio > TAM_PAGINA) {
             log_error(memoria_log, "Actualización de página: dirección o tamaño inválido. PID %u", pid);
             free(contenido);
-        break;
+            break;
         }
 
         pthread_mutex_lock(&memoria_global->mutex);
-        memcpy(memoria_global->espacio_usuario + dir_fisica, contenido, TAM_PAGINA);
+        // Limpiar el marco antes de copiar
+        memset(memoria_global->espacio_usuario + dir_fisica, 0, TAM_PAGINA);
+        memcpy(memoria_global->espacio_usuario + dir_fisica, contenido, tamanio);
         pthread_mutex_unlock(&memoria_global->mutex);
+
+        // **Sumar métrica de escritura**
+        t_proceso_memoria* proceso = buscar_proceso(pid);
+        if (proceso) proceso->escrituras_mem++;
+
+
         usleep(RETARDO_MEMORIA * 1000);
         log_debug(memoria_log_debug, "## PID: %u - Actualizar página - Dir. Física: %u - Tamaño: %u", pid, dir_fisica, TAM_PAGINA);
 
@@ -236,7 +250,6 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         t_paquete* respuesta = crear_paquete(RESPUESTA_ACTUALIZAR_PAGINA, buffer);
         enviar_paquete(respuesta, fd_cpu); 
         destruir_paquete(respuesta);
-        //free(contenido);
         break;
     }
 
