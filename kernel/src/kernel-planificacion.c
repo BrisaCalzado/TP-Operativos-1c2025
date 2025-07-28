@@ -242,6 +242,7 @@ void finalizar_proceso(t_pcb* pcb) {
 
     // 5. Notificar al planificador para reintentar cargar procesos
     sem_post(&sem_espacio_memoria);
+    sem_post(&sem_nuevo_proceso);
 }
 
 void enviar_finalizacion_a_memoria(uint32_t pid) {
