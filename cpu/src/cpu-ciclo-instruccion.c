@@ -226,7 +226,7 @@ void ejecutar_NOOP(uint32_t pid){
     //log obligatorio
     log_info(cpu_log, "## PID: %d - Ejecutando: NOOP", pid); //Log obligatorio
     // Simular tiempo de ciclo (usando retardo de configuración)
-    usleep(RETARDO_CACHE * 1000);  // Convertir ms a microsegundos
+    //usleep(RETARDO_CACHE * 1000);  // Convertir ms a microsegundos
    
 }
 
