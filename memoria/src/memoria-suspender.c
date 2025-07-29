@@ -35,12 +35,11 @@ void suspender_pagina_si_presente(t_entrada_tabla_paginas* entrada, int nivel, i
             entrada->presente = false;
             entrada->frame = -1;
 
-            // ACTUALIZAR FRAME (NUEVA ESTRUCTURA)
+            // ACTUALIZAR FRAME
             memoria_global->frames[frame].ocupado = false;
             memoria_global->frames[frame].pid = 0;
             memoria_global->frames[frame].pagina = 0;
 
-            proceso->bajadas_swap++;
             log_debug(memoria_log_debug, "Página suspendida de PID %d (frame %d -> swap offset %d)", proceso->pid, frame, swap_offset);
         }
     }
@@ -50,7 +49,7 @@ void suspender_pagina_si_presente(t_entrada_tabla_paginas* entrada, int nivel, i
 
 // Función principal de suspensión
 bool suspender_proceso(uint32_t pid) {
-    pthread_mutex_lock(&memoria_global->mutex_procesos);
+    //pthread_mutex_lock(&memoria_global->mutex_procesos);
     t_proceso_memoria* proceso = buscar_proceso(pid);
     if (!proceso) {
         log_error(memoria_log_debug, "No se encontró el proceso con PID %d", pid);
@@ -63,7 +62,7 @@ bool suspender_proceso(uint32_t pid) {
     recorrer_todas_las_paginas(proceso->tabla_raiz, suspender_pagina_si_presente, &context);
 
     if (error) {
-        pthread_mutex_unlock(&memoria_global->mutex_procesos);
+        //pthread_mutex_unlock(&memoria_global->mutex_procesos);
         log_debug(memoria_log_debug, "Fallo la suspensión del proceso %d: no se pudo bajar alguna página a SWAP.", pid);
         return false;
     }
@@ -74,8 +73,7 @@ bool suspender_proceso(uint32_t pid) {
     proceso->bajadas_swap++;
 
     aplicar_retardo_swap();
-    
-    pthread_mutex_unlock(&memoria_global->mutex_procesos);
+    //pthread_mutex_unlock(&memoria_global->mutex_procesos);
     
     log_debug(memoria_log_debug, "Proceso %d suspendido y bajado a swap", pid);
     return true;

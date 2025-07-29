@@ -118,8 +118,6 @@ bool cargar_proceso_de_swap(t_proceso_memoria* proceso) {
         entrada->swap_offset = -1;
         pthread_mutex_unlock(&mutex_bitmap_swap);
 
-        proceso->subidas_mem_prin++;
-        aplicar_retardo_swap();
     }
 
     fclose(archivo_swap);
