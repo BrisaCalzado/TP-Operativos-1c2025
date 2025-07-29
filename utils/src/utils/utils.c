@@ -88,7 +88,7 @@ int iniciar_servidor(char* puerto, t_log* log, char* msj_server)
 
 
 	freeaddrinfo(servinfo);
-	log_info(log, "SERVER: %s", msj_server);
+	log_debug(log, "SERVER: %s", msj_server);
 
 	return socket_servidor;
 }
@@ -96,7 +96,7 @@ int iniciar_servidor(char* puerto, t_log* log, char* msj_server)
 int esperar_cliente(int socket_servidor, t_log* log, char* msj)
 {
 	int socket_cliente = accept(socket_servidor, NULL, NULL);
-	log_info(log, "Se conecto un cliente: %s!", msj);
+	log_debug(log, "Se conecto un cliente: %s!", msj);
 
 	if (socket_cliente == -1) {
 		perror("accept");

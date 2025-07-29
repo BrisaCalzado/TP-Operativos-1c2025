@@ -23,7 +23,7 @@ int main(int argc, char* argv[]){
     fd_kernel = crear_conexion(IP_KERNEL, PUERTO_KERNEL);
     enviar_handshake_io(fd_kernel,nombre_dispositivo);
 
-    log_info(io_log, "Conexión a Kernel exitosa");
+    log_debug(io_log, "Conexión a Kernel exitosa");
 
    // Atender los mensaje de Kernel
     pthread_t hilo_io;

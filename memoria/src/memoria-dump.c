@@ -15,6 +15,8 @@ bool generar_memory_dump(uint32_t pid) {
         log_error(memoria_log_debug, "[MEMORY_DUMP] Proceso PID %u no encontrado", pid);
         return false;
     }
+    usleep(RETARDO_MEMORIA*1000);
+
     // Armar filename: <PID>-<TIMESTAMP>.dmp
     char filename[100];
     char* ts = timestamp_actual();
