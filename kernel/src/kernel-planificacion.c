@@ -940,13 +940,12 @@ void* planificador_mediano_plazo (void* args) {
     if (pcb->estado_actual == BLOCKED) {
         pthread_mutex_unlock(&pcb->mutex);
 
-        //pcb_cambio_estado(pcb, SUSP_BLOCKED);
+        pcb_cambio_estado(pcb, SUSP_BLOCKED);
 
         if (enviar_a_swap(pcb->pid)) {
-            pcb_cambio_estado(pcb, SUSP_BLOCKED);
             suspender_proceso(pcb);
         } else {
-            //pcb_cambio_estado(pcb, BLOCKED);
+            pcb_cambio_estado(pcb, BLOCKED);
             log_error(kernel_log, "Error al suspender proceso PID %d a SWAP", pcb->pid);
         }
     } else {
@@ -1010,7 +1009,7 @@ bool desuspender_proceso(uint32_t pid) {
     if (respuesta->codigo_operacion == RESPUESTA_DESUSPENDER_PROCESO) {
         resultado = extraer_int_buffer(respuesta->buffer);
         if(resultado) {
-            log_debug(kernel_log_debug, "Memoria permitio que se desuspenda el proceso");
+            log_debug(kernel_log_debug, "Memoria permitio que se desuspenda el proceso pid: %d", pid);
         } else {
             log_debug(kernel_log_debug, "Memoria no permitio desuspender proceso pid: %d", pid);
         }
