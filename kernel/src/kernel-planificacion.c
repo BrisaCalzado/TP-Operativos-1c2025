@@ -11,40 +11,16 @@ void *planificador_largo_plazo(void* arg) {
 
     while (1) {
         log_debug(kernel_log_debug, "Buscando procesos en NEW");
-        sem_wait(&sem_nuevo_proceso); // // Espera hasta que haya un proceso en NEW
+        sem_wait(&sem_nuevo_proceso); 
         log_debug(kernel_log_debug, "paso sem nuevo proceso");
         sem_wait(&sem_espacio_memoria); 
-        //VER SI ESTA BIEN PONER LOS 2 SEMAFOROS (EN ESPECIAL VER SI ESTA BIEN EL 2DO SEMAFORO)
-        // SUPONGO Q SI VA EL 2DO SEM XQ EN MEDIANO PLAZO HAGO EL POST DE ESTE --> LEER ULTIMO RENGLOS DEL PRIMER PARRAFO DE PLANIFICADOR MEDIANO PLAZO
+        
         log_debug(kernel_log_debug, "Despertado: hay un proceso en NEW.");
 
-        // Prioridad 1: Reintentar SUSP_READY antes que NEW
-        if (!squeue_is_empty(cola_susp_ready)) {
-            t_pcb* pcb = squeue_peek(cola_susp_ready);
-            if (desuspender_proceso(pcb->pid)) {
-                pcb = squeue_pop(cola_susp_ready);
-                pcb_cambio_estado(pcb, READY);
-                squeue_push(cola_ready, pcb);
-
-                for(int a = 0; a < squeue_size(cola_ready); a++) {
-                    t_pcb* aa = squeue_get(cola_ready, a);
-                    log_debug(kernel_log_debug, "Pids en COLA_READY: %d | EI: %f", aa->pid, aa->estimacion_rafaga);
-                }
-
-                evaluar_desalojo_srt(pcb);
-                sem_post(&sem_procesos_en_ready);
-                continue; // Volver a verificar SUSP_READY --> lo pusimos para priorizar reintentar procesos de cola_susp_ready antes que mirar cola_new --> para que no vaya directo al if de la cola de new
-            }
-        }
-
-        // Prioridad 2: Procesar NEW según algoritmo
-        if (!squeue_is_empty(cola_new) && squeue_is_empty(cola_susp_ready)) {
-            if (strcmp(algoritmo, "FIFO") == 0) {
-                manejar_fifo();
-            } 
-            else if (strcmp(algoritmo, "PMCP") == 0) {
-                manejar_pmcp();
-            }
+        if (strcmp(algoritmo, "FIFO") == 0) {
+            manejar_fifo(); 
+        } else if (strcmp(algoritmo, "PMCP") == 0) {
+            manejar_pmcp();
         }
     }
     return NULL;
@@ -53,40 +29,49 @@ void *planificador_largo_plazo(void* arg) {
 void manejar_fifo() {
     log_debug(kernel_log_debug, "Algoritmo de largo plazo: FIFO");
     
-    // Mientras la cola NEW no esté vacía
-    while (!squeue_is_empty(cola_new)) { 
-        t_pcb* pcb_actual = squeue_peek(cola_new); // <-- Obtener el PCB actual al inicio de CADA iteración
-        log_debug(kernel_log_debug, "Intentando inicializar proceso PID: %d (tamaño: %u)", pcb_actual->pid, pcb_actual->tamanio_proceso);
-
-        // Intentar solicitar inicio a Memoria para el PCB actual
-        if (solicitar_inicio_a_memoria(pcb_actual->pid, pcb_actual->tamanio_proceso, pcb_actual->archivo_pseudocodigo)) {
-            // Si Memoria lo acepta, entonces sí lo removemos de NEW y lo pasamos a READY
-            t_pcb* pcb_procesado = squeue_pop(cola_new); // Se asume que pcb_procesado es el mismo que pcb_actual
-            
-            // Verificación opcional, pero buena práctica:
-            if (pcb_procesado != pcb_actual) {
-                log_error(kernel_log_debug, "Error lógico: PCB peeked no es el mismo que PCB popped!");
-                // Manejar este caso si es un error crítico
-            }
-
-            pcb_cambio_estado(pcb_procesado, READY);
-            squeue_push(cola_ready, pcb_procesado);
-            log_debug(kernel_log_debug, "Proceso PID %d encola en READY", pcb_procesado->pid);
-
-            for(int a = 0; a < squeue_size(cola_ready); a++) {
-                t_pcb* aa = squeue_get(cola_ready, a);
-                log_debug(kernel_log_debug, "Pids en COLA_READY: %d | EI: %f", aa->pid, aa->estimacion_rafaga);
-            }
-
-            evaluar_desalojo_srt(pcb_procesado);
+    // Prioridad 1
+    while (!squeue_is_empty(cola_susp_ready)) {
+        t_pcb* pcb_susp = squeue_peek(cola_susp_ready);
+        if (desuspender_proceso(pcb_susp->pid)) {
+            pcb_susp = squeue_pop(cola_susp_ready);
+            pcb_cambio_estado(pcb_susp, READY);
+            squeue_push(cola_ready, pcb_susp);
+            log_debug(kernel_log_debug, "Proceso PID %d (SUSP_READY) encola en READY", pcb_susp->pid);
+            evaluar_desalojo_srt(pcb_susp);
             sem_post(&sem_procesos_en_ready);
-        } 
-        else {
-            log_debug(kernel_log_debug, "No hay espacio para PID %d. Esperando liberación...", pcb_actual->pid);
-            // Si no hay espacio para el proceso actual, salimos del bucle.
-            // El planificador de largo plazo volverá a intentar en el siguiente ciclo
-            // (cuando se postee sem_espacio_memoria o llegue un nuevo proceso).
+        } else {
+            log_debug(kernel_log_debug, "No hay espacio para desuspender PID %d. Esperando liberación...", pcb_susp->pid);
             break; 
+        }
+    }
+
+    // Prioridad 2
+    if (squeue_is_empty(cola_susp_ready)) {
+        while (!squeue_is_empty(cola_new)) { 
+            t_pcb* pcb_new = squeue_peek(cola_new); 
+            log_debug(kernel_log_debug, "Intentando inicializar proceso PID: %d (tamaño: %u)", pcb_new->pid, pcb_new->tamanio_proceso);
+
+            if (solicitar_inicio_a_memoria(pcb_new->pid, pcb_new->tamanio_proceso, pcb_new->archivo_pseudocodigo)) {
+                pcb_new = squeue_pop(cola_new); 
+                pcb_cambio_estado(pcb_new, READY);
+                squeue_push(cola_ready, pcb_new);
+                log_debug(kernel_log_debug, "Proceso PID %d encola en READY", pcb_new->pid);
+
+                for(int a = 0; a < squeue_size(cola_ready); a++) {
+                    t_pcb* aa = squeue_get(cola_ready, a);
+                    log_debug(kernel_log_debug, "Pids en COLA_READY: %d | EI: %f", aa->pid, aa->estimacion_rafaga);
+                }
+
+                evaluar_desalojo_srt(pcb_new);
+                sem_post(&sem_procesos_en_ready);
+            } 
+            else {
+                log_debug(kernel_log_debug, "No hay espacio para PID %d. Esperando liberación...", pcb_new->pid);
+                // Si no hay espacio para el proceso new, salimos del bucle.
+                // El planificador de largo plazo volverá a intentar en el siguiente ciclo
+                // (cuando se postee sem_espacio_memoria o llegue un nuevo proceso).
+                break; 
+            }
         }
     }
 }
@@ -95,50 +80,99 @@ void manejar_fifo() {
 void manejar_pmcp() {
     log_debug(kernel_log_debug, "Algoritmo de largo plazo: PMCP");
     
-    // Crear lista temporal ordenada por tamaño
-    t_list* procesos_ordenados = list_create();
-    int count = squeue_size(cola_new);
-    
-    // Copiar todos los procesos a la lista temporal
-    for (int i = 0; i < count; i++) {
-        list_add(procesos_ordenados, squeue_get(cola_new, i));
-    }
-    
-    // Ordenar por tamaño
-    list_sort(procesos_ordenados, ordenar_por_tamanio);  // ORDENA IN-PLACE
+    bool se_pudo_desuspender_o_admitir = true;
 
-    for (int j = 0; j < count; j++) {
-        t_pcb* pcb = list_get(procesos_ordenados, j);
-        log_debug(kernel_log_debug, "LISTA ORDENADA - PID: %d, Tamaño: %u", pcb->pid, pcb->tamanio_proceso);
-    }
-    
-    // Intentar ingresar todos los posibles en orden
-    bool espacio_disponible = true;
-    while (espacio_disponible && !list_is_empty(procesos_ordenados)) {
-        t_pcb* mas_pequeno = list_remove(procesos_ordenados, 0);
-        
-        if (solicitar_inicio_a_memoria(mas_pequeno->pid, mas_pequeno->tamanio_proceso, mas_pequeno->archivo_pseudocodigo)) {
-            remover_de_cola_por_pid(cola_new, mas_pequeno->pid);
-            pcb_cambio_estado(mas_pequeno, READY);
-            squeue_push(cola_ready, mas_pequeno);
-            log_debug(kernel_log_debug, "Proceso PID %d (tamaño %u) encola en READY", mas_pequeno->pid, mas_pequeno->tamanio_proceso);
+    //Prioridad 1
+    while (se_pudo_desuspender_o_admitir && !squeue_is_empty(cola_susp_ready)) {
+        se_pudo_desuspender_o_admitir = false; // Reset para esta iteración
 
-            for(int a = 0; a < squeue_size(cola_ready); a++) {
-                t_pcb* aa = squeue_get(cola_ready, a);
-                log_debug(kernel_log_debug, "Pids en COLA_READY: %d | EI: %f", aa->pid, aa->estimacion_rafaga);
-            }
+        t_list* procesos_susp_ordenados = list_create();
+        pthread_mutex_lock(cola_susp_ready->mutex);
+        list_add_all(procesos_susp_ordenados, cola_susp_ready->cola->elements);
+        pthread_mutex_unlock(cola_susp_ready->mutex);
 
-            evaluar_desalojo_srt(mas_pequeno);
-            sem_post(&sem_procesos_en_ready);
-        } else {
-            espacio_disponible = false;
-            log_debug(kernel_log_debug, "No hay espacio para PID %d. Esperando liberación...", mas_pequeno->pid); 
-            // Devolver a la lista para futuros intentos
-            list_add(procesos_ordenados, mas_pequeno);
+        list_sort(procesos_susp_ordenados, ordenar_por_tamanio);
+        for (int i = 0; i < squeue_size(cola_susp_ready); i++) {
+            t_pcb* pcb = list_get(procesos_susp_ordenados, i);
+            log_debug(kernel_log_debug, "LISTA ORDENADA - PID: %d, Tamaño: %u", pcb->pid, pcb->tamanio_proceso);
         }
+
+        t_pcb* pcb_a_intentar = NULL;
+        if (!list_is_empty(procesos_susp_ordenados)) {
+            pcb_a_intentar = list_get(procesos_susp_ordenados, 0); // El más pequeño de SUSP_READY
+        }
+
+        if (pcb_a_intentar != NULL) {
+            log_debug(kernel_log_debug, "Intentando desuspender proceso PID: %d (tamaño: %u) de SUSP_READY", pcb_a_intentar->pid, pcb_a_intentar->tamanio_proceso);
+            if (desuspender_proceso(pcb_a_intentar->pid)) {
+                // Éxito al desuspender, remover de la cola original
+                remover_de_cola_por_pid(cola_susp_ready, pcb_a_intentar->pid);
+                pcb_cambio_estado(pcb_a_intentar, READY);
+                squeue_push(cola_ready, pcb_a_intentar);
+                log_debug(kernel_log_debug, "Proceso PID %d (SUSP_READY, tamaño %u) desuspendido a READY", pcb_a_intentar->pid, pcb_a_intentar->tamanio_proceso);
+                
+                for(int a = 0; a < squeue_size(cola_ready); a++) {
+                    t_pcb* aa = squeue_get(cola_ready, a);
+                    log_debug(kernel_log_debug, "Pids en COLA_READY: %d | EI: %f", aa->pid, aa->estimacion_rafaga);
+                }
+
+                evaluar_desalojo_srt(pcb_a_intentar);
+                sem_post(&sem_procesos_en_ready);
+                se_pudo_desuspender_o_admitir = true; // Se pudo mover uno, intentar de nuevo con SUSP_READY
+            } else {
+                log_debug(kernel_log_debug, "No hay espacio para desuspender PID %d (SUSP_READY). Esperando liberación...", pcb_a_intentar->pid);
+                // Si el más pequeño no entra, no se podrá desuspender ninguno más grande por ahora.
+                // se_pudo_desuspender_o_admitir ya es false, lo que detendrá el bucle para esta fase.
+            }
+        }
+        list_destroy(procesos_susp_ordenados); 
     }
-    
-    list_destroy(procesos_ordenados);
+
+    //Prioridad 2
+    while (se_pudo_desuspender_o_admitir && !squeue_is_empty(cola_new)) {
+        se_pudo_desuspender_o_admitir = false; // Reset para esta iteración
+
+        t_list* procesos_new_ordenados = list_create();
+        pthread_mutex_lock(cola_new->mutex);
+        list_add_all(procesos_new_ordenados, cola_new->cola->elements);
+        pthread_mutex_unlock(cola_new->mutex);
+
+        list_sort(procesos_new_ordenados, ordenar_por_tamanio);
+        for (int j = 0; j < squeue_size(cola_new); j++) {
+            t_pcb* pcb = list_get(procesos_new_ordenados, j);
+            log_debug(kernel_log_debug, "LISTA ORDENADA - PID: %d, Tamaño: %u", pcb->pid, pcb->tamanio_proceso);
+        }
+
+        t_pcb* pcb_a_intentar = NULL;
+        if (!list_is_empty(procesos_new_ordenados)) {
+            pcb_a_intentar = list_get(procesos_new_ordenados, 0); // El más pequeño de NEW
+        }
+
+        if (pcb_a_intentar != NULL) {
+            log_debug(kernel_log_debug, "Intentando inicializar proceso PID: %d (tamaño: %u) de NEW", pcb_a_intentar->pid, pcb_a_intentar->tamanio_proceso);
+            if (solicitar_inicio_a_memoria(pcb_a_intentar->pid, pcb_a_intentar->tamanio_proceso, pcb_a_intentar->archivo_pseudocodigo)) {
+                // Éxito al inicializar, remover de la cola original
+                remover_de_cola_por_pid(cola_new, pcb_a_intentar->pid);
+                pcb_cambio_estado(pcb_a_intentar, READY);
+                squeue_push(cola_ready, pcb_a_intentar);
+                log_debug(kernel_log_debug, "Proceso PID %d (NEW, tamaño %u) ingresado a READY", pcb_a_intentar->pid, pcb_a_intentar->tamanio_proceso);
+                
+                for(int a = 0; a < squeue_size(cola_ready); a++) {
+                    t_pcb* aa = squeue_get(cola_ready, a);
+                    log_debug(kernel_log_debug, "Pids en COLA_READY: %d | EI: %f", aa->pid, aa->estimacion_rafaga);
+                }
+
+                evaluar_desalojo_srt(pcb_a_intentar);
+                sem_post(&sem_procesos_en_ready);
+                se_pudo_desuspender_o_admitir = true; // Se pudo mover uno, intentar de nuevo con NEW
+            } else {
+                log_debug(kernel_log_debug, "No hay espacio para PID %d (NEW). Esperando liberación...", pcb_a_intentar->pid);
+                // Si el más pequeño no entra, no se podrá admitir ninguno más grande por ahora.
+                // se_pudo_desuspender_o_admitir ya es false, lo que detendrá el bucle para esta fase.
+            }
+        }
+        list_destroy(procesos_new_ordenados); // Liberar la lista temporal
+    }
 }
 
 bool ordenar_por_tamanio(void* a, void* b) {
@@ -562,9 +596,7 @@ void* hilo_respuesta_por_cpu(void* args) {
         
         // 6. Liberar la memoria del paquete recibido
         destruir_paquete(paquete);
-        
-        // NOTA: Los strings de la respuesta (archivo y dispositivo) se liberan en la función procesar_respuesta_cpu,
-        // lo que es consistente con tu implementación original.
+
     }
 
     return NULL;
@@ -776,20 +808,17 @@ void evaluar_desalojo_srt(t_pcb* pcb_nuevo_en_ready) {
         return;
     }
     
-    // 4) Que no se hagan desalojos cuando hay cpus libres
-    // Contar CPUs ocupadas para saber si hay alguna libre
-    pthread_mutex_lock(&mutex_cpus); // Bloquea la lista de CPUs para una lectura consistente
+    pthread_mutex_lock(&mutex_cpus);
     int cpus_ocupadas_count = 0;
     for (int i = 0; i < list_size(cpus_conectadas); i++) {
         t_cpu* cpu = list_get(cpus_conectadas, i);
-        pthread_mutex_lock(&cpu->mutex); // Bloquea cada CPU individualmente
-        if (cpu->proceso_actual != NULL) { // Si hay un proceso asignado, la CPU está ocupada
+        pthread_mutex_lock(&cpu->mutex); 
+        if (cpu->proceso_actual != NULL) { 
             cpus_ocupadas_count++;
         }
-        pthread_mutex_unlock(&cpu->mutex); // Libera el mutex de la CPU individual
+        pthread_mutex_unlock(&cpu->mutex); 
     }
     
-    // Si la cantidad de CPUs ocupadas es menor que el total de CPUs, significa que hay CPUs libres.
     if (cpus_ocupadas_count < list_size(cpus_conectadas)) {
         log_debug(kernel_log_debug, "Hay CPUs libres (%d de %d), no se evalúa desalojo por SRT.", cpus_ocupadas_count, list_size(cpus_conectadas));
         pthread_mutex_unlock(&mutex_cpus); 
@@ -797,42 +826,31 @@ void evaluar_desalojo_srt(t_pcb* pcb_nuevo_en_ready) {
     }
     log_debug(kernel_log_debug, "No hay CPUs libres, evaluando desalojo para PID %d", pcb_nuevo_en_ready->pid);
     
-    // Tiempo restante del nuevo proceso (ya debe estar actualizado correctamente en el PCB al entrar a READY)
     double tiempo_restante_nuevo = pcb_nuevo_en_ready->estimacion_rafaga;
     if (tiempo_restante_nuevo < 0) tiempo_restante_nuevo = 0;
 
     t_cpu* cpu_victima = NULL;
     t_pcb* pcb_victima = NULL;
-    double mayor_tiempo_restante_en_exec = -1; // Para encontrar el proceso más largo entre los desalojables
+    double mayor_tiempo_restante_en_exec = -1; 
 
-    // 2) Se fija para todos los procesos que se están ejecutando en las distintas CPUs
+
     for (int i = 0; i < list_size(cpus_conectadas); i++) {
         t_cpu* cpu = list_get(cpus_conectadas, i);
-        pthread_mutex_lock(&cpu->mutex); // Bloquear la CPU individual para acceder a su proceso
+        pthread_mutex_lock(&cpu->mutex); 
 
         if (cpu->proceso_actual != NULL) {
             t_pcb* pcb_actual = cpu->proceso_actual;
-            
-            // Calcular tiempo transcurrido en la ráfaga actual usando el timestamp de dispatch
-            // Aquí es donde el "cronómetro" se "pausa" para la evaluación.
-            // Es el tiempo transcurrido desde que se despachó hasta ahora.
+
             uint64_t tiempo_transcurrido_ms = get_current_time_milliseconds() - pcb_actual->tiempo_inicio_dispatch;
             
-            // Calcular el tiempo restante ACTUAL de la ráfaga en ejecución.
-            // IMPORTANTE: Usamos `estimacion_rafaga_al_dispatch` porque es la estimación ORIGINAL de ESTA ráfaga,
-            // y no `estimacion_rafaga` que podría haberse modificado si el proceso ya fue preempido antes.
             double tiempo_restante_actual = pcb_actual->estimacion_rafaga_al_dispatch - (double)tiempo_transcurrido_ms;
             
-            if (tiempo_restante_actual < 0) tiempo_restante_actual = 0; // Asegurar no negativo
+            if (tiempo_restante_actual < 0) tiempo_restante_actual = 0; 
 
-            log_debug(kernel_log_debug, "  - PID %d (ejecutando): EI al dispatch: %.3f ms | Transcurrido: %llu ms | Restante calculado: %.3f ms",
+            log_debug(kernel_log_debug, "  - PID %d (ejecutando): EI al dispatch: %.3f ms | Transcurrido: %lu ms | Restante calculado: %.3f ms",
                       pcb_actual->pid, pcb_actual->estimacion_rafaga_al_dispatch, tiempo_transcurrido_ms, tiempo_restante_actual);
 
-            // Si el nuevo proceso (`pcb_nuevo_en_ready`) es más corto que el proceso actual en ejecución
             if (tiempo_restante_nuevo < tiempo_restante_actual) {
-                // Buscamos el proceso en ejecución que tiene el MAYOR tiempo restante,
-                // entre todos los que son más largos que el pcb_nuevo_en_ready.
-                // Esto nos da el mejor candidato para desalojar.
                 if (cpu_victima == NULL || tiempo_restante_actual > mayor_tiempo_restante_en_exec) {
                     mayor_tiempo_restante_en_exec = tiempo_restante_actual;
                     cpu_victima = cpu;
@@ -840,19 +858,17 @@ void evaluar_desalojo_srt(t_pcb* pcb_nuevo_en_ready) {
                 }
             }
         }
-        pthread_mutex_unlock(&cpu->mutex); // Libera el mutex de la CPU individual
+        pthread_mutex_unlock(&cpu->mutex); 
     }
     
-    // Si se encontró un proceso para desalojar
     if (cpu_victima != NULL) {
         log_info(kernel_log, "## (%d) - Desalojado por algoritmo SRT (nuevo proceso %d)", pcb_victima->pid, pcb_nuevo_en_ready->pid);
         
-        pthread_mutex_unlock(&mutex_cpus); // Libera el mutex global antes de enviar la interrupción
-                                          // Esto es crucial para evitar deadlocks si enviar_interrupcion_cpu bloquea.
-        // Envía la interrupción a la CPU de la víctima
+        pthread_mutex_unlock(&mutex_cpus); 
+
         enviar_interrupcion_cpu(pcb_victima->pid, cpu_victima->id_cpu);
     } else {
-        pthread_mutex_unlock(&mutex_cpus); // Si no se desaloja, libera el mutex global
+        pthread_mutex_unlock(&mutex_cpus); 
     }
 }
 
