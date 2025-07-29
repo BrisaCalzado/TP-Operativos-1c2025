@@ -17,31 +17,30 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
   while (control_key) {
       t_paquete* paquete = recibir_paquete(fd_cpu);
       if (!paquete) {
-      log_error(memoria_log, "Desconexion de CPU o error en recibir_paquete");
+      log_error(memoria_log_debug, "Desconexion de CPU o error en recibir_paquete");
       
       break;}
 
       switch (paquete->codigo_operacion) {
         case OPCODE_OBTENER_CONFIG_PAG: {
-        log_debug(memoria_log_debug, "Recibida solicitud de config_pag");
-        //preparamos el paquete con la config_pag
-                t_buffer* buffer = crear_buffer();
-                cargar_uint32_buffer(buffer, TAM_PAGINA);
-                cargar_uint32_buffer(buffer, CANTIDAD_NIVELES);
-                cargar_uint32_buffer(buffer, ENTRADAS_POR_TABLA);
-                t_paquete* paquete = crear_paquete(OPCODE_OBTENER_CONFIG_PAG, buffer);
-                usleep(RETARDO_MEMORIA * 1000);
-                enviar_paquete(paquete, fd_cpu);
+            log_debug(memoria_log_debug, "Recibida solicitud de config_pag");
+       
+            t_buffer* buffer = crear_buffer();
+            cargar_uint32_buffer(buffer, TAM_PAGINA);
+            cargar_uint32_buffer(buffer, CANTIDAD_NIVELES);
+            cargar_uint32_buffer(buffer, ENTRADAS_POR_TABLA);
+            t_paquete* paquete = crear_paquete(OPCODE_OBTENER_CONFIG_PAG, buffer);
+            usleep(RETARDO_MEMORIA * 1000);
+            enviar_paquete(paquete, fd_cpu);
 
-                log_debug(memoria_log_debug, "paquete con el config_pag enviado a cpu");
-                destruir_paquete(paquete); // agregado hasta acà
+            log_debug(memoria_log_debug, "paquete con el config_pag enviado a cpu");
+            destruir_paquete(paquete);
         break;
       }
       //Acceso a tabla de Paginas
         case OPCODE_OBTENER_MARCO:{
           log_debug(memoria_log_debug, "opcode obtener marco recibido");
-          //log_debug(memoria_log_debug, "Tamaño de buffer recibido: %d, opcode: %d", paquete->buffer->size, paquete->codigo_operacion);
-
+        
           uint32_t pid = extraer_uint32_buffer(paquete->buffer);
           uint32_t  indices[CANTIDAD_NIVELES];
 
@@ -62,7 +61,6 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         
         log_debug(memoria_log_debug, "opcode obtener instruccion recibido");
     
-        //log_debug(memoria_log_debug, "Tamaño de buffer recibido: %d, opcode: %d", paquete->buffer->size, paquete->codigo_operacion);
         uint32_t pid = extraer_uint32_buffer(paquete->buffer);
         uint32_t pc  = extraer_uint32_buffer(paquete->buffer);
         log_debug(memoria_log_debug, "saque los pid %d y pc %d", pid, pc);
@@ -223,7 +221,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         uint32_t tamanio = 0;
         char* contenido = extraer_bytes_buffer(paquete->buffer, &tamanio);
 
-            // Protege contra paquetes cortos
+        
         if (dir_fisica % TAM_PAGINA != 0 || tamanio > TAM_PAGINA) {
             log_error(memoria_log, "Actualización de página: dirección o tamaño inválido. PID %u", pid);
             free(contenido);
@@ -236,7 +234,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         memcpy(memoria_global->espacio_usuario + dir_fisica, contenido, tamanio);
         pthread_mutex_unlock(&memoria_global->mutex);
 
-        // **Sumar métrica de escritura**
+        //Sumar métrica de escritura
         t_proceso_memoria* proceso = buscar_proceso(pid);
         if (proceso) proceso->escrituras_mem++;
 
@@ -265,7 +263,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
 //---------------2. OBTENER MARCO
 
 
-// Acceso multinivel + métricas + retardo
+// Acceso multinivel
 int obtener_frame_multinivel(t_tabla_pagina* tabla_raiz, uint32_t* indices, uint32_t pid) {
     t_tabla_pagina* actual = tabla_raiz;
     if (!actual) return -1;
@@ -310,7 +308,9 @@ void enviar_respuesta_frame(int fd_cpu, int frame) {
 bool leer_pagina_completa(uint32_t pid, uint32_t dir_fisica, char* buffer) {
     // Suponemos que espacio_usuario es un puntero global a la memoria física
     // Validar dirección
-    if(dir_fisica % TAM_PAGINA != 0) {log_error(memoria_log_debug, "Dirección física no alineada a página"); return false; }
+    if(dir_fisica % TAM_PAGINA != 0) {
+        log_error(memoria_log_debug, "Dirección física no alineada a página");
+        return false; }
 
     // Validar que el proceso existe (puedes agregar tu función buscar_proceso)
     t_proceso_memoria* proceso = buscar_proceso(pid);

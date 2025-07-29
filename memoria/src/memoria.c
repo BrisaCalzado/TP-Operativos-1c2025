@@ -47,7 +47,8 @@ int main(int argc, char* argv[]) {
     PATH_INSTRUCCIONES = config_get_string_value(memoria_config, "PATH_INSTRUCCIONES");
 
     CANTIDAD_FRAMES = TAM_MEMORIA / TAM_PAGINA;
-    // Inicializar estructuras
+
+    //Inicializar memoria
     memoria_global = malloc(sizeof(t_memoria_system));
     memoria_global->espacio_usuario = malloc(TAM_MEMORIA);
     memoria_global->procesos = list_create();

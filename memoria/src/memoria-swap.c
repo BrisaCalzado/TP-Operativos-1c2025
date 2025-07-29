@@ -79,28 +79,28 @@ void cerrar_swap() {
         swap_fd = -1;
     }
 }
-// Función auxiliar para simular retardo de SWAP
+//Funcion auxiliar para simular retardo de SWAP
 void aplicar_retardo_swap() {
     if (RETARDO_SWAP > 0) {
-        usleep(RETARDO_SWAP * 1000); // RETARDO_SWAP en milisegundos
+        usleep(RETARDO_SWAP * 1000);
     }
 }
 // swap_fd debe estar abierto y válido ANTES de llamar a esta función
 bool escribir_pagina_swap(int swap_offset, void* page_data, size_t tamanio_pagina) {
     pthread_mutex_lock(&mutex_swapfile);
-    // Desplazamos el puntero de archivo al offset correspondiente
+    
     off_t pos = lseek(swap_fd, swap_offset * tamanio_pagina, SEEK_SET);
     if (pos == (off_t)-1) {
         perror("Error con lseek al escribir en SWAP");
         return false;
     }
-    // Escribimos la página completa
+    //escribo la página completa
     ssize_t escritos = write(swap_fd, page_data, tamanio_pagina);
     if (escritos != (ssize_t)tamanio_pagina) {
         perror("Error con write al escribir en SWAP");
         return false;
     }
-    aplicar_retardo_swap();
+    //aplicar_retardo_swap();
     pthread_mutex_unlock(&mutex_swapfile);
     return true;
 }
@@ -114,17 +114,8 @@ int reservar_slot_swap(void) {
         }
     }
     pthread_mutex_unlock(&mutex_bitmap_swap);
-    return -1; // No hay slot libre
+    return -1; //No hay slot libre
 }
-
-/*void liberar_slot_swap(int slot) {
-    
-    if (slot >= 0 && slot < N_SLOTS) {
-        pthread_mutex_lock(&mutex_bitmap_swap);
-        bitmap_swap_slots[slot] = false;
-        pthread_mutex_unlock(&mutex_bitmap_swap);
-}
-}*/
 
 void liberar_slot_swap(int slot) {
     if (slot >= 0 && slot < N_SLOTS) {
@@ -181,7 +172,7 @@ bool leer_pagina_swap(int swap_offset, void* buffer, size_t tamanio_pagina) {
         return false;
     }
 
-    aplicar_retardo_swap(); // Simula el retardo SWAP
+    //aplicar_retardo_swap(); 
 
     fclose(archivo_swap);
     pthread_mutex_unlock(&mutex_swapfile);
@@ -228,7 +219,7 @@ bool traer_pagina_de_swap(t_proceso_memoria* proceso, uint32_t nro_pagina) {
 
     if (!entrada || entrada->swap_offset == -1) {
         log_error(memoria_log_debug, "No se puede traer página: entrada inválida o no está en swap (PID %u, Página %u)", proceso->pid, nro_pagina);
-        // Liberar el frame que ya habíamos reservado
+        // Liberar el frame reservado
          pthread_mutex_lock(&memoria_global->mutex);
         memoria_global->frames[frame].ocupado = false;
         memoria_global->frames[frame].pid = 0;
@@ -237,7 +228,7 @@ bool traer_pagina_de_swap(t_proceso_memoria* proceso, uint32_t nro_pagina) {
         return false;
     }
 
-    // 3. Leer la página desde swap al frame asignado
+    // 3. Leer la pagina desde swap al frame asignado
     void* destino = (uint8_t*)memoria_global->espacio_usuario + frame * TAM_PAGINA;
     bool ok = false;
     pthread_mutex_lock(&mutex_swapfile);
@@ -272,89 +263,6 @@ bool traer_pagina_de_swap(t_proceso_memoria* proceso, uint32_t nro_pagina) {
     return true;
 }
 
-bool leer_pagina_entera(uint32_t pid, uint32_t nro_pagina, void* buffer) {
-    t_proceso_memoria* proceso = buscar_proceso(pid);
-    if (!proceso) {
-        log_error(memoria_log, "[leer_pagina_entera] Proceso PID %u no encontrado", pid);
-        return false;
-    }
-
-    uint32_t direccion_logica = nro_pagina * TAM_PAGINA;
-    if (direccion_logica + TAM_PAGINA > proceso->tamanio) {
-        log_error(memoria_log, "[leer_pagina_entera] PID:%u Página:%u fuera de rango (Tamaño:%u)", pid, nro_pagina, proceso->tamanio);
-        return false;
-    }
-
-    t_entrada_tabla_paginas* entrada = buscar_entrada_tabla_pagina(proceso->tabla_raiz, nro_pagina, CANTIDAD_NIVELES, ENTRADAS_POR_TABLA);
-    if (!entrada) {
-        log_error(memoria_log, "[leer_pagina_entera] PID:%u Página:%u no existe", pid, nro_pagina);
-        return false;
-    }
-
-    // Si la página no está presente, intentamos traerla de swap
-    if (!entrada->presente || entrada->frame == -1) {
-        log_info(memoria_log, "[leer_pagina_entera] PID:%u Página:%u está en SWAP, trayendo a RAM...", pid, nro_pagina);
-        if (!traer_pagina_de_swap(proceso, nro_pagina)) {
-            log_error(memoria_log, "[leer_pagina_entera] No se pudo traer la página %u de swap para PID %u", nro_pagina, pid);
-            return false;
-        }
-        // Buscar de nuevo la entrada (pudo cambiar frame)
-        entrada = buscar_entrada_tabla_pagina(proceso->tabla_raiz, nro_pagina, CANTIDAD_NIVELES, ENTRADAS_POR_TABLA);
-    }
-
-    uint32_t direccion_fisica = entrada->frame * TAM_PAGINA;
-    if (direccion_fisica + TAM_PAGINA > (uint32_t)TAM_MEMORIA) {
-        log_error(memoria_log, "[leer_pagina_entera] PID:%u Dirección física fuera de rango", pid);
-        return false;
-    }
-
-    memcpy(buffer, (uint8_t*)memoria_global->espacio_usuario + direccion_fisica, TAM_PAGINA);
-    proceso->lecturas_mem++;
-    log_info(memoria_log, "## PID: %u - Lectura Página Completa (con swap-in si fue necesario) - Página: %u - Frame: %d", pid, nro_pagina, entrada->frame);
-    return true;
-}
-
-bool escribir_pagina_entera(uint32_t pid, uint32_t nro_pagina, void* buffer) {
-    t_proceso_memoria* proceso = buscar_proceso(pid);
-    if (!proceso) {
-        log_error(memoria_log, "[escribir_pagina_entera] Proceso PID %u no encontrado", pid);
-        return false;
-    }
-
-    uint32_t direccion_logica = nro_pagina * TAM_PAGINA;
-    if (direccion_logica + TAM_PAGINA > proceso->tamanio) {
-        log_error(memoria_log, "[escribir_pagina_entera] PID:%u Página:%u fuera de rango (Tamaño:%u)", pid, nro_pagina, proceso->tamanio);
-        return false;
-    }
-
-    t_entrada_tabla_paginas* entrada = buscar_entrada_tabla_pagina(proceso->tabla_raiz, nro_pagina, CANTIDAD_NIVELES, ENTRADAS_POR_TABLA);
-    if (!entrada) {
-        log_error(memoria_log, "[escribir_pagina_entera] PID:%u Página:%u no existe", pid, nro_pagina);
-        return false;
-    }
-
-    // Si la página no está presente, intentamos traerla de swap
-    if (!entrada->presente || entrada->frame == -1) {
-        log_info(memoria_log, "[escribir_pagina_entera] PID:%u Página:%u está en SWAP, trayendo a RAM...", pid, nro_pagina);
-        if (!traer_pagina_de_swap(proceso, nro_pagina)) {
-            log_error(memoria_log, "[escribir_pagina_entera] No se pudo traer la página %u de swap para PID %u", nro_pagina, pid);
-            return false;
-        }
-        entrada = buscar_entrada_tabla_pagina(proceso->tabla_raiz, nro_pagina, CANTIDAD_NIVELES, ENTRADAS_POR_TABLA);
-    }
-
-    uint32_t direccion_fisica = entrada->frame * TAM_PAGINA;
-    if (direccion_fisica + TAM_PAGINA > (uint32_t)TAM_MEMORIA) {
-        log_error(memoria_log, "[escribir_pagina_entera] PID:%u Dirección física fuera de rango", pid);
-        return false;
-    }
-
-    memcpy((uint8_t*)memoria_global->espacio_usuario + direccion_fisica, buffer, TAM_PAGINA);
-    entrada->modificada = true;
-    proceso->escrituras_mem++;
-    log_info(memoria_log, "## PID: %u - Escritura Página Completa (con swap-in si fue necesario) - Página: %u - Frame: %d", pid, nro_pagina, entrada->frame);
-    return true;
-}
 
 void limpiar_swapfile_selectivo(t_proceso_memoria* proceso) {
     pthread_mutex_lock(&mutex_swapfile);

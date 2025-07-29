@@ -11,7 +11,6 @@
 
 #include <commons/log.h>
 #include <commons/config.h>
-#include <config.h>
 #include <memoria-estructuras.h>
 #include "memoria-frames.h"
 

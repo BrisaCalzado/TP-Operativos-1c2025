@@ -123,13 +123,15 @@ void iniciar_proceso(int fd, t_paquete* paquete) {
         entrada->frame = marco;
         entrada->presente = 1;
         inicializar_frame(marco); // poner en cero el marco físico
-        nuevo_proceso->subidas_mem_prin++;
         log_debug(memoria_log_debug, "PID %u - Entrada obtenida para página %d -> %p", pid, pagina, (void*)entrada);
         log_debug(memoria_log_debug, "PID %u - Entrada[%d] -> frame: %d, presente: %d",
           pid, pagina, entrada->frame, entrada->presente);
     }
 
-    // Inicializar métricas y otros campos 
+    if (nuevo_proceso->cantidad_paginas > 0)
+    nuevo_proceso->subidas_mem_prin++;
+
+    // Inicializar métricas
     nuevo_proceso->accesos_tabla_paginas = 0;
     nuevo_proceso->instrucciones_solicitadas = 0;
     nuevo_proceso->bajadas_swap = 0;

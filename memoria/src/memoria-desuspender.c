@@ -143,40 +143,35 @@ bool cargar_proceso_de_swap(t_proceso_memoria* proceso) {
     return exito;
 }
 
-
-void mover_a_memoria_principal(t_proceso_memoria* proceso) {
-
-    proceso->en_swap = false;
-    
-    log_debug(memoria_log_debug, "Proceso %u movido a memoria principal", proceso->pid);
-}
-
-
-
 bool desuspender_proceso(uint32_t pid) {
     t_proceso_memoria* proceso = buscar_proceso_suspendido(pid);
     if (!proceso) {
-        log_error(memoria_log, "No se pudo encontrar proceso suspendido PID %u", pid);
+        log_error(memoria_log_debug, "No se pudo encontrar proceso suspendido PID %u", pid);
         return false;
     }
 
     pthread_mutex_lock(&memoria_global->mutex_procesos);
 
-    // 1. Cargar todas las páginas del proceso desde swap
+    //Cargar todas las páginas del proceso desde swap
     if (!cargar_proceso_de_swap(proceso)) {
-        log_error(memoria_log, "Error al cargar proceso %u desde swap", pid);
+        log_error(memoria_log_debug, "Error al cargar proceso %u desde swap", pid);
         pthread_mutex_unlock(&memoria_global->mutex_procesos);
         return false;
     }
 
-    // 2. Mover a memoria principal (actualiza estado)
-    mover_a_memoria_principal(proceso);
+    //actualiza estado
+    proceso->en_swap = false;
 
-    // 3. Limpieza selectiva de las páginas del proceso en swap
+    //Limpieza selectiva de las páginas del proceso en swap
     limpiar_swapfile_selectivo(proceso);
+
+    if (proceso->cantidad_paginas > 0)
+    proceso->subidas_mem_prin++;
+
+    aplicar_retardo_swap();
 
     pthread_mutex_unlock(&memoria_global->mutex_procesos);
 
-    log_info(memoria_log, "Proceso %u desuspendido exitosamente (swap limpiado)", pid);
+    log_debug(memoria_log_debug, "Proceso %u desuspendido exitosamente (swap limpiado)", pid);
     return true;
 }

@@ -65,7 +65,7 @@ bool hay_espacio(uint32_t tamanio_proceso) {
             }
        
         }
-    //log_debug(memoria_log_debug, "frame libres: %u, f totales %u", frames_libres, memoria_global->frames_totales);
+    log_debug(memoria_log_debug, "frame libres: %u, f totales %u", frames_libres, memoria_global->frames_totales);
     }
     pthread_mutex_unlock(&memoria_global->mutex);
     return false; // no hay suficiente
@@ -187,87 +187,6 @@ t_proceso_memoria* buscar_proceso(uint32_t pid) {
 }
 
 
-
-void leer_memoria(uint32_t pid, uint32_t direccion_fisica, size_t tamanio, void* destino) {
-    // Validación de memoria y proceso
-    if (!memoria_global || !memoria_global->espacio_usuario) {
-        log_error(memoria_log_debug, "[leer_memoria] Memoria física no inicializada");
-        return;
-    }
-
-    t_proceso_memoria* proceso = buscar_proceso(pid);
-    if (!proceso) {
-        log_error(memoria_log_debug, "[leer_memoria] Proceso PID %u no encontrado", pid);
-        return;
-    }
-
-    // Verificar límites de memoria física
-    if (direccion_fisica + tamanio > TAM_MEMORIA) {
-        log_error(memoria_log_debug, "[leer_memoria] Lectura fuera de rango. PID:%u Direccion:%u Tamaño:%zu",
-            pid, direccion_fisica, tamanio);
-        return;
-    }
-
-    // Simular retardo de acceso a memoria
-    if (RETARDO_MEMORIA > 0) usleep(RETARDO_MEMORIA * 1000);
-
-    // Copiar de la memoria física al buffer destino
-    memcpy(destino, (uint8_t*)memoria_global->espacio_usuario + direccion_fisica, tamanio);
-
-    // Log obligatorio de acceso
-    log_info(memoria_log, "## PID: %u - Lectura - Dir. Física: %u - Tamaño: %zu",
-        pid, direccion_fisica, tamanio);
-
-    // Métrica de lectura por proceso
-    proceso->lecturas_mem++;
-}
-
-// Valida que [direccion_fisica, direccion_fisica+tamanio) esté dentro del espacio de usuario
-static bool validar_rango_memoria(uint32_t direccion_fisica, size_t tamanio) {
-    if ((direccion_fisica + tamanio) > (uint32_t)TAM_MEMORIA) return false;
-    return true;
-}
-
-// Función principal para escribir en memoria física simulada
-bool escribir_memoria(uint32_t pid, uint32_t direccion_fisica, void* datos, size_t tamanio) {
-    if (datos == NULL || tamanio == 0) {
-        log_error(memoria_log_debug, "PID: %u - Error de escritura: datos nulos o tamanio 0", pid);
-        return false;
-    }
-
-    pthread_mutex_lock(&memoria_global->mutex);
-
-    // Buscar proceso y validar existencia
-    t_proceso_memoria* proceso = buscar_proceso(pid);
-    if (!proceso) {
-        pthread_mutex_unlock(&memoria_global->mutex);
-        log_error(memoria_log_debug, "PID: %u - Error de escritura: proceso no encontrado", pid);
-        return false;
-    }
-
-    // Validar rango de memoria
-    if (!validar_rango_memoria(direccion_fisica, tamanio)) {
-        pthread_mutex_unlock(&memoria_global->mutex);
-        log_error(memoria_log, "PID: %u - Error de escritura: dirección fuera de rango (%u, %zu)", pid, direccion_fisica, tamanio);
-        return false;
-    }
-
-    // Log obligatorio (nivel INFO)
-    log_info(memoria_log, "## PID: %u - Escritura - Dir. Física: %u - Tamaño: %zu",
-        pid, direccion_fisica, tamanio
-    );
-
-    // Realizar la escritura
-    memcpy(memoria_global->espacio_usuario + direccion_fisica, datos, tamanio);
-
-    // Actualizar métrica del proceso
-    proceso->escrituras_mem++;
-
-    pthread_mutex_unlock(&memoria_global->mutex);
-    return true;
-}
-
-
 t_entrada_tabla_paginas* buscar_o_crear_entrada_tabla(t_tabla_pagina* tabla_raiz, uint32_t nro_pagina) {
     t_tabla_pagina* actual = tabla_raiz;
     uint32_t indices[CANTIDAD_NIVELES];
@@ -297,4 +216,19 @@ t_entrada_tabla_paginas* buscar_o_crear_entrada_tabla(t_tabla_pagina* tabla_raiz
         actual = actual->entradas[idx].subtabla;
     }
     return &actual->entradas[indices[CANTIDAD_NIVELES - 1]];
+}
+
+t_entrada_tabla_paginas* buscar_entrada_tabla_paginas_multinivel(t_tabla_pagina* tabla, t_direccion_logica* dir_log) {
+    t_tabla_pagina* actual = tabla;
+    for (int nivel = 0; nivel < CANTIDAD_NIVELES - 1; nivel++) {
+        uint32_t idx = dir_log->entradas[nivel];
+        if (!actual || idx >= ENTRADAS_POR_TABLA || !actual->entradas[idx].subtabla)
+        return NULL;
+        actual = actual->entradas[idx].subtabla;
+    }
+    uint32_t ultimo_idx = dir_log->entradas[CANTIDAD_NIVELES - 1];
+    if (!actual || ultimo_idx >= ENTRADAS_POR_TABLA) return NULL;
+
+    return &actual->entradas[ultimo_idx];
+        
 }
