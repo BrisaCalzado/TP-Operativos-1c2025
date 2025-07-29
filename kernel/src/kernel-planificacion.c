@@ -882,7 +882,7 @@ void actualizar_estimacion_rafaga(t_pcb* pcb) {
     pcb->estimacion_rafaga = nueva_estimacion;
     pcb->tiempo_ejecutado = 0; // Reset para la próxima ráfaga
 
-    log_debug(kernel_log_debug, "PID %d - Nueva estimación: %.2f (R: %.2f, α: %d)", pcb->pid, pcb->estimacion_rafaga, rafaga_real, ALFA);
+    log_debug(kernel_log_debug, "PID %d - Nueva estimación: %.2f (R: %.2f, α: %f)", pcb->pid, pcb->estimacion_rafaga, rafaga_real, ALFA);
 }
 
 void enviar_interrupcion_cpu(uint32_t pid, uint32_t id_cpu) {
@@ -940,12 +940,13 @@ void* planificador_mediano_plazo (void* args) {
     if (pcb->estado_actual == BLOCKED) {
         pthread_mutex_unlock(&pcb->mutex);
 
-        pcb_cambio_estado(pcb, SUSP_BLOCKED);
+        //pcb_cambio_estado(pcb, SUSP_BLOCKED);
 
         if (enviar_a_swap(pcb->pid)) {
+            pcb_cambio_estado(pcb, SUSP_BLOCKED);
             suspender_proceso(pcb);
         } else {
-            pcb_cambio_estado(pcb, BLOCKED);
+            //pcb_cambio_estado(pcb, BLOCKED);
             log_error(kernel_log, "Error al suspender proceso PID %d a SWAP", pcb->pid);
         }
     } else {
