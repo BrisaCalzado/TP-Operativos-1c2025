@@ -12,7 +12,7 @@ int main(int argc, char* argv[]){
 
     io_log = iniciar_logger("io.log", "IO_LOG", 1, LOG_LEVEL_INFO);
     
-    io_log_debug = iniciar_logger("io-debugging.log", "IO_LOG", 0, LOG_LEVEL_DEBUG);
+    io_log_debug = iniciar_logger("io-debugging.log", "IO_LOG", 1, LOG_LEVEL_DEBUG);
   
     io_config = iniciar_config("/home/utnso/tp-2025-1c-The-SysOps-Team/io/io_config.config");
 

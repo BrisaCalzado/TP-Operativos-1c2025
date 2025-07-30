@@ -33,7 +33,7 @@ void* atender_io_kernel() {
       log_warning(io_log_debug,"Operacion desconocida de Kernel");
       break;
     }
-
+     destruir_paquete(paquete);
   }
   return NULL;
 }
