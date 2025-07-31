@@ -145,7 +145,7 @@ void manejar_fin_io(t_dispositivo_io* io_que_finalizo) {
     pthread_mutex_unlock(&io->mutex);
 }
 
-t_dispositivo_io* buscar_dispositivo_io(char* nombre) {
+t_dispositivo_io* buscar_dispositivo_io(char* nombre, t_dispositivo_io* io_a_excluir) {
     t_dispositivo_io* mejor_disp = NULL;
     int cola_mas_corta = -1;
 
@@ -153,7 +153,7 @@ t_dispositivo_io* buscar_dispositivo_io(char* nombre) {
 
     for (int i = 0; i < list_size(dispositivos_io); i++) {
         t_dispositivo_io* io = list_get(dispositivos_io, i);
-        if (strcmp(io->nombre, nombre) == 0) {
+        if (io != io_a_excluir && strcmp(io->nombre, nombre) == 0) {
             if (!io->ocupado) {
                 if (mejor_disp == NULL || squeue_size(io->cola_bloqueados) < cola_mas_corta) {
                      mejor_disp = io;
@@ -200,43 +200,91 @@ t_dispositivo_io* buscar_dispositivo_io_por_fd(int fd) {
 
 void eliminar_dispositivo_io_por_fd(int fd) {
     pthread_mutex_lock(&mutex_dispositivos_io);
+
     int idx = -1;
     t_dispositivo_io* io_a_eliminar = NULL;
 
     for (int i = 0; i < list_size(dispositivos_io); i++) {
         t_dispositivo_io* io = list_get(dispositivos_io, i);
-        if (io->fd == fd) { // buscar por FD
+        if (io->fd == fd) {
             idx = i;
             io_a_eliminar = io;
             break;
         }
     }
 
-    if (idx != -1) {
-        list_remove(dispositivos_io, idx); 
-        if (io_a_eliminar) { 
-            pthread_mutex_lock(&io_a_eliminar->mutex); 
-            
-            // 1. Proceso actual en ejecución
-            if (io_a_eliminar->proceso_actual != NULL) {
-                log_warning(kernel_log_debug, "Proceso %d a EXIT por desconexión IO: %s, (ID: %d)", 
-                           io_a_eliminar->proceso_actual->pid, io_a_eliminar->nombre, io_a_eliminar->id_dispositivo);
-                finalizar_proceso(io_a_eliminar->proceso_actual);
-            }
-            
-            // 2. Procesos en cola de espera
-            while (!squeue_is_empty(io_a_eliminar->cola_bloqueados)) {
-                t_bloqueado_io* bloqueado = squeue_pop(io_a_eliminar->cola_bloqueados);
-                log_warning(kernel_log, "Proceso %d a EXIT por desconexión IO: %s (ID: %d)", bloqueado->pcb->pid, io_a_eliminar->nombre, io_a_eliminar->id_dispositivo);
+    if (idx == -1 || io_a_eliminar == NULL) {
+        pthread_mutex_unlock(&mutex_dispositivos_io);
+        return; 
+    }
+
+    pthread_mutex_unlock(&mutex_dispositivos_io);
+
+    pthread_mutex_lock(&io_a_eliminar->mutex);
+
+    if (io_a_eliminar->proceso_actual != NULL) {
+        log_warning(kernel_log_debug, "Proceso %d a EXIT por desconexión de IO: %s (ID: %d) (estaba en uso)",
+                   io_a_eliminar->proceso_actual->pid, io_a_eliminar->nombre, io_a_eliminar->id_dispositivo);
+        finalizar_proceso(io_a_eliminar->proceso_actual);
+        io_a_eliminar->proceso_actual = NULL;
+    }
+
+    bool hay_otras_disponibles = false;
+    pthread_mutex_lock(&mutex_dispositivos_io); 
+    for (int i = 0; i < list_size(dispositivos_io); i++) {
+        t_dispositivo_io* otra_io = list_get(dispositivos_io, i);
+        if (otra_io != io_a_eliminar && strcmp(otra_io->nombre, io_a_eliminar->nombre) == 0) {
+            hay_otras_disponibles = true;
+            break;
+        }
+    }
+    pthread_mutex_unlock(&mutex_dispositivos_io); 
+
+    while (!squeue_is_empty(io_a_eliminar->cola_bloqueados)) {
+        t_bloqueado_io* bloqueado = squeue_pop(io_a_eliminar->cola_bloqueados);
+
+        if (hay_otras_disponibles) {
+            t_dispositivo_io* nueva_io = buscar_dispositivo_io(io_a_eliminar->nombre, io_a_eliminar);
+            if (nueva_io) {
+                log_info(kernel_log, "Proceso %d de la cola de %s reasignado a otra IO disponible (ID: %d)", bloqueado->pcb->pid, io_a_eliminar->nombre, nueva_io->id_dispositivo);
+                
+                pthread_mutex_lock(&nueva_io->mutex);
+                log_info(kernel_log_debug, "hola");
+                if (nueva_io->ocupado) {
+                    squeue_push(nueva_io->cola_bloqueados, bloqueado);
+                    log_debug(kernel_log, "PID %d en cola de %s (ID: %d)", bloqueado->pcb->pid, nueva_io->nombre, nueva_io->id_dispositivo);
+                } else {
+                    nueva_io->ocupado = true;
+                    nueva_io->proceso_actual = bloqueado->pcb;
+                    log_info(kernel_log, "## (%d) - Bloqueado por IO: %s", bloqueado->pcb->pid, nueva_io->nombre);
+                    enviar_pedido_a_io(nueva_io, bloqueado->pcb->pid, bloqueado->duracion_io);
+                    log_debug(kernel_log, "PID %d enviado directamente a IO %s (ID: %d)", bloqueado->pcb->pid, nueva_io->nombre, nueva_io->id_dispositivo);
+                    free(bloqueado); 
+                }
+                
+                pthread_mutex_unlock(&nueva_io->mutex);
+
+            } else {
+                log_warning(kernel_log, "Proceso %d a EXIT: IO %s desconectada y no se encontró otra disponible para reasignar",
+                           bloqueado->pcb->pid, io_a_eliminar->nombre);
                 finalizar_proceso(bloqueado->pcb);
                 free(bloqueado);
             }
-            pthread_mutex_unlock(&io_a_eliminar->mutex); 
-            pthread_mutex_destroy(&io_a_eliminar->mutex);
-            squeue_destroy(io_a_eliminar->cola_bloqueados);
-            free(io_a_eliminar->nombre);
-            free(io_a_eliminar);
+        } else {
+            log_warning(kernel_log, "Proceso %d a EXIT: IO %s desconectada y no hay otras instancias disponibles",
+                       bloqueado->pcb->pid, io_a_eliminar->nombre);
+            finalizar_proceso(bloqueado->pcb);
+            free(bloqueado);
         }
     }
+    
+    pthread_mutex_lock(&mutex_dispositivos_io);
+    list_remove(dispositivos_io, idx);
     pthread_mutex_unlock(&mutex_dispositivos_io);
+
+    pthread_mutex_unlock(&io_a_eliminar->mutex); 
+    pthread_mutex_destroy(&io_a_eliminar->mutex);
+    squeue_destroy(io_a_eliminar->cola_bloqueados);
+    free(io_a_eliminar->nombre);
+    free(io_a_eliminar);
 }

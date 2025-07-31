@@ -72,7 +72,7 @@ void syscall_init_proc(char* archivo, uint32_t tamanio) {
 
 void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     // 1. Buscar dispositivo IO
-    t_dispositivo_io* disp = buscar_dispositivo_io(dispositivo);//valido dispositivo sino finalizar proceso
+    t_dispositivo_io* disp = buscar_dispositivo_io(dispositivo, NULL);//valido dispositivo sino finalizar proceso
     if (disp == NULL) {
         log_error(kernel_log, "Dispositivo %s no encontrado", dispositivo);
         //pcb_cambio_estado(pcb, EXIT);
@@ -99,7 +99,7 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
         for (int h = 0; h < squeue_size(disp->cola_bloqueados); h++) {
             t_bloqueado_io* bloqueado_en_cola = squeue_get(disp->cola_bloqueados, h);
             if (bloqueado_en_cola != NULL && bloqueado_en_cola->pcb != NULL) {
-                log_debug(kernel_log_debug, "  - PID %d esperando en IO %s (duración: %d)", 
+                log_warning(kernel_log_debug, "  - PID %d esperando en IO %s (duración: %d)", 
                     bloqueado_en_cola->pcb->pid, dispositivo, bloqueado_en_cola->duracion_io);
             }
         }
