@@ -637,125 +637,6 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             break;
     }
 }
-/*
-void evaluar_desalojo_srt(t_pcb* pcb_nuevo) {
-    if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") != 0) {
-        return;
-    }
-
-    double tiempo_restante_nuevo = pcb_nuevo->estimacion_rafaga - pcb_nuevo->tiempo_ejecutado;
-    if (tiempo_restante_nuevo < 0) tiempo_restante_nuevo = 0;
-
-    pthread_mutex_lock(&mutex_cpus);
-    
-    // Buscar el proceso en ejecución con mayor tiempo restante que sea mayor al nuevo
-    t_cpu* cpu_a_desalojar = NULL;
-    double mayor_diferencia = -1;
-    
-    for (int i = 0; i < list_size(cpus_conectadas); i++) {
-        t_cpu* cpu = list_get(cpus_conectadas, i);
-        pthread_mutex_lock(&cpu->mutex);
-        
-        if (cpu->proceso_actual != NULL) {
-            t_pcb* pcb_ejecutando = cpu->proceso_actual;
-            double tiempo_restante_actual = pcb_ejecutando->estimacion_rafaga - pcb_ejecutando->tiempo_ejecutado;
-            if (tiempo_restante_actual < 0) tiempo_restante_actual = 0;
-            
-            if (tiempo_restante_nuevo < tiempo_restante_actual) {
-                double diferencia = tiempo_restante_actual - tiempo_restante_nuevo;
-                if (diferencia > mayor_diferencia) {
-                    mayor_diferencia = diferencia;
-                    cpu_a_desalojar = cpu;
-                }
-            }
-        }
-        pthread_mutex_unlock(&cpu->mutex);
-    }
-    
-    if (cpu_a_desalojar != NULL) {
-        t_pcb* pcb_a_desalojar = cpu_a_desalojar->proceso_actual;
-        log_info(kernel_log, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb_a_desalojar->pid);
-
-        pthread_mutex_unlock(&mutex_cpus);
-        // Desalojar el proceso
-        enviar_interrupcion_cpu(pcb_a_desalojar->pid, cpu_a_desalojar->id_cpu);
-    }
-    
-    pthread_mutex_unlock(&mutex_cpus);
-}*/
-/*
-void evaluar_desalojo_srt(t_pcb* pcb_nuevo) {
-    if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") != 0) return;
-    
-    log_warning(kernel_log_debug, "hola1");
-    
-    // Verificar si hay CPUs libres (condición corregida)
-    int cpus_ocupadas = list_count_satisfying(cpus_conectadas, cpu_esta_ocupada);
-    if (cpus_ocupadas < list_size(cpus_conectadas)) {
-        log_debug(kernel_log_debug, "Hay CPUs libres, no desalojar");
-        return;
-    }
-    log_warning(kernel_log_debug, "hola2 - No hay CPUs libres, evaluando desalojo");
-    
-    pthread_mutex_lock(&mutex_cpus);
-    
-    t_cpu* cpu_victima = NULL;
-    t_pcb* pcb_victima = NULL;
-    double menor_ventaja = 0;
-    
-    // Calcular tiempo restante del nuevo proceso (no ha ejecutado nada aún)
-    double restante_nuevo = pcb_nuevo->estimacion_rafaga;
-    
-    // Buscar proceso en ejecución con mayor tiempo restante que sea mayor que el nuevo
-    for (int i = 0; i < list_size(cpus_conectadas); i++) {
-        t_cpu* cpu = list_get(cpus_conectadas, i);
-        pthread_mutex_lock(&cpu->mutex);
-        
-        if (cpu->proceso_actual) {
-            t_pcb* pcb_actual = cpu->proceso_actual;
-            
-            // Pausar cronómetro para calcular tiempo exacto
-            double tiempo_transcurrido = pausar_cronometro(pcb_actual);
-            double restante_actual = pcb_actual->estimacion_rafaga - tiempo_transcurrido;
-            log_debug(kernel_log_debug, "restante_actual: %f", restante_actual);
-            
-            if (restante_actual < 0) restante_actual = 0;
-            
-            // Si el nuevo proceso tiene menor tiempo restante
-            if (restante_nuevo < restante_actual) {
-                double ventaja = restante_actual - restante_nuevo;
-                
-                if (ventaja > menor_ventaja) {
-                    menor_ventaja = ventaja;
-                    cpu_victima = cpu;
-                    pcb_victima = pcb_actual;
-                }
-            }
-            
-            // Reanudar cronómetro si no es seleccionado
-            if (pcb_actual != pcb_victima) {
-                continuar_cronometro(pcb_actual);
-            }
-        }
-        
-        pthread_mutex_unlock(&cpu->mutex);
-    }
-    log_warning(kernel_log_debug, "hola3");
-    
-    if (cpu_victima && pcb_victima) {
-        log_warning(kernel_log_debug, "hola4 - Desalojando PID %d", pcb_victima->pid);
-        // Solo pausamos el cronómetro (la actualización se hará en procesar_respuesta_cpu)
-        pausar_cronometro(pcb_victima);
-        pcb_victima->tiempo_ejecutado = 0;  // Reiniciamos el contador
-        
-        log_info(kernel_log, "## (%d) - Desalojado por algoritmo SRT", pcb_victima->pid);
-        
-        pthread_mutex_unlock(&mutex_cpus);
-        enviar_interrupcion_cpu(pcb_victima->pid, cpu_victima->id_cpu);
-    }
-    
-    pthread_mutex_unlock(&mutex_cpus);
-}*/
 
 void evaluar_desalojo_srt(t_pcb* pcb_nuevo_en_ready) {
     if (strcmp(ALGORITMO_CORTO_PLAZO, "SRT") != 0) {
@@ -864,7 +745,7 @@ t_cpu* buscar_cpu_por_id(uint32_t id_cpu) {
             break;
         }
     }
-// no puse mutex entre el for porque creo que ya esta bloqueado una vez que esta funcion es llamada en enviar_interrupcion_cpu
+// no puse mutex entre el for porque ya esta bloqueado una vez que esta funcion es llamada en enviar_interrupcion_cpu
     return cpu_encontrada;
 }
 
@@ -918,7 +799,6 @@ void suspender_proceso(t_pcb* pcb) {
 }
 
 bool enviar_a_swap(uint32_t pid) {
-    // EN COMPARACION CON LAS PRIMERA CONEXIONES A MEMORIA HICE POCAS VERIFICACIONES, TAL VEZ DEBA AGREGARLAS
     int socket_memoria = conectar_a_memoria();
     if (socket_memoria == -1) return false;
 

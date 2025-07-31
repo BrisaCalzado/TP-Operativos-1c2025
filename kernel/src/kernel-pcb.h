@@ -14,17 +14,17 @@ typedef enum {
 } t_estado;
 
 typedef struct {
-    uint32_t pid;                   // Identificador único del proceso
-    uint32_t program_counter;      // PC: número de instrucción actual
+    uint32_t pid;                   
+    uint32_t program_counter;      
     t_estado estado_actual;
-    uint32_t contador_estados[7]; // Lleva la cuenta de cuántas veces el proceso entró en cada estado. NEW, READY, EXEC, etc.
-    uint32_t tiempo_estados[7];   // Acumula el tiempo total (en milisegundos) que el proceso estuvo en cada estado.
-    struct timeval tiempo_inicio_estado; // Para calcular tiempo en estado actual
+    uint32_t contador_estados[7]; 
+    uint32_t tiempo_estados[7];   
+    struct timeval tiempo_inicio_estado; 
     char * archivo_pseudocodigo;
     uint32_t tamanio_proceso;
-    // Campos nuevos para planificación SJF/SRT
-    double estimacion_rafaga;      // Estimación actual de la ráfaga de CPU
-    double tiempo_ejecutado;      // Para SRT (lleva cuenta del tiempo ya ejecutado)
+
+    double estimacion_rafaga;      
+    double tiempo_ejecutado;      
     uint64_t tiempo_inicio_dispatch; 
     double estimacion_rafaga_al_dispatch;
     pthread_mutex_t mutex;      // mutex para proteger los estados para no leer uno que se este modificando por ej

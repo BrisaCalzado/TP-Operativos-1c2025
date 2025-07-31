@@ -57,7 +57,7 @@ extern sem_t sem_espacio_memoria;
 extern sem_t sem_procesos_en_ready;
 extern sem_t sem_cpu_libre;
 
-extern t_list* conexiones_cpu; // lista global, protegida con mutex
+extern t_list* conexiones_cpu; 
 extern pthread_mutex_t mutex_conexiones_cpu;
 
 extern uint32_t tiempo_ejecucion_actual; 

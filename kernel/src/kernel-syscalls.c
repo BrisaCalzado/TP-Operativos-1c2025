@@ -8,7 +8,7 @@ void syscall_dump_memory(t_pcb* pcb) {
     if (socket == -1) {
         log_error(kernel_log, "Error al conectar con memoria para DUMP_MEMORY");
         //pcb_cambio_estado(pcb, EXIT);
-        finalizar_proceso(pcb); // llamo a esta funcion que le cambia de estado a exit
+        finalizar_proceso(pcb); 
         return;
     }
     
@@ -63,7 +63,7 @@ void syscall_init_proc(char* archivo, uint32_t tamanio) {
         2)Luego incrementa next_pid en 1 para la próxima llamada
     */
     
-    // Agregar a cola NEW
+    // agregar a cola NEW
     squeue_push(cola_new, nuevo);
     squeue_push(cola_global_de_pcb, nuevo);
     sem_post(&sem_nuevo_proceso);
@@ -122,109 +122,3 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
 void syscall_exit(t_pcb* pcb) {
     finalizar_proceso(pcb);
 }
-
-/*
-void manejar_syscall(t_pcb* pcb, char* tipo_syscall, t_buffer* buffer) {
-    if (strcmp(tipo_syscall, "INIT_PROC") == 0) {
-        char* archivo = extraer_string_buffer(buffer);
-        uint32_t tamanio = extraer_uint32_buffer(buffer);
-        syscall_init_proc(archivo, tamanio);
-        free(archivo);
-    }
-    else if (strcmp(tipo_syscall, "IO") == 0) {
-        char* dispositivo = extraer_string_buffer(buffer);
-        uint32_t tiempo = extraer_uint32_buffer(buffer);
-        syscall_io(pcb, dispositivo, tiempo);
-        free(dispositivo);
-    }
-    else if (strcmp(tipo_syscall, "DUMP_MEMORY") == 0) {
-        syscall_dump_memory(pcb);
-    }
-    else if (strcmp(tipo_syscall, "EXIT") == 0) {
-        syscall_exit(pcb);
-    }
-}
-
-// Implementación de cada syscall
-void syscall_init_proc(char* archivo, uint32_t tamanio) {
-    // Crear nuevo PCB
-    static uint32_t next_pid = 1;
-    t_pcb* nuevo = crear_pcb(next_pid++, archivo, tamanio); 
-    
-    //next_pid++ hace dos cosas: 
-      //  1) Usa el valor actual de next_pid para crear el PCB, 
-        //2)Luego incrementa next_pid en 1 para la próxima llamada
-    
-    // Agregar a cola NEW
-    squeue_push(cola_new, nuevo);
-    sem_post(&sem_nuevo_proceso);
-}  */
-
-
-/*
-void syscall_dump_memory(t_pcb* pcb) {
-    int socket = conectar_a_memoria();
-    if (socket == -1) {
-        log_error(kernel_log, "Error al conectar con memoria para DUMP_MEMORY");
-        pcb_cambio_estado(pcb, EXIT);
-        return;
-    }
-    
-    t_buffer* buffer = crear_buffer();
-    cargar_uint32_buffer(buffer, pcb->pid);
-    
-    t_paquete* paquete = crear_paquete(DUMP_MEMORY, buffer);
-    enviar_paquete(paquete, socket);
-    destruir_paquete(paquete);
-
-    pcb_cambio_estado(pcb, BLOCKED);
-    log_info(kernel_log, "PID %d bloqueado por DUMP_MEMORY", pcb->pid);
-
-    //Esperar respuesta --> puse que no me mando info aparte del code op, si en memoria ponen algo mas lo debo modificar, osea extraerlo (si es necesario)
-    t_paquete* respuesta = recibir_paquete(socket);
-    if (respuesta -> codigo_operacion == DUMP_MEMORY_OK) {
-        log_info(kernel_log, "## (%d) - DUMP_MEMORY completado", pcb->pid);
-        pcb_cambio_estado(pcb, READY);
-        squeue_push(cola_ready, pcb);
-        evaluar_desalojo_srt(pcb);
-        sem_post(&sem_procesos_en_ready);
-    } else {
-        log_error(kernel_log, "## (%d) - Error en DUMP_MEMORY", pcb->pid);
-        pcb_cambio_estado(pcb, EXIT);
-    }
-
-    desconectar_de_memoria(socket);
-}
-
-void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
-    log_info(kernel_log, "## (%d) - Bloqueado por IO: %s", pcb->pid, dispositivo);
-    
-    // 1. Buscar dispositivo IO
-    t_dispositivo_io* disp = buscar_dispositivo_io(dispositivo);
-    if (disp == NULL) {
-        log_error(kernel_log, "Dispositivo %s no encontrado", dispositivo);
-        pcb_cambio_estado(pcb, EXIT);
-        return;
-    }
-
-    // 2. Cambiar estado a BLOCKED
-    pcb_cambio_estado(pcb, BLOCKED);
-
-    // 3. Crear estructura de bloqueo
-    t_bloqueado_io* bloqueado = malloc(sizeof(t_bloqueado_io));
-    bloqueado->pcb = pcb;
-    bloqueado->duracion_io = tiempo;
-        
-    // 4. Manejar cola de IO
-    pthread_mutex_lock(&disp->mutex);
-    if (disp->ocupado) {
-        squeue_push(disp->cola_bloqueados, bloqueado);
-        log_info(kernel_log, "PID %d en cola de %s", pcb->pid, dispositivo);
-    } else {
-        disp->ocupado = true;
-        disp->proceso_actual = pcb;
-        enviar_pedido_a_io(disp, pcb->pid, tiempo);
-        log_info(kernel_log, "PID %d enviado directamente a IO %s", pcb->pid, dispositivo);
-    }
-    pthread_mutex_unlock(&disp->mutex);
-}*/

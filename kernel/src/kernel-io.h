@@ -31,7 +31,6 @@ t_dispositivo_io* buscar_dispositivo_io(char* nombre);
 
 
 void enviar_pedido_a_io(t_dispositivo_io* io, int pid, int duracion);
-//void eliminar_dispositivo_io(char* nombre);
 void eliminar_dispositivo_io_por_fd(int fd);
 
 

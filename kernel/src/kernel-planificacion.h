@@ -46,8 +46,7 @@ void suspender_proceso(t_pcb* pcb);
 bool enviar_a_swap(uint32_t pid);
 bool desuspender_proceso(uint32_t pid);
 
-// ojo revisar
-//void registrar_nueva_cpu(int fd_dispatch, int fd_interrupt, uint32_t id_cpu);
+
 uint64_t get_current_time_milliseconds();
 
 
