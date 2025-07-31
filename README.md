@@ -1,9 +1,24 @@
 # The SysOps Team TP
 
-## Dependencias
+## Despliegue
 
-Para poder compilar y ejecutar el proyecto, es necesario tener instalada la
-biblioteca [so-commons-library] de la cátedra:
+1. Abrir VM y fijarse la IP con: 
+
+```bash
+ifconfig
+```
+
+2. En powershell:
+
+Conectarse a la VM para poder clonar los repositorios
+de forma más cómoda. Hay que cambiar X e Y por la ip 
+correspondiente a la VM.
+
+```bash
+ssh utnso@192.168.XXX.YYY
+```
+
+Instalar la biblioteca [so-commons-library] de la cátedra:
 
 ```bash
 git clone https://github.com/sisoputnfrba/so-commons-library
@@ -12,113 +27,33 @@ make debug
 make install
 ```
 
-## Compilación y ejecución
-
-Cada módulo del proyecto se compila de forma independiente a través de un
-archivo `makefile`. Para compilar un módulo, es necesario ejecutar el comando
-`make` desde la carpeta correspondiente.
-
-El ejecutable resultante de la compilación se guardará en la carpeta `bin` del
-módulo. Ejemplo:
-
-```sh
-cd kernel
-make
-./bin/kernel
-```
-Orden:
-- Memoria
-- Kernel: Path: proceso1.psc Tamaño: 126
-- I/O: Nombre del dispositivo
-- CPU: Identificador
-
-## Importar desde Visual Studio Code
-
-Para importar el workspace, debemos abrir el archivo `tp.code-workspace` desde
-la interfaz o ejecutando el siguiente comando desde la carpeta raíz del
-repositorio:
+Clonar el repo del TP:
 
 ```bash
-code tp.code-workspace
+git clone https://github.com/sisoputnfrba/tp-2025-1c-The-SysOps-Team.git
 ```
 
-## Checkpoint
+**¡Asegurarse de que el Token no se copie con espacios!**
 
-Para cada checkpoint de control obligatorio, se debe crear un tag en el
-repositorio con el siguiente formato:
+Usuario:
 
-```
-checkpoint-{número}
-```
+Token: 
 
-Donde `{número}` es el número del checkpoint, ejemplo: `checkpoint-1`.
+3. Dentro de la VM, en el TP, cambiar las IP de Kernel y Memoria
+según la IP de de la VM en la que se vayan a ejecutar usando:
 
-Para crear un tag y subirlo al repositorio, podemos utilizar los siguientes
-comandos:
 
 ```bash
-git tag -a checkpoint-{número} -m "Checkpoint {número}"
-git push origin checkpoint-{número}
+./configurar.sh IP_KERNEL 192.168.XXX.YYY
 ```
 
-> [!WARNING]
-> Asegúrense de que el código compila y cumple con los requisitos del checkpoint
-> antes de subir el tag.
-
-## Entrega
-
-Para desplegar el proyecto en una máquina Ubuntu Server, podemos utilizar el
-script [so-deploy] de la cátedra:
 
 ```bash
-git clone https://github.com/sisoputnfrba/so-deploy.git
-cd so-deploy
-./deploy.sh -r=release -p=utils -p=kernel -p=cpu -p=memoria -p=io "tp-{año}-{cuatri}-{grupo}"
+./configurar.sh IP_MEMORIA 192.168.XXX.YYY
 ```
 
-El mismo se encargará de instalar las Commons, clonar el repositorio del grupo
-y compilar el proyecto en la máquina remota.
-
-> [!NOTE]
-> Ante cualquier duda, pueden consultar la documentación en el repositorio de
-> [so-deploy], o utilizar el comando `./deploy.sh --help`.
-
-## Guías útiles
-
-- [Cómo interpretar errores de compilación](https://docs.utnso.com.ar/primeros-pasos/primer-proyecto-c#errores-de-compilacion)
-- [Cómo utilizar el debugger](https://docs.utnso.com.ar/guias/herramientas/debugger)
-- [Cómo configuramos Visual Studio Code](https://docs.utnso.com.ar/guias/herramientas/code)
-- **[Guía de despliegue de TP](https://docs.utnso.com.ar/guías/herramientas/deploy)**
-
-[so-commons-library]: https://github.com/sisoputnfrba/so-commons-library
-[so-deploy]: https://github.com/sisoputnfrba/so-deploy
-
-
-Para ver ip: ifconfig
-
-Conectarse en powershell con: ssh utnso@192.168.XXX.YYY
-
-CAMBIAR X e Y POR NÚMERO DE IP CORRESPONDIENTE!!
-—--------
-Preguntar si están las commons clonadas/ hacer cd so-commons-library y fijarse si está
-
-Clonar commons:
-git clone https://github.com/sisoputnfrba/so-commons-library
-cd so-commons-library
-make debug
-make install
-—--------
-Clonar repo: git clone https://github.com/sisoputnfrba/tp-2025-1c-The-SysOps-Team.git
-
-Usuario: BrisaCalzado
-
-Token: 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
-
-EL TOKEN PEGARLO USANDO WINDOWS + V PORQUE NO SE VE!!!
-
-ASEGURARSE DE NO COPIAR ESPACIOS
-
-En Putty: poner la ip de antes (la q empieza 192.168. …)
+4. Abrir Putty y conectarse a la IP de la VM usando SSH y el puerto 22.
+Lo último viene por defecto, solo hay q poner bien el número de IP.
 
 Darle a Accept
 
@@ -128,4 +63,20 @@ Password: utnso
 
 Click derecho y duplicar las terminales de putty.
 
+## Compilación y ejecución
 
+Dentro de cada módulo usar los archivos .sh con el nombre de cada prueba.
+
+Pruebas:
+- corto_plazo
+- myl_plazo
+- swap
+- cache
+- tlb
+- estabilidad_gral
+
+Los módulos tienen que levantarse en este orden:
+- Memoria
+- Kernel
+- I/O
+- CPU
