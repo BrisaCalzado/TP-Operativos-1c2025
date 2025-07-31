@@ -145,7 +145,7 @@ void manejar_pmcp() {
 
         t_pcb* pcb_a_intentar = NULL;
         if (!list_is_empty(procesos_new_ordenados)) {
-            pcb_a_intentar = list_get(procesos_new_ordenados, 0); // El más pequeño de NEW
+            pcb_a_intentar = list_get(procesos_new_ordenados, 0); 
         }
 
         if (pcb_a_intentar != NULL) {
@@ -171,7 +171,7 @@ void manejar_pmcp() {
                 // se_pudo_desuspender_o_admitir ya es false, lo que detendrá el bucle para esta fase.
             }
         }
-        list_destroy(procesos_new_ordenados); // Liberar la lista temporal
+        list_destroy(procesos_new_ordenados); 
     }
 }
 
@@ -207,10 +207,10 @@ bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso, char* ar
 
     log_debug(kernel_log_debug, "[MEM] Conectado con Memoria. Enviando solicitud de inicio para PID: %d", pid);
 
-    // Crear y enviar la solicitud de inicio de proceso
+    //solicitud de inicio de proceso
     t_buffer* buffer = crear_buffer();
-    cargar_uint32_buffer(buffer, pid);             // PID del proceso
-    cargar_uint32_buffer(buffer, tamanio_proceso); // Tamaño del proceso
+    cargar_uint32_buffer(buffer, pid);             
+    cargar_uint32_buffer(buffer, tamanio_proceso); 
     cargar_string_buffer(buffer, archivo_pseudocodigo);
 
     t_paquete* paquete = crear_paquete(INICIAR_PROCESO, buffer);
@@ -219,7 +219,7 @@ bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso, char* ar
 
     log_debug(kernel_log_debug, "[MEM] Solicitud enviada. Esperando respuesta...");
 
-    // Esperar respuesta de la memoria
+    // esperar respuesta de la memoria
     t_paquete* respuesta = recibir_paquete(socket_memoria);
     if (respuesta == NULL) {
         log_error(kernel_log, "Error al recibir respuesta de Memoria para PID: %d", pid);
@@ -254,7 +254,7 @@ bool solicitar_inicio_a_memoria(uint32_t pid, uint32_t tamanio_proceso, char* ar
 void finalizar_proceso(t_pcb* pcb) {
     if (pcb == NULL) return;
 
-    uint32_t pid = pcb->pid; // Guardar PID antes de liberar
+    uint32_t pid = pcb->pid; 
 
     pcb_cambio_estado(pcb, EXIT);  
 
@@ -274,7 +274,7 @@ void finalizar_proceso(t_pcb* pcb) {
 
     destruir_pcb(pcb);
 
-    // 5. Notificar al planificador para reintentar cargar procesos
+    // notifico al planificador
     sem_post(&sem_espacio_memoria);
     sem_post(&sem_nuevo_proceso);
 }
@@ -286,20 +286,19 @@ void enviar_finalizacion_a_memoria(uint32_t pid) {
         return;
     }
 
-    // 1. Crear y enviar paquete de finalización 
+    //paquete de finalización 
     t_buffer* buffer = crear_buffer();
-    cargar_uint32_buffer(buffer, pid);  // Solo necesitamos enviar el PID
+    cargar_uint32_buffer(buffer, pid);
 
     t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO, buffer);
     enviar_paquete(paquete, socket_memoria);
-    destruir_paquete(paquete);  // Liberamos el paquete después de enviar
+    destruir_paquete(paquete);  
 
-    // 2. Esperar respuesta 
+    // esperar respuesta 
     t_paquete* respuesta = recibir_paquete(socket_memoria);
     if (respuesta == NULL) {
         log_error(kernel_log, "No se recibió respuesta de Memoria para PID: %d", pid);
     } else {
-        // Podemos verificar el código de operación si queremos
         if (respuesta->codigo_operacion == RESPUESTA_FIN_PROCESO) {
             int resultado = extraer_int_buffer(respuesta->buffer);
             log_debug(kernel_log_debug, "Memoria %s la liberación de PID: %d", resultado ? "confirmó" : "rechazó", pid);
@@ -316,12 +315,11 @@ void enviar_finalizacion_a_memoria(uint32_t pid) {
 void *planificador_corto_plazo() {
     log_debug(kernel_log_debug, "Planificador de corto plazo iniciado - Algoritmo: %s", ALGORITMO_CORTO_PLAZO);
 
-    // Inicialización de estructuras
     cpus_conectadas = list_create();
     pthread_mutex_init(&mutex_cpus, NULL);
 
     while (1) {
-        sem_wait(&sem_procesos_en_ready);  // Espera bloqueante hasta que haya procesos
+        sem_wait(&sem_procesos_en_ready);  
         sem_wait(&sem_cpu_libre);
 
         log_debug(kernel_log_debug, "Contenido de la cola READY:");
@@ -330,8 +328,6 @@ void *planificador_corto_plazo() {
             log_debug(kernel_log_debug, "-> PID: %d | PC: %d | EI: %f", pcb->pid, pcb->program_counter, pcb->estimacion_rafaga);
         }
 
-        
-        // 1. Seleccionar próximo proceso según algoritmo
         t_pcb* pcb = NULL;
 
         if (strcmp(ALGORITMO_CORTO_PLAZO, "FIFO") == 0) {
@@ -353,13 +349,9 @@ void *planificador_corto_plazo() {
             continue;
         }
         
-        // 2. Cambiar estado del proceso
         pcb_cambio_estado(pcb, EXEC);
         log_debug(kernel_log_debug, "## (%d) - Proceso seleccionado para ejecución", pcb->pid);
 
-        // 3. Obtener CPU libre
-        //sem_wait(&sem_cpu_libre);
-        //sem cpu libre y lo inicializo en 1  //> post cuando libero una cpu
         limpiar_cpus_desconectadas();
         log_debug(kernel_log_debug, "Checking for available CPUs...");
 
@@ -372,7 +364,7 @@ void *planificador_corto_plazo() {
             continue;
         }
 
-        // 4. Asignar proceso a CPU
+        // asigno un proceso a alguna CPU
         //tiempo_ejecucion_actual = 0;  // Resetear contador // Para la rafaga
         
         enviar_proceso_a_cpu(pcb, cpu_libre);
@@ -393,19 +385,18 @@ void *planificador_corto_plazo() {
     return NULL;
 }
 
-t_pcb* obtener_proceso_sjf(t_squeue* cola_ready) { // elegimos proceso con menor estimacion_rafaga (variable que esta en el pcb)
+t_pcb* obtener_proceso_sjf(t_squeue* cola_ready) { 
     if (squeue_is_empty(cola_ready)) {
         return NULL;
     }
     
-    // Buscar el proceso con la ráfaga estimada más corta
     t_pcb* proceso_seleccionado = NULL;
     double menor_estimacion = -1;
-    int indice_seleccionado = -1; // me guardo el indce para no tener que recorrer de nuevo la cola para eleminar el proceso 
+    int indice_seleccionado = -1; 
     
     pthread_mutex_lock(cola_ready->mutex);
     for (int i = 0; i < queue_size(cola_ready->cola); i++) {
-        t_pcb* pcb = list_get(cola_ready->cola->elements, i);  // list_get no me saca el elemento de mi cola_ready. El element esta dentro del t_queue
+        t_pcb* pcb = list_get(cola_ready->cola->elements, i);  
         if (proceso_seleccionado == NULL || pcb->estimacion_rafaga < menor_estimacion) {
             proceso_seleccionado = pcb;
             menor_estimacion = pcb->estimacion_rafaga;
@@ -413,7 +404,6 @@ t_pcb* obtener_proceso_sjf(t_squeue* cola_ready) { // elegimos proceso con menor
         }
     }
 
-    // Eliminar el proceso seleccionado de la cola_ready (si se encontro)
     if (indice_seleccionado != -1) {
         list_remove(cola_ready->cola->elements, indice_seleccionado);
     }
@@ -422,44 +412,6 @@ t_pcb* obtener_proceso_sjf(t_squeue* cola_ready) { // elegimos proceso con menor
 
     return proceso_seleccionado;
 }
-/*
-t_pcb* obtener_proceso_srt(t_squeue* cola_ready) {
-    if (squeue_is_empty(cola_ready)) {
-        return NULL;
-    }
-
-    t_pcb* proceso_seleccionado = NULL;
-    double menor_tiempo_restante = -1;
-    int indice_seleccionado = -1;
-
-    pthread_mutex_lock(cola_ready->mutex);
-    
-    // Buscar proceso con menor tiempo restante en ready
-    for (int i = 0; i < queue_size(cola_ready->cola); i++) {
-        t_pcb* pcb = list_get(cola_ready->cola->elements, i);
-        double tiempo_restante = pcb->estimacion_rafaga - pcb->tiempo_ejecutado;
-        
-        // Asegurar que el tiempo restante no sea negativo
-        if (tiempo_restante < 0) {
-            tiempo_restante = 0;
-        }
-
-        if (proceso_seleccionado == NULL || tiempo_restante < menor_tiempo_restante) {
-            proceso_seleccionado = pcb;
-            menor_tiempo_restante = tiempo_restante;
-            indice_seleccionado = i;
-        }
-    }
-
-    // Remover el seleccionado de ready (si existe)
-    if (indice_seleccionado != -1) {
-        list_remove(cola_ready->cola->elements, indice_seleccionado);
-    }
-    
-    pthread_mutex_unlock(cola_ready->mutex);
-
-    return proceso_seleccionado;
-}*/
 
 t_cpu* obtener_cpu_libre() {
     t_cpu* cpu_libre = NULL;
@@ -490,7 +442,7 @@ t_cpu* obtener_cpu_libre() {
 }
 
 bool cpu_esta_conectada(t_cpu* cpu) {
-    // Verificar si los file descriptors siguen válidos
+    // para ver si los file descriptors siguen siendo validos
     if (fcntl(cpu->fd_dispatch, F_GETFL) == -1 || fcntl(cpu->fd_interrupt, F_GETFL) == -1) {
         return false;
     }
@@ -515,12 +467,10 @@ void enviar_proceso_a_cpu(t_pcb* pcb, t_cpu* cpu) {
     log_debug(kernel_log_debug, "Enviando proceso PID %d a CPU %d (PC: %d) - (Total CPUs: %d)", 
              pcb->pid, cpu->id_cpu, pcb->program_counter, list_size(cpus_conectadas));
     
-    // Bloquear CPU para actualizar su estado
     pthread_mutex_lock(&cpu->mutex);
     cpu->proceso_actual = pcb;
     pthread_mutex_unlock(&cpu->mutex);
     
-    // Enviar por el socket específico de esta CPU
     t_buffer* buffer = crear_buffer();
     cargar_uint32_buffer(buffer, pcb->pid);
     cargar_uint32_buffer(buffer, pcb->program_counter);
@@ -535,16 +485,18 @@ void* hilo_respuesta_por_cpu(void* args) {
     log_debug(kernel_log_debug, "Iniciado hilo de respuesta para CPU %d. Escuchando en el FD: %d", cpu->id_cpu, cpu->fd_dispatch);
 
     while (1) {
-        // 1. Recibir respuesta de la CPU
         t_paquete* paquete = recibir_paquete(cpu->fd_dispatch);
 
-        // Si el paquete es NULL, la CPU se ha desconectado o ha habido un error.
         if (paquete == NULL || paquete->codigo_operacion != RESPUESTA_DISPATCH) {
             log_error(kernel_log, "Error en la respuesta de CPU %d o desconexión abrupta. Terminando el hilo de respuesta.", cpu->id_cpu);
             if (paquete) {
                 destruir_paquete(paquete);
             }
-            // Eliminar la CPU de la lista global
+            
+            close(cpu->fd_dispatch);
+            close(cpu->fd_interrupt);
+
+            // elimino la CPU de la lista global
             pthread_mutex_lock(&mutex_cpus);
 
             for (int i = 0; i < list_size(cpus_conectadas); i++) {
@@ -554,15 +506,11 @@ void* hilo_respuesta_por_cpu(void* args) {
                     break;
                 }
             }
-
             pthread_mutex_unlock(&mutex_cpus);
 
-            close(cpu->fd_dispatch);
-            close(cpu->fd_interrupt);
-            break; // Salir del bucle y terminar el hilo
+            break; // Salgo del bucle y termino el hilo
         }
 
-        // 2. Extraer los datos del buffer en la estructura de respuesta
         t_respuesta_cpu respuesta;
         respuesta.pid = extraer_uint32_buffer(paquete->buffer);
         respuesta.pc_actualizado = extraer_uint32_buffer(paquete->buffer);
@@ -575,17 +523,15 @@ void* hilo_respuesta_por_cpu(void* args) {
 
         log_debug(kernel_log_debug, "Recibida respuesta de CPU %d para PID %d. Motivo: %d", cpu->id_cpu, respuesta.pid, respuesta.motivo);
 
-        // 3. Buscar el PCB correspondiente al PID
         t_pcb* pcb = buscar_pcb_por_pid(respuesta.pid);
 
         if (pcb == NULL) {
             log_error(kernel_log, "Error: Recibida respuesta de CPU %d para PID %d que no existe en las colas. Descartando.", cpu->id_cpu, respuesta.pid);
+            free(respuesta.archivo);
+            free(respuesta.dispositivo);
         } else {
-            // 4. Procesar la respuesta con el PCB encontrado
             procesar_respuesta_cpu(pcb, respuesta, cpu);
 
-            // 5. Liberar la CPU a menos que se trate de INIT_PROC
-            // Se debe proteger el acceso a la estructura de la CPU
             if (respuesta.motivo != SYS_INIT_PROC) {
                 pthread_mutex_lock(&cpu->mutex);
                 cpu->proceso_actual = NULL;
@@ -594,9 +540,7 @@ void* hilo_respuesta_por_cpu(void* args) {
             }
         }
         
-        // 6. Liberar la memoria del paquete recibido
         destruir_paquete(paquete);
-
     }
 
     return NULL;
@@ -630,6 +574,8 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
     // Verificar que el PID coincida
     if (pcb->pid != respuesta.pid) {
         log_error(kernel_log, "Error: PID de respuesta no coincide (%d != %d)",  pcb->pid, respuesta.pid);
+        free(respuesta.archivo);
+        free(respuesta.dispositivo);
         return;
     }
     
@@ -648,22 +594,28 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             log_info(kernel_log, "## (%d) - Solicito syscall: IO", pcb->pid);
             syscall_io(pcb, respuesta.dispositivo, respuesta.tiempo);
             free(respuesta.dispositivo);
+            free(respuesta.archivo);
             break;
             
         case FIN_PROCESO: 
             log_info(kernel_log, "## (%d) - Solicito syscall: EXIT", pcb->pid);
             syscall_exit(pcb);
+            free(respuesta.dispositivo);
+            free(respuesta.archivo);
             break;
 
         case SYS_DUMP_MEMORY:
             log_info(kernel_log, "## (%d) - Solicito syscall: DUMP_MEMORY", pcb->pid);
             //agregar_a_dump_blocked(pcb); //supongo que no hay lista de bloqueados por dump
             syscall_dump_memory(pcb);
+            free(respuesta.dispositivo);
+            free(respuesta.archivo);
             break;
         case SYS_INIT_PROC:
             log_info(kernel_log, "## (%d) - Solicito syscall: INIT_PROC", pcb->pid);
             syscall_init_proc(respuesta.archivo, respuesta.tamanio);
             free(respuesta.archivo);
+            free(respuesta.dispositivo);
             // En esta syscall no se replanifica
             break;
         case INTERRUPCION_SRT:
@@ -672,6 +624,8 @@ void procesar_respuesta_cpu(t_pcb* pcb, t_respuesta_cpu respuesta, t_cpu* cpu) {
             pcb_cambio_estado(pcb, READY);
             squeue_push(cola_ready, pcb);
             sem_post(&sem_procesos_en_ready);
+            free(respuesta.dispositivo);
+            free(respuesta.archivo);
             break;
             
         default:
