@@ -92,3 +92,40 @@ y compilar el proyecto en la máquina remota.
 
 [so-commons-library]: https://github.com/sisoputnfrba/so-commons-library
 [so-deploy]: https://github.com/sisoputnfrba/so-deploy
+
+
+Para ver ip: ifconfig
+
+Conectarse en powershell con: ssh utnso@192.168.XXX.YYY
+
+CAMBIAR X e Y POR NÚMERO DE IP CORRESPONDIENTE!!
+—--------
+Preguntar si están las commons clonadas/ hacer cd so-commons-library y fijarse si está
+
+Clonar commons:
+git clone https://github.com/sisoputnfrba/so-commons-library
+cd so-commons-library
+make debug
+make install
+—--------
+Clonar repo: git clone https://github.com/sisoputnfrba/tp-2025-1c-The-SysOps-Team.git
+
+Usuario: BrisaCalzado
+
+Token: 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
+
+EL TOKEN PEGARLO USANDO WINDOWS + V PORQUE NO SE VE!!!
+
+ASEGURARSE DE NO COPIAR ESPACIOS
+
+En Putty: poner la ip de antes (la q empieza 192.168. …)
+
+Darle a Accept
+
+Login as: utnso
+
+Password: utnso
+
+Click derecho y duplicar las terminales de putty.
+
+
