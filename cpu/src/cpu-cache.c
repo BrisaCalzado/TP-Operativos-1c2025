@@ -200,17 +200,10 @@ void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica
     pthread_mutex_unlock(&cache.mutex);
     
     if (victima->modificada) { 
-        pthread_mutex_lock(&cache.mutex);
-        uint32_t pid_victima = victima->pid;
-        pthread_mutex_unlock(&cache.mutex);
-
-        cache_escribir_entrada_a_memoria(pid_victima, victima);
+        cache_escribir_entrada_a_memoria(victima->pid, victima);
     }
 
-    pthread_mutex_lock(&cache.mutex);
     uint32_t pag_remplazo = victima->pagina;
-    pthread_mutex_unlock(&cache.mutex);
-
     free(victima->contenido);
     free(victima);
 
@@ -319,22 +312,16 @@ char *cache_solicitar_pagina_a_memoria(uint32_t pid, uint32_t dir_fisica, uint32
 
 void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada) {
     
-    pthread_mutex_lock(&cache.mutex);
-    uint32_t dir_log = entrada->dir_logica;
-    pthread_mutex_unlock(&cache.mutex);
+    uint32_t dir_fisica = traducir_direccion(entrada->dir_logica, pid);
 
-    uint32_t dir_fisica = traducir_direccion(dir_log, pid);
-
-    uint32_t desplazamiento = dir_log % config_paginacion.tam_pagina;
+    uint32_t desplazamiento = entrada->dir_logica % config_paginacion.tam_pagina;
 
     uint32_t dir = dir_fisica -desplazamiento;
 
     t_buffer *buffer = crear_buffer();
     cargar_uint32_buffer(buffer, pid);
     cargar_uint32_buffer(buffer, dir);
-    pthread_mutex_lock(&cache.mutex);
     cargar_bytes_buffer(buffer, entrada->contenido, config_paginacion.tam_pagina);
-    pthread_mutex_unlock(&cache.mutex);
 
     t_paquete *paquete = crear_paquete(OPCODE_ACTUALIZAR_PAGINA, buffer);
     enviar_paquete(paquete, fd_memoria);
