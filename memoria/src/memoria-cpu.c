@@ -214,32 +214,13 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
     }
 
     case OPCODE_ACTUALIZAR_PAGINA: {
-        // LOG CRUDO ANTES DE PARSEAR
-        uint32_t* buffer_data = (uint32_t*)paquete->buffer->stream;
-        log_warning(memoria_log_debug, 
-        "[ACTUALIZAR_PAGINA][RAW] fd=%d, paquete=%p, buffer=%p, "
-        "raw: pid=%u, dir_fisica=%u, (posibles bytes siguientes: %u...)", 
-
-        fd_cpu, paquete, paquete->buffer->stream, 
-        buffer_data[0], buffer_data[1], buffer_data[2]);
-
         uint32_t pid = extraer_uint32_buffer(paquete->buffer);
         uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
         uint32_t tamanio = 0;
         char* contenido = extraer_bytes_buffer(paquete->buffer, &tamanio);
 
-        log_warning(memoria_log_debug, 
-        "opcode ACTUALIZAR PAGINA RECIBIDO recibido PID %d, dir_fisica %u, tam %u", 
-        pid, dir_fisica, tamanio);
-
-        // Validación de proceso
-        t_proceso_memoria* proceso = buscar_proceso(pid);
-        if (!proceso) {
-            log_error(memoria_log_debug, "ACTUALIZAR PAGINA para PID inexistente o suspendido: %u", pid);
-            free(contenido);
-            break;
-        }
-
+        log_warning(memoria_log_debug, "opcode ACTUALIZAR PAGINA RECIBIDO recibido PID %d", pid);
+        
         if (dir_fisica % TAM_PAGINA != 0 || tamanio > TAM_PAGINA) {
             log_error(memoria_log_debug, "Actualización de página: dirección o tamaño inválido. PID %u", pid);
             free(contenido);
@@ -253,18 +234,19 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         pthread_mutex_unlock(&memoria_global->mutex);
 
         //Sumar métrica de escritura
-        proceso->escrituras_mem++;
+        t_proceso_memoria* proceso = buscar_proceso(pid);
+        if (proceso) proceso->escrituras_mem++;
+
 
         usleep(RETARDO_MEMORIA * 1000);
         log_debug(memoria_log_debug, "## PID: %u - Actualizar página - Dir. Física: %u - Tamaño: %u", pid, dir_fisica, TAM_PAGINA);
 
-        // Responder OK
+    // Responder OK
         t_buffer* buffer = crear_buffer();
         cargar_string_buffer(buffer, "OK");
         t_paquete* respuesta = crear_paquete(RESPUESTA_ACTUALIZAR_PAGINA, buffer);
         enviar_paquete(respuesta, fd_cpu); 
         destruir_paquete(respuesta);
-        free(contenido);
         break;
     }
 
