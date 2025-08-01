@@ -39,10 +39,10 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
       }
       //Acceso a tabla de Paginas
         case OPCODE_OBTENER_MARCO:{
-          log_debug(memoria_log_debug, "opcode obtener marco recibido");
         
           uint32_t pid = extraer_uint32_buffer(paquete->buffer);
           uint32_t  indices[CANTIDAD_NIVELES];
+          log_debug(memoria_log_debug, "opcode obtener marco recibido PID %d", pid);
 
           for (int i = 0; i < CANTIDAD_NIVELES; i++) {
           indices[i] = extraer_uint32_buffer(paquete->buffer);
@@ -52,7 +52,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
           int frame = obtener_frame_multinivel(tabla_raiz, indices, pid);
 
           enviar_respuesta_frame(fd_cpu, frame);
-
+          log_debug(memoria_log_debug, "frame %d mandado a PID %d", frame,pid);
           destruir_paquete(paquete);
         break;
         }
@@ -89,13 +89,13 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         }    
         case OPCODE_LEER_PAGINA: {
         
-        log_debug(memoria_log_debug, "opcode LEER_PAGINA recibido");
 
         uint32_t pid = extraer_uint32_buffer(paquete->buffer);
         uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
         uint32_t tamanio = extraer_uint32_buffer(paquete->buffer);
         destruir_paquete(paquete);
         
+        log_debug(memoria_log_debug, "opcode LEER_PAGINA recibido PID %d", pid);
 
         // Validaciones
         if(tamanio != TAM_PAGINA) {
@@ -135,11 +135,11 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         break;
     }
         case OPCODE_READ: {
-        log_debug(memoria_log_debug, "opcode READ recibido");
         uint32_t pid = extraer_uint32_buffer(paquete->buffer);
         uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
         uint32_t tamanio = extraer_uint32_buffer(paquete->buffer);
 
+        log_debug(memoria_log_debug, "opcode READ recibido PID %d", pid);
         pthread_mutex_lock(&memoria_global->mutex);
 
         // Validar que el rango esté dentro del espacio de usuario
@@ -173,12 +173,12 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         break;
     }
         case OPCODE_WRITE: {//////////////////////////
-        log_debug(memoria_log_debug, "opcode WRITE recibido");
 
         uint32_t pid = extraer_uint32_buffer(paquete->buffer);
         uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
         char* dato = extraer_string_buffer(paquete->buffer);
         log_debug(memoria_log_debug, "WRITE - pid:%d dir_fisica:%d dato:%s", pid, dir_fisica, dato);
+        log_debug(memoria_log_debug, "opcode WRITE recibido PID %d", pid);
 
         size_t tamanio = strlen(dato);
 
@@ -214,15 +214,15 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
     }
 
     case OPCODE_ACTUALIZAR_PAGINA: {
-        log_warning(memoria_log_debug, "opcode ACTUALIZAR PAGINA RECIBIDO recibido");
         uint32_t pid = extraer_uint32_buffer(paquete->buffer);
         uint32_t dir_fisica = extraer_uint32_buffer(paquete->buffer);
         uint32_t tamanio = 0;
         char* contenido = extraer_bytes_buffer(paquete->buffer, &tamanio);
 
+        log_warning(memoria_log_debug, "opcode ACTUALIZAR PAGINA RECIBIDO recibido PID %d", pid);
         
         if (dir_fisica % TAM_PAGINA != 0 || tamanio > TAM_PAGINA) {
-            log_error(memoria_log, "Actualización de página: dirección o tamaño inválido. PID %u", pid);
+            log_error(memoria_log_debug, "Actualización de página: dirección o tamaño inválido. PID %u", pid);
             free(contenido);
             break;
         }
