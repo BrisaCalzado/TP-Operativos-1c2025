@@ -75,6 +75,10 @@ uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
         }
     }
     
+    if (marco = -1){
+        return -1;
+    }
+
     uint32_t dir_fisica = (marco * config_paginacion.tam_pagina) + desplazamiento;
     
     //LOG OBLIGATORIO
