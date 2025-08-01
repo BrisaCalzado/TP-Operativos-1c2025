@@ -264,11 +264,15 @@ char* extraer_string_buffer(t_buffer* un_buffer){
 	return un_string;
 }
 
-uint32_t extraer_uint32_buffer(t_buffer* un_buffer){
-	uint32_t* un_valor = extraer_info_buffer(un_buffer);
-	uint32_t valor_retorno = *un_valor;
-	free(un_valor);
-	return valor_retorno;
+uint32_t extraer_uint32_buffer(t_buffer* buffer){
+    if (buffer->offset + sizeof(uint32_t) > buffer->size) {
+        printf("\n[ERROR] Buffer overflow al extraer uint32\n");
+        exit(EXIT_FAILURE);
+    }
+    uint32_t valor;
+    memcpy(&valor, buffer->stream + buffer->offset, sizeof(uint32_t));
+    buffer->offset += sizeof(uint32_t);
+    return valor;
 }
 
 // Paquete -----------------------------------------------------
