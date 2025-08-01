@@ -20,9 +20,7 @@ void* atender_cpu_kernel_dispatch() {
                 
                 log_debug(cpu_log_debug, "Proceso PID %d asignado a CPU %d (PC: %d)", pid, identificador_cpu, pc);
                 
-                // Señalizar al hilo del ciclo de instrucción que hay un nuevo proceso
                 sem_post(&sem_ciclo_instruccion);
-                log_warning(cpu_log_debug, "paso semaforo");
                 
                 break;
             }

@@ -86,30 +86,23 @@ int main(int argc, char* argv[]){
     pthread_join(hilo_kernel_dispatch, NULL);
     pthread_join(hilo_kernel_interrupt, NULL); 
 
-    // Liberar recursos 
-    
+    //Liberar y destuir todoo
     tlb_destroy();
     cache_destroy();
 
-    // Cerrar conexiones
     close(fd_memoria);
     close(fd_kernel_dispatch);
     close(fd_kernel_interrupt);
 
-    // Liberar config
     config_destroy(cpu_config);
 
-    // Liberar logs
     log_destroy(cpu_log);
     if (cpu_log_debug != NULL) log_destroy(cpu_log_debug);
 
-    // Liberar cola de instrucciones si la usas
     if (cola_instrucciones != NULL) squeue_destroy(cola_instrucciones);
 
-    // Destruir mutex
     pthread_mutex_destroy(&contexto_actual.mutex);
     pthread_mutex_destroy(&mutex_interrupcion);
-    
 
     return EXIT_SUCCESS;
 }

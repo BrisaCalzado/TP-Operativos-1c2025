@@ -7,19 +7,17 @@ void ciclo_de_instruccion() {
 
     while(1) {
 
-        // 0. Esperar por un nuevo proceso
         sem_wait(&sem_ciclo_instruccion);
         
         pthread_mutex_lock(&contexto_actual.mutex);
         contexto_actual.ejecutando = true;
         pthread_mutex_unlock(&contexto_actual.mutex);
 
-        // Si comienza la ejecución de una ráfaga
         inicio_rafaga = tiempo_actual_ms();
 
         while(contexto_actual.ejecutando) {
         
-            // 1. FETCH
+            //FETCH
             uint32_t pid, pc;
             pthread_mutex_lock(&contexto_actual.mutex);
             pid = contexto_actual.pid;
@@ -29,11 +27,9 @@ void ciclo_de_instruccion() {
             char* instruccion = fetch(pid, pc);
             if(instruccion == NULL) {
                 log_debug(cpu_log_debug, "PID: %d - Error al obtener instrucción en PC: %d", pid, pc);
-                
-                // Cuando termina la ráfaga por error, calculo la duración y la envío
+                free(instruccion);
                 duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
                 enviar_interrupcion_al_kernel(ERROR_PROCESO, duracion_rafaga);
-                
                 ejecutando_cambia_FALSE();
                 continue;
             }
@@ -41,23 +37,21 @@ void ciclo_de_instruccion() {
             //Log obligatorio
             log_info(cpu_log, "## PID: %d - FETCH - Program Counter: %d", pid, pc);
 
-            // 2. DECODE  
+            //DECODE  
 
             char** partes = string_split(instruccion, " "); //Divide la instrucción (ej. "WRITE 8 Hola") en partes: ["WRITE", "8", "Hola", NULL]
             
             if(partes == NULL || partes[0] == NULL) {
                 log_debug(cpu_log_debug, "PID: %d - Instrucción inválida: %s", pid, instruccion);
                 free(instruccion);
-                
-                // Termina ráfaga por error de instrucción
-                
+                string_array_free(partes); 
                 duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
-                enviar_interrupcion_al_kernel(ERROR_PROCESO, duracion_rafaga);
-                    
+                enviar_interrupcion_al_kernel(ERROR_PROCESO, duracion_rafaga);  
                 ejecutando_cambia_FALSE();
                 continue;
             }
-            // 3. EXECUTE
+
+            //EXECUTE
             t_motivo_devolucion motivo = -1; //valor por defecto - no hay motivos para interrumpir
 
             execute(partes, &motivo);
@@ -66,9 +60,7 @@ void ciclo_de_instruccion() {
             free(instruccion);
             string_array_free(partes); 
 
-
-            //Envío mi propia interrupción si tengo un motivo para hacerlo
-            // Si hay motivo de devolución (syscall, exit, error, IO, excepto INIT_PROC)
+            //Envío mi propia interrupción si tengo un motivo para hacerlo (syscall, exit, error, IO, excepto INIT_PROC)
             if (motivo != -1) {
                 duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
                 log_debug(cpu_log_debug, "Rafaga ejecutada: %d", duracion_rafaga);
@@ -80,7 +72,7 @@ void ciclo_de_instruccion() {
                 }
             }
 
-            // 4. CHECK INTERRUPT
+            //CHECK INTERRUPT
             pthread_mutex_lock(&mutex_interrupcion);
             if(interrupcion_recibida) {
                 duracion_rafaga = tiempo_actual_ms() - inicio_rafaga;
@@ -96,7 +88,6 @@ void ciclo_de_instruccion() {
 
 
 char* fetch(uint32_t pid, uint32_t pc) {
-    // Crear y enviar solicitud a memoria
     t_buffer* buffer = crear_buffer();
     cargar_uint32_buffer(buffer, pid);
     cargar_uint32_buffer(buffer, pc);
@@ -105,7 +96,6 @@ char* fetch(uint32_t pid, uint32_t pc) {
     enviar_paquete(paquete, fd_memoria);
     destruir_paquete(paquete);
 
-    // Esperar respuesta de memoria
     t_paquete* respuesta = recibir_paquete(fd_memoria);
 
       if (respuesta == NULL || respuesta->codigo_operacion != OPCODE_INSTRUCCION) {
@@ -133,15 +123,13 @@ void string_array_free(char** array) {
 void enviar_interrupcion_al_kernel(t_motivo_devolucion motivo, uint32_t duracion_rafaga) {
     t_buffer* buffer = crear_buffer();
     
-    // Cargar los datos necesarios para la respuesta
     pthread_mutex_lock(&contexto_actual.mutex);
-    cargar_uint32_buffer(buffer, contexto_actual.pid);  // PID del proceso
-    cargar_uint32_buffer(buffer, contexto_actual.pc);// PC actualizado
+    cargar_uint32_buffer(buffer, contexto_actual.pid); 
+    cargar_uint32_buffer(buffer, contexto_actual.pc);
     pthread_mutex_unlock(&contexto_actual.mutex);
-    cargar_uint32_buffer(buffer, motivo);  // Motivo (para SJF con desalojo)
-    cargar_uint32_buffer(buffer, duracion_rafaga);  //Duración de ráfaga
+    cargar_uint32_buffer(buffer, motivo); 
+    cargar_uint32_buffer(buffer, duracion_rafaga);
 
-     // Agregar campos que el kernel espera (aunque no siempre se usen)
     switch (motivo) {
         case SYS_INIT_PROC:
             pthread_mutex_lock(&contexto_actual.mutex);
@@ -159,11 +147,11 @@ void enviar_interrupcion_al_kernel(t_motivo_devolucion motivo, uint32_t duracion
             cargar_uint32_buffer(buffer, contexto_actual.tiempo_io);
             pthread_mutex_unlock(&contexto_actual.mutex);
             break;
-        default: // por si es exit o dump memory q no tienen ningun parametro
-            cargar_string_buffer(buffer, ""); // campo archivo
-            cargar_uint32_buffer(buffer, 0);  // campo tamanio
-            cargar_string_buffer(buffer, ""); // campo dispositivo
-            cargar_uint32_buffer(buffer, 0);  // campo tiempo
+        default: //por si es exit o dump memory q no tienen ningun parametro
+            cargar_string_buffer(buffer, ""); 
+            cargar_uint32_buffer(buffer, 0); 
+            cargar_string_buffer(buffer, "");
+            cargar_uint32_buffer(buffer, 0);  
             break;
     }
 
@@ -216,10 +204,8 @@ void execute(char** partes_instruccion, t_motivo_devolucion* motivo) {
     }
 
     if(!pc_fue_modificado){
-        incrementar_PC(); //Incrementar Program Counter
+        incrementar_PC(); 
     }
-
-
 }
 
 void ejecutar_NOOP(uint32_t pid){
@@ -229,26 +215,23 @@ void ejecutar_NOOP(uint32_t pid){
 
 void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
 
-    // Validar parámetros
     if (!validar_parametros("WRITE", partes_instruccion, 2, pid)) return;
 
-    // Parsear parámetros
-    uint32_t dir_logica = strtol(partes_instruccion[1], NULL, 10);  // dirección lógica (DEC)
-    char* dato = partes_instruccion[2];  // cadena a escribir
+    uint32_t dir_logica = strtol(partes_instruccion[1], NULL, 10); 
+    char* dato = partes_instruccion[2];  
 
     log_info(cpu_log, "## PID: %d - Ejecutando: WRITE - Dir. Lógica: %d - Dato: %s", pid, dir_logica, dato);
 
-    // Calcular número de página y desplazamiento
     uint32_t pagina = dir_logica / config_paginacion.tam_pagina;
     uint32_t desplazamiento = dir_logica % config_paginacion.tam_pagina;
 
-    // CACHE habilitada
+    //CACHE habilitada
     if (config_paginacion.cache_habilitada) {
         usleep(RETARDO_CACHE * 1000); 
-        t_entrada_cache* entrada = cache_buscar_entrada(pid, pagina);
+        t_entrada_cache* entrada = cache_buscar_entrada(pid, pagina, dir_logica);
 
         if (entrada != NULL) {
-            // Cache HIT → escribir en la entrada
+            
             memcpy(entrada->contenido + desplazamiento, dato, strlen(dato));
             pthread_mutex_lock(&cache.mutex);
             entrada->modificada = true;
@@ -256,37 +239,12 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
             pthread_mutex_unlock(&cache.mutex);
             log_info(cpu_log, "PID: %d - WRITE - Valor: %s", pid, dato);
             return;
-        }
-
-        // Cache MISS → traducir dirección (usa TLB/MMU internamente)
-        uint32_t dir_fisica = traducir_direccion(dir_logica, pid);
-
-        if (dir_fisica == -1) {
-            log_error(cpu_log_debug, "PID: %d - Error en traducción de dirección lógica: %d", pid, dir_logica);
-            return;
-        }
-
-        // Almacenar página en caché
-        cache_almacenar_pagina(pid, pagina, dir_fisica, dir_logica);
-
-        // Reintentar escritura en caché ahora que ya está almacenada
-        entrada = cache_buscar_entrada(pid, pagina);
-
-        if (entrada != NULL) {
-            memcpy(entrada->contenido + desplazamiento, dato, strlen(dato));
-            entrada->modificada = true;
-            entrada->referencia = true;
-
-            log_info(cpu_log, "PID: %d - WRITE - Valor: %s", pid, dato);
-            return;
-        }
-
-        log_error(cpu_log_debug, "PID: %d - Error: no se pudo almacenar página en caché para escritura", pid);
-
+        }        
+        log_debug(cpu_log_debug, "Error al escribir en cache");;
         return;
     }
 
-    // CACHE deshabilitada → escribir directamente a MEMORIA
+    //CACHE deshabilitada
     uint32_t dir_fisica = traducir_direccion(dir_logica, pid);
 
     if (dir_fisica == -1) {
@@ -308,23 +266,20 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
 
 void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
 
-    // Validar parámetros
     if (!validar_parametros("READ", partes_instruccion, 2, pid)) return;
 
-    // Parsear parámetros
-    uint32_t dir_logica = strtol(partes_instruccion[1], NULL, 10); // decimal
-    uint32_t tamanio = atoi(partes_instruccion[2]); // Tamaño a leer
+    uint32_t dir_logica = strtol(partes_instruccion[1], NULL, 10);
+    uint32_t tamanio = atoi(partes_instruccion[2]);
 
     log_info(cpu_log, "## PID: %d - Ejecutando: READ - Dir. Lógica: %d - Tamaño: %d", pid, dir_logica, tamanio);
 
-    // Obtener número de página 
     uint32_t pagina = dir_logica / config_paginacion.tam_pagina;
     char* valor_leido = NULL;
 
-    // CACHE (si está habilitada) -- obtengo el dato
+    //CACHE habilitada
     if (config_paginacion.cache_habilitada) {
         usleep(RETARDO_CACHE * 1000); 
-        valor_leido = cache_leer_entrada(pid, pagina, tamanio);
+        valor_leido = cache_leer_entrada(pid, pagina, tamanio, dir_logica);
         
         if (valor_leido != NULL) {
             log_info(cpu_log, "PID: %d - READ - Valor: %s", pid, valor_leido);
@@ -332,20 +287,11 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
             free(valor_leido);
             return;
         }
-
-        uint32_t dir_fisica = traducir_direccion(dir_logica, pid);
-
-        cache_almacenar_pagina(pid, pagina, dir_fisica, dir_logica); // Guarda en Cache
-
-        valor_leido = cache_leer_entrada(pid, pagina, tamanio);   
-        
-        log_info(cpu_log, "PID: %d - READ - Valor: %s", pid, valor_leido);
-        printf("Valor leído: %s\n", valor_leido);
-        free(valor_leido);
+    
+        log_debug(cpu_log_debug, "Error al leer de cache");;
         return;     
     }
 
-    // TRADUCCIÓN (TLB/MMU) -- obtengo direccion fisica para pedirle a memoria
     uint32_t dir_fisica = traducir_direccion(dir_logica, pid);
     
     if (dir_fisica == -1) {
@@ -353,7 +299,6 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
         return;
     }
 
-    // PEDIR A MEMORIA 
     t_buffer* buffer = crear_buffer();
     cargar_uint32_buffer(buffer, pid);
     cargar_uint32_buffer(buffer, dir_fisica);
@@ -363,7 +308,6 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
     enviar_paquete(paquete, fd_memoria);
     destruir_paquete(paquete);
 
-    // Recibir respuesta
     t_paquete* respuesta = recibir_paquete(fd_memoria);
     if (!respuesta || respuesta->codigo_operacion != OPCODE_VALOR_MEMORIA) {
         if (respuesta) destruir_paquete(respuesta);
@@ -374,7 +318,7 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
     
     destruir_paquete(respuesta);
 
-    // Resultado
+    //LOG OBLIGATORIO
     log_info(cpu_log, "PID: %d - READ - Dir. Física: %d - Valor: %s", pid, dir_fisica, valor_leido);
     printf("Valor leído: %s\n", valor_leido);
     free(valor_leido);
@@ -383,17 +327,14 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
 }
 
 void ejecutar_GOTO(uint32_t pid, char** partes_instruccion) {
-    
-      // Validar parámetros
+ 
     if (!validar_parametros("GOTO", partes_instruccion, 1, pid)) return; 
 
-    // Parsear el nuevo PC como entero
     uint32_t nuevo_pc = atoi(partes_instruccion[1]);
 
     // Log obligatorio
     log_info(cpu_log, "## PID: %d - Ejecutando: GOTO - Nuevo PC: %d", pid, nuevo_pc);
 
-    // Actualizar el PC 
     actualizar_PC(nuevo_pc);
 }
 
@@ -410,7 +351,7 @@ bool es_syscall(char* instruccion) {
 t_motivo_devolucion manejar_syscall(uint32_t pid, char** partes_instruccion) {
     
     char* syscall = partes_instruccion[0];
-    t_motivo_devolucion motivo; // Valor por defecto
+    t_motivo_devolucion motivo;
     
     if (strcmp(syscall, "IO") == 0) {
         motivo = INTERRUPCION_IO;
@@ -436,7 +377,7 @@ void manejar_syscall_IO(uint32_t pid, char** partes_instruccion) {
 
     if (!validar_parametros("IO", partes_instruccion, 2, pid)) return;
 
-    log_info(cpu_log, "## PID: %d - Ejecutando: SYSCAL IO - Dispositivo: %s - Tiempo: %d", pid, strdup(partes_instruccion[1]), atoi(partes_instruccion[2]));
+    log_info(cpu_log, "## PID: %d - Ejecutando: SYSCALL IO - Dispositivo: %s - Tiempo: %d", pid, strdup(partes_instruccion[1]), atoi(partes_instruccion[2]));
 
     pthread_mutex_lock(&contexto_actual.mutex);
     contexto_actual.dispositivo = strdup(partes_instruccion[1]);
@@ -449,7 +390,7 @@ void manejar_syscall_INIT_PROC(uint32_t pid, char** partes_instruccion) {
     
     if (!validar_parametros("INIT_PROC", partes_instruccion, 2, pid)) return;
 
-    log_info(cpu_log, "## PID: %d - Ejecutando: SYSCAL INIT_PROC - Archivo: %s - Tamanio: %d", pid, strdup(partes_instruccion[1]), atoi(partes_instruccion[2]));
+    log_info(cpu_log, "## PID: %d - Ejecutando: SYSCALL INIT_PROC - Archivo: %s - Tamanio: %d", pid, strdup(partes_instruccion[1]), atoi(partes_instruccion[2]));
 
     pthread_mutex_lock(&contexto_actual.mutex);
     contexto_actual.nombre_archivo = strdup(partes_instruccion[1]);
@@ -459,7 +400,7 @@ void manejar_syscall_INIT_PROC(uint32_t pid, char** partes_instruccion) {
 
 void manejar_syscall_DUMP_MEMORY(uint32_t pid){
 
-    log_info(cpu_log, "## PID: %d - Ejecutando: SYSCAL DUMP_MEMORY", pid);
+    log_info(cpu_log, "## PID: %d - Ejecutando: SYSCALL DUMP_MEMORY", pid);
 
     if(config_paginacion.cache_habilitada) {
         cache_actualizar_memoria(pid);
@@ -468,7 +409,7 @@ void manejar_syscall_DUMP_MEMORY(uint32_t pid){
 
 void manejar_syscall_EXIT(uint32_t pid){
 
-    log_info(cpu_log, "## PID: %d - Ejecutando: SYSCAL EXIT", pid);
+    log_info(cpu_log, "## PID: %d - Ejecutando: SYSCALL EXIT", pid);
 
     if(config_paginacion.cache_habilitada) {
         cache_limpiar_por_proceso(pid);
@@ -482,7 +423,7 @@ void manejar_syscall_EXIT(uint32_t pid){
 bool validar_parametros(const char* nombre_instruccion, char** partes_instruccion, 
                        int parametros_esperados, uint32_t pid) {
     
-    int parametros_recibidos = contar_parametros(partes_instruccion) - 1; // Restamos la instrucción misma
+    int parametros_recibidos = contar_parametros(partes_instruccion) - 1; 
     
     if (parametros_recibidos < parametros_esperados) {
         log_error(cpu_log_debug, "PID: %d - %s requiere %d parámetros (recibió %d)", 
@@ -495,7 +436,7 @@ bool validar_parametros(const char* nombre_instruccion, char** partes_instruccio
 int contar_parametros(char** partes_instruccion) {
     if (partes_instruccion == NULL) return 0;
     int contador = 0;
-    //cuando sea NULL va a ser el \0 y no lo voy a contar
+    
     while (partes_instruccion[contador] != NULL) { 
         contador++;
     }

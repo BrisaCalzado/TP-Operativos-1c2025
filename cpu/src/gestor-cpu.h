@@ -18,14 +18,14 @@ typedef struct {
     uint32_t pc;
     bool ejecutando;
     pthread_mutex_t mutex;
-    char* nombre_archivo;     // para INIT_PROC
-    uint32_t tamanio;         // para INIT_PROC
-    char* dispositivo;        // para IO
-    uint32_t tiempo_io;       // para IO
+    char* nombre_archivo;      
+    uint32_t tamanio;        
+    char* dispositivo;       
+    uint32_t tiempo_io;    
 } contexto_ejecucion_t;
 
 extern contexto_ejecucion_t contexto_actual;
-extern t_squeue* cola_instrucciones;  // Para comunicación entre hilos
+extern t_squeue* cola_instrucciones; 
 extern pthread_mutex_t mutex_interrupcion;
 extern bool interrupcion_recibida;
 

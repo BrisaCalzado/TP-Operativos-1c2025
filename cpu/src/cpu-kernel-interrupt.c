@@ -13,11 +13,11 @@ void* atender_cpu_kernel_interrupt() {
                 uint32_t pid = extraer_uint32_buffer(paquete->buffer);
                 
                 pthread_mutex_lock(&mutex_interrupcion);
-                if (contexto_actual.pid == pid) { // Solo interrumpir si es el proceso actual
-                    interrupcion_recibida = true; // OSEA LO DESALOJAMOS
-                    log_debug(cpu_log_debug, "## Interrupción recibida para PID: %d", pid);
-                    // Log obligatorio 
-                    log_info(cpu_log, "## Llega interrupción al puerto Interrupt"); 
+                if (contexto_actual.pid == pid) {
+                        interrupcion_recibida = true; 
+                        log_debug(cpu_log_debug, "## Interrupción recibida para PID: %d", pid);
+                        // Log obligatorio 
+                        log_info(cpu_log, "## Llega interrupción al puerto Interrupt"); 
                 }
                 pthread_mutex_unlock(&mutex_interrupcion);
                 break;
@@ -29,15 +29,3 @@ void* atender_cpu_kernel_interrupt() {
     }
     return NULL;
 }
-
-/*
-ACLARACIONES:
---> RECIBE UN PAQUETE DE UNA FUNCION QUE DEBERIA ESTAR EN PLANIFICADOR CORTO PLAZO SJF CON DESALOJO (KERNEL) 
-DEBIDO A ESTA PARTE DE LA CONSIGNA: En caso de ser así, se debe informar al CPU que posea al Proceso con el tiempo restante más alto que debe desalojar al mismo para que pueda ser planificado el nuevo.
-
---> CUANDO HAGA ESA FUNCION EN KERNEL USAR EL OPCODE DE ESTA FUNCION
-
---> IMPORTANTE LA VARIABLE interrupcion_recibida YA QUE LA USO EN CICLO DE INSTRUCCION - CKECK INTERRUPT
-
-*/
-

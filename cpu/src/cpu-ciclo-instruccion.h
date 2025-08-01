@@ -18,7 +18,6 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion);
 void ejecutar_GOTO(uint32_t pid, char** partes_instruccion);
 
 //Syscalls
-
 bool es_syscall(char* instruccion);
 t_motivo_devolucion manejar_syscall(uint32_t pid, char** partes_instruccion);
 void manejar_syscall_IO(uint32_t pid, char** partes_instruccion);

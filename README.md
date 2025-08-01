@@ -40,8 +40,15 @@ Usuario:
 Token: 
 
 3. Dentro de la VM, en el TP, cambiar las IP de Kernel y Memoria
-según la IP de de la VM en la que se vayan a ejecutar usando:
+según la IP de de la VM en la que se vayan a ejecutar.
 
+Primero hacer:
+
+```bash
+chmod +x $(find . -type f -name "*.sh")
+```
+
+Y después:
 
 ```bash
 ./configurar.sh IP_KERNEL 192.168.XXX.YYY

@@ -8,10 +8,8 @@
 #include <cpu-ciclo-instruccion.h>
 #include <cpu-paginacion.h>
 
-//Variables Globales
-
 contexto_ejecucion_t contexto_actual;
-t_squeue* cola_instrucciones;  // Para comunicación entre hilos
+t_squeue* cola_instrucciones;  
 pthread_mutex_t mutex_interrupcion;
 bool interrupcion_recibida;
 
@@ -38,6 +36,5 @@ int ENTRADAS_CACHE;
 char* REEMPLAZO_CACHE;
 int RETARDO_CACHE;
 char* LOG_LEVEL;
-
 
 #endif 

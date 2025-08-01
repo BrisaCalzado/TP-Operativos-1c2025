@@ -33,39 +33,34 @@ uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
         return -1;
     }
     
-    // 1. Calcular número de página y desplazamiento
     uint32_t nro_pagina = (uint32_t)floor(dir_logica / config_paginacion.tam_pagina);
     uint32_t desplazamiento = dir_logica % config_paginacion.tam_pagina;
     log_debug(cpu_log_debug,
     "PID: %d - Dirección lógica: %d - Página: %d - Offset: %d",
     pid, dir_logica, nro_pagina, desplazamiento);
    
-    // 2. Consultar TLB 
+    //TLB 
     uint32_t marco = -1;
     if(config_paginacion.tlb_habilitada) {
         marco = tlb_obtener_marco(pid, nro_pagina);
     }
     
-    // 3. Si TLB MISS o TLB deshabilitada, consultar a memoria
+    //TLB MISS o TLB deshabilitada
     if(marco == -1) {
-        // Preparar solicitud para memoria
         t_buffer* buffer = crear_buffer();
         cargar_uint32_buffer(buffer, pid);
         
-        // Calcular entradas para cada nivel
         for(uint32_t nivel = 1; nivel <= config_paginacion.niveles; nivel++) {
             uint32_t exponente = pow(config_paginacion.entradas_por_tabla, config_paginacion.niveles - nivel);
             uint32_t entrada = (nro_pagina / exponente) % config_paginacion.entradas_por_tabla;
             cargar_uint32_buffer(buffer, entrada);
         }
 
-        // Enviar solicitud a memoria
         t_paquete* paquete = crear_paquete(OPCODE_OBTENER_MARCO, buffer);
         log_debug(cpu_log_debug, "Enviando opcode_obtener_marco");
         enviar_paquete(paquete, fd_memoria);
         destruir_paquete(paquete);
 
-        // Recibir marco físico
         t_paquete* respuesta = recibir_paquete(fd_memoria);
         if(respuesta == NULL || respuesta->codigo_operacion != OPCODE_OBTENER_MARCO_RESPUESTA) {
             if(respuesta) destruir_paquete(respuesta);
@@ -75,13 +70,11 @@ uint32_t traducir_direccion(uint32_t dir_logica, uint32_t pid) {
         marco = extraer_uint32_buffer(respuesta->buffer);
         destruir_paquete(respuesta);
         
-        // Agregar a TLB
         if(tlb.cantidad_entradas > 0) {
             tlb_agregar_entrada(pid, nro_pagina, marco);
         }
     }
     
-    // 4. Calcular dirección física
     uint32_t dir_fisica = (marco * config_paginacion.tam_pagina) + desplazamiento;
     
     //LOG OBLIGATORIO
