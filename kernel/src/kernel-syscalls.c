@@ -149,6 +149,10 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
 
         squeue_push(cola_global_bloqueados, bloqueado); 
         log_debug(kernel_log_debug, "PID %d en cola global de bloqueados de %s", pcb->pid, dispositivo);
+        for (int r = 0; r < squeue_size(cola_global_bloqueados); r++) {
+            t_bloqueado_io* bloq = squeue_get(cola_global_bloqueados, r);
+            log_debug(kernel_log_debug, "LISTA DE BLOQUEADOS: PID: %d, DURACION: %d", bloq->pcb->pid, bloq->duracion_io);
+        }
     } else {
         pthread_mutex_lock(&disp->mutex);
         disp->ocupado = true; //var compartida
