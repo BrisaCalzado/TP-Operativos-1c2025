@@ -396,6 +396,8 @@ void manejar_fin_io(t_dispositivo_io* io_que_finalizo) {
             remover_de_cola_por_pid(cola_susp_blocked, pcb->pid);
             pcb_cambio_estado(pcb, SUSP_READY);
             squeue_push(cola_susp_ready, pcb);
+            sem_post(&sem_espacio_memoria);
+            sem_post(&sem_nuevo_proceso);
         } else {
             pthread_mutex_unlock(&pcb->mutex);
             remover_de_cola_por_pid(cola_blocked, pcb->pid);
