@@ -46,7 +46,7 @@ bool cargar_proceso_de_swap(t_proceso_memoria* proceso) {
     
     if (frames_libres < paginas_necesarias) {
         pthread_mutex_unlock(&memoria_global->mutex);
-        log_warning(memoria_log, "No hay suficientes frames libres (%d) para proceso %u (necesita %d)", 
+        log_warning(memoria_log_debug, "No hay suficientes frames libres (%d) para proceso %u (necesita %d)", 
                    frames_libres, proceso->pid, paginas_necesarias);
         return false;
     }
@@ -54,7 +54,7 @@ bool cargar_proceso_de_swap(t_proceso_memoria* proceso) {
     FILE* archivo_swap = fopen(PATH_SWAPFILE, "rb+");
     if (!archivo_swap) {
         pthread_mutex_unlock(&memoria_global->mutex);
-        log_error(memoria_log, "No se pudo abrir archivo swap para proceso %u", proceso->pid);
+        log_error(memoria_log_debug, "No se pudo abrir archivo swap para proceso %u", proceso->pid);
         return false;
     }
 
@@ -73,7 +73,7 @@ bool cargar_proceso_de_swap(t_proceso_memoria* proceso) {
         }
         
         if (frame == -1) {
-            log_error(memoria_log, "Error inesperado: no se encontró frame para página %u de proceso %u", 
+            log_error(memoria_log_debug, "Error inesperado: no se encontró frame para página %u de proceso %u", 
                      pagina, proceso->pid);
             exito = false;
             break;
@@ -84,7 +84,7 @@ bool cargar_proceso_de_swap(t_proceso_memoria* proceso) {
             proceso->tabla_raiz, pagina, CANTIDAD_NIVELES, ENTRADAS_POR_TABLA);
 
         if (!entrada || entrada->swap_offset == -1) {
-            log_error(memoria_log, "Entrada inválida o página %u no en swap para proceso %u", 
+            log_error(memoria_log_debug, "Entrada inválida o página %u no en swap para proceso %u", 
                      pagina, proceso->pid);
             memoria_global->frames[frame].ocupado = false; // Liberar el frame reservado
             exito = false;
@@ -99,7 +99,7 @@ bool cargar_proceso_de_swap(t_proceso_memoria* proceso) {
         pthread_mutex_unlock(&mutex_swapfile);
 
         if (leidos != TAM_PAGINA) {
-            log_error(memoria_log, "Error leyendo página %u desde swap para proceso %u", 
+            log_error(memoria_log_debug, "Error leyendo página %u desde swap para proceso %u", 
                      pagina, proceso->pid);
             memoria_global->frames[frame].ocupado = false;
             exito = false;
