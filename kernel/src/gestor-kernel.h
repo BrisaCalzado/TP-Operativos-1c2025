@@ -65,6 +65,7 @@ extern t_list* cpus_conectadas;
 extern pthread_mutex_t mutex_cpus; 
 
 extern t_squeue* cola_global_de_pcb;
+extern t_squeue* cola_global_bloqueados;
 
 extern int proximo_id_io; 
 extern pthread_mutex_t mutex_proximo_id_io; 

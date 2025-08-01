@@ -50,6 +50,7 @@ int main(int argc, char* argv[]) {
     cola_susp_blocked = squeue_create();
     cola_blocked = squeue_create();
     cola_global_de_pcb = squeue_create();
+    cola_global_bloqueados = squeue_create();
 
     //Inicializar semáforo para planificador de largo plazo
     sem_init(&sem_nuevo_proceso, 0, 0);

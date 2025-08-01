@@ -62,6 +62,7 @@ t_list* cpus_conectadas;          // Lista de t_cpu*
 pthread_mutex_t mutex_cpus;       // Mutex para la lista de CPUs
 
 t_squeue* cola_global_de_pcb;
+t_squeue* cola_global_bloqueados;
 
 int proximo_id_io; 
 pthread_mutex_t mutex_proximo_id_io; 

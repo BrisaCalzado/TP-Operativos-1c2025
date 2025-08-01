@@ -4,7 +4,7 @@
 void *planificador_largo_plazo(void* arg) {
     char* algoritmo = (char*)arg;
 
-    // Esperar Enter para comenzar (estado STOP)
+    // esperar enter para comenzar
     log_debug(kernel_log_debug, "Presioná Enter para iniciar la planificación de largo plazo...\n");
     getchar();
     log_debug(kernel_log_debug, "Planificador de largo plazo iniciado.\n");
@@ -67,9 +67,6 @@ void manejar_fifo() {
             } 
             else {
                 log_debug(kernel_log_debug, "No hay espacio para PID %d. Esperando liberación...", pcb_new->pid);
-                // Si no hay espacio para el proceso new, salimos del bucle.
-                // El planificador de largo plazo volverá a intentar en el siguiente ciclo
-                // (cuando se postee sem_espacio_memoria o llegue un nuevo proceso).
                 break; 
             }
         }
@@ -84,7 +81,7 @@ void manejar_pmcp() {
 
     //Prioridad 1
     while (se_pudo_desuspender_o_admitir && !squeue_is_empty(cola_susp_ready)) {
-        se_pudo_desuspender_o_admitir = false; // Reset para esta iteración
+        se_pudo_desuspender_o_admitir = false; 
 
         t_list* procesos_susp_ordenados = list_create();
         pthread_mutex_lock(cola_susp_ready->mutex);
@@ -99,13 +96,12 @@ void manejar_pmcp() {
 
         t_pcb* pcb_a_intentar = NULL;
         if (!list_is_empty(procesos_susp_ordenados)) {
-            pcb_a_intentar = list_get(procesos_susp_ordenados, 0); // El más pequeño de SUSP_READY
+            pcb_a_intentar = list_get(procesos_susp_ordenados, 0); 
         }
 
         if (pcb_a_intentar != NULL) {
             log_debug(kernel_log_debug, "Intentando desuspender proceso PID: %d (tamaño: %u) de SUSP_READY", pcb_a_intentar->pid, pcb_a_intentar->tamanio_proceso);
             if (desuspender_proceso(pcb_a_intentar->pid)) {
-                // Éxito al desuspender, remover de la cola original
                 remover_de_cola_por_pid(cola_susp_ready, pcb_a_intentar->pid);
                 pcb_cambio_estado(pcb_a_intentar, READY);
                 squeue_push(cola_ready, pcb_a_intentar);
@@ -118,7 +114,7 @@ void manejar_pmcp() {
 
                 evaluar_desalojo_srt(pcb_a_intentar);
                 sem_post(&sem_procesos_en_ready);
-                se_pudo_desuspender_o_admitir = true; // Se pudo mover uno, intentar de nuevo con SUSP_READY
+                se_pudo_desuspender_o_admitir = true; 
             } else {
                 log_debug(kernel_log_debug, "No hay espacio para desuspender PID %d (SUSP_READY). Esperando liberación...", pcb_a_intentar->pid);
                 // Si el más pequeño no entra, no se podrá desuspender ninguno más grande por ahora.
@@ -130,7 +126,7 @@ void manejar_pmcp() {
 
     //Prioridad 2
     while (se_pudo_desuspender_o_admitir && !squeue_is_empty(cola_new)) {
-        se_pudo_desuspender_o_admitir = false; // Reset para esta iteración
+        se_pudo_desuspender_o_admitir = false; 
 
         t_list* procesos_new_ordenados = list_create();
         pthread_mutex_lock(cola_new->mutex);
@@ -151,7 +147,6 @@ void manejar_pmcp() {
         if (pcb_a_intentar != NULL) {
             log_debug(kernel_log_debug, "Intentando inicializar proceso PID: %d (tamaño: %u) de NEW", pcb_a_intentar->pid, pcb_a_intentar->tamanio_proceso);
             if (solicitar_inicio_a_memoria(pcb_a_intentar->pid, pcb_a_intentar->tamanio_proceso, pcb_a_intentar->archivo_pseudocodigo)) {
-                // Éxito al inicializar, remover de la cola original
                 remover_de_cola_por_pid(cola_new, pcb_a_intentar->pid);
                 pcb_cambio_estado(pcb_a_intentar, READY);
                 squeue_push(cola_ready, pcb_a_intentar);
@@ -164,7 +159,7 @@ void manejar_pmcp() {
 
                 evaluar_desalojo_srt(pcb_a_intentar);
                 sem_post(&sem_procesos_en_ready);
-                se_pudo_desuspender_o_admitir = true; // Se pudo mover uno, intentar de nuevo con NEW
+                se_pudo_desuspender_o_admitir = true; 
             } else {
                 log_debug(kernel_log_debug, "No hay espacio para PID %d (NEW). Esperando liberación...", pcb_a_intentar->pid);
                 // Si el más pequeño no entra, no se podrá admitir ninguno más grande por ahora.

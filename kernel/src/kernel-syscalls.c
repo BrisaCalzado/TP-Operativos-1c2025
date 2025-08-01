@@ -70,6 +70,10 @@ void syscall_init_proc(char* archivo, uint32_t tamanio) {
     sem_post(&sem_espacio_memoria); 
 }
 
+void syscall_exit(t_pcb* pcb) {
+    finalizar_proceso(pcb);
+}
+/*
 void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     // 1. Buscar dispositivo IO
     t_dispositivo_io* disp = buscar_dispositivo_io(dispositivo, NULL);//valido dispositivo sino finalizar proceso
@@ -117,8 +121,46 @@ void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
     pthread_t hilo_planificador_mediano_plazo;
     pthread_create(&hilo_planificador_mediano_plazo, NULL, (void*)planificador_mediano_plazo, (void*)pcb);
     pthread_detach(hilo_planificador_mediano_plazo);
-}
+}*/
 
-void syscall_exit(t_pcb* pcb) {
-    finalizar_proceso(pcb);
+
+void syscall_io(t_pcb* pcb, char* dispositivo, uint32_t tiempo) {
+    // ver si existe una io con ese nombre
+    if (list_size(dispositivos_io) == 0) {
+        log_error(kernel_log, "Dispositivo %s no encontrado", dispositivo);
+        //pcb_cambio_estado(pcb, EXIT);
+        finalizar_proceso(pcb);
+        return;
+    }
+
+    // 2. Cambiar estado a BLOCKED
+    pcb_cambio_estado(pcb, BLOCKED);
+    squeue_push(cola_blocked, pcb);
+
+    t_dispositivo_io* disp = buscar_dispositivo_io(dispositivo);//busco un dispositivo que este LIBRE
+        
+    // 4. Manejar cola de IO //Si está ocupado, el proceso se encola en la cola global.
+    //Si está libre, se envía inmediatamente el pedido al módulo IO.
+    if (disp == NULL) {
+        t_bloqueado_io* bloqueado = malloc(sizeof(t_bloqueado_io));
+        bloqueado->pcb = pcb;
+        bloqueado->duracion_io = tiempo;
+        bloqueado->dispositivo_io = strdup(dispositivo);
+
+        squeue_push(cola_global_bloqueados, bloqueado); 
+        log_debug(kernel_log_debug, "PID %d en cola global de bloqueados de %s", pcb->pid, dispositivo);
+    } else {
+        pthread_mutex_lock(&disp->mutex);
+        disp->ocupado = true; //var compartida
+        disp->proceso_actual = pcb; //var compartida
+        pthread_mutex_unlock(&disp->mutex);
+        log_info(kernel_log, "## (%d) - Bloqueado por IO: %s", pcb->pid, dispositivo);
+        enviar_pedido_a_io(disp, pcb->pid, tiempo);
+        log_debug(kernel_log_debug, "PID %d enviado directamente a IO %s (ID: %d)", pcb->pid, dispositivo, disp->id_dispositivo);
+    }
+
+    // 5. Crear hilo de mediano plazo para este proceso
+    pthread_t hilo_planificador_mediano_plazo;
+    pthread_create(&hilo_planificador_mediano_plazo, NULL, (void*)planificador_mediano_plazo, (void*)pcb);
+    pthread_detach(hilo_planificador_mediano_plazo);
 }
