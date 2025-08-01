@@ -246,9 +246,10 @@ void ejecutar_WRITE(uint32_t pid, char** partes_instruccion) {
 
     //CACHE deshabilitada
     uint32_t dir_fisica = traducir_direccion(dir_logica, pid);
-    
+
     if (dir_fisica == -1) {
-        return; 
+        log_error(cpu_log_debug, "PID: %d - Error en traducción de dirección lógica: %d", pid, dir_logica);
+        return;
     }
 
     t_buffer* buffer = crear_buffer();
@@ -292,9 +293,10 @@ void ejecutar_READ(uint32_t pid, char** partes_instruccion) {
     }
 
     uint32_t dir_fisica = traducir_direccion(dir_logica, pid);
-
-     if (dir_fisica == -1) {
-        return; 
+    
+    if (dir_fisica == -1) {
+        log_error(cpu_log_debug, "Error en traducción");
+        return;
     }
 
     t_buffer* buffer = crear_buffer();

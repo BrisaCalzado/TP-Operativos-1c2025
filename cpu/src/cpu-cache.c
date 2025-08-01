@@ -251,9 +251,6 @@ t_entrada_cache *cache_buscar_entrada(uint32_t pid, uint32_t pagina, uint32_t di
     pthread_mutex_unlock(&cache.mutex);
 
     uint32_t dir_fisica = traducir_direccion(dir_logica, pid);
-    if (dir_fisica == -1) {
-        return; 
-    }
 
     cache_almacenar_pagina(pid, pagina, dir_fisica, dir_logica);   
 
@@ -327,10 +324,6 @@ void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada) {
     pthread_mutex_unlock(&cache.mutex);
 
     uint32_t dir_fisica = traducir_direccion(dir_log, pid);
-
-     if (dir_fisica == -1) {
-        return; 
-    }
 
     uint32_t desplazamiento = dir_log % config_paginacion.tam_pagina;
 
