@@ -49,7 +49,6 @@ typedef struct {
     uint32_t pagina;
     char* contenido;
     bool modificada;
-    bool referencia; 
     uint32_t dir_logica;
 } t_entrada_cache;
 

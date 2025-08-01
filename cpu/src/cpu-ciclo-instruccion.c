@@ -383,6 +383,10 @@ void manejar_syscall_IO(uint32_t pid, char** partes_instruccion) {
     contexto_actual.dispositivo = strdup(partes_instruccion[1]);
     contexto_actual.tiempo_io = atoi(partes_instruccion[2]);
     pthread_mutex_unlock(&contexto_actual.mutex);
+
+     if(config_paginacion.cache_habilitada) {
+        cache_limpiar_por_proceso(pid);
+    }
    
 }
 
