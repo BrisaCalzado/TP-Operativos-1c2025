@@ -63,7 +63,6 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
     
         uint32_t pid = extraer_uint32_buffer(paquete->buffer);
         uint32_t pc  = extraer_uint32_buffer(paquete->buffer);
-        log_debug(memoria_log_debug, "saque los pid %d y pc %d", pid, pc);
 
         t_proceso_memoria* proceso = buscar_proceso(pid);
         char* instruccion = NULL;

@@ -47,7 +47,7 @@ void* atender_memoria_kernel(int fd_kernel) {
 
         case FINALIZAR_PROCESO: {
             uint32_t pid = extraer_uint32_buffer(paquete->buffer);
-            log_info(memoria_log, "Solicitud de finalización para PID: %d", pid);
+            log_debug(memoria_log_debug, "Solicitud de finalización para PID: %d", pid);
 
             bool exito = finalizar_proceso_en_memoria(pid); // Libera RAM, libera swap, loguea métricas
             enviar_respuesta_simple(fd_kernel, RESPUESTA_FIN_PROCESO, exito ? 1 : 0);
@@ -66,7 +66,7 @@ void* atender_memoria_kernel(int fd_kernel) {
         } 
 
         default:
-        log_warning(memoria_log, "Código de operación no reconocido: %d", paquete->codigo_operacion);
+        log_warning(memoria_log_debug, "Código de operación no reconocido: %d", paquete->codigo_operacion);
         break;
     }
 
@@ -113,7 +113,7 @@ void iniciar_proceso(int fd, t_paquete* paquete) {
         log_debug(memoria_log_debug, "PID: %u - Página %d asignada al frame %d", pid, pagina, marco);
 
         if (marco == -1) {
-            log_error(memoria_log, "No hay marcos libres al crear proceso PID %d", pid);
+            log_error(memoria_log_debug, "No hay marcos libres al crear proceso PID %d", pid);
             // Podrías liberar recursos y avisar error
             enviar_respuesta_simple(fd, RESPUESTA_INICIO_PROCESO, 0);
             free(nuevo_proceso); // liberar lo que corresponda

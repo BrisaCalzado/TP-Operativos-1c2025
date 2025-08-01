@@ -42,7 +42,7 @@ bool finalizar_proceso_en_memoria(uint32_t pid) {
         }
 
         // 4. Loguear métricas finales antes de liberar la estructura
-        log_info(memoria_log, "Destrucción de Proceso: ## PID: %u - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d", 
+        log_info(memoria_log, "## PID: %u - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d", 
         proceso->pid,
         proceso->accesos_tabla_paginas,
         proceso->instrucciones_solicitadas,
