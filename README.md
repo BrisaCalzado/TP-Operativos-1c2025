@@ -70,6 +70,17 @@ Password: utnso
 
 Click derecho y duplicar las terminales de putty.
 
+## Comandos útiles
+
+  Para ver swap/dumps: hexdump -C swapfile.bin
+  
+  Eliminar nuestro repo: rm -rf tp-2025...
+  
+  Ver logs (en carpeta de logs): less memoria.log / tail -f memoria.log
+  
+  Cambiar script: vi <script> | Luego "a", modifico, Esc, ":wq", Enter.
+  
+
 ## Compilación y ejecución
 
 Dentro de cada módulo usar los archivos .sh con el nombre de cada prueba.
