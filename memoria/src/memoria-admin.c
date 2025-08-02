@@ -23,7 +23,7 @@ void* atender_memoria_cliente(void* fd_ptr) {
             atender_memoria_kernel(fd); // Atender la sesión efímera de Kernel (cierra el fd adentro)
             break;
         case HANDSHAKE_CPU:
-            log_debug(memoria_log_debug, "Cliente identificado: CPU (fd=%d)", fd);
+            log_info(memoria_log, "Cliente identificado: CPU (fd=%d)", fd);
     
             //destruir_paquete(handshake);
             //atender_memoria_cpu(fd); // Atender la sesión persistente de CPU (no cierra el fd, puede quedar abierta)

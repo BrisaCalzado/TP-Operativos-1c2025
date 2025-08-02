@@ -23,7 +23,7 @@ void* atender_memoria_kernel(int fd_kernel) {
             log_debug(memoria_log_debug, "reconocio susp proc"); 
         
             uint32_t pid = extraer_uint32_buffer(paquete->buffer);
-            log_debug(memoria_log_debug, "Solicitada suspensión de PID: %d", pid);
+            log_info(memoria_log, "Solicitada suspensión de PID: %d", pid);
 
             if (suspender_proceso(pid)) {
                 enviar_respuesta_simple(fd_kernel, RESPUESTA_SUSPENSION, 1);
@@ -35,7 +35,7 @@ void* atender_memoria_kernel(int fd_kernel) {
 
         case DESUSPENDER_PROCESO: {
             uint32_t pid = extraer_uint32_buffer(paquete->buffer);
-            log_debug(memoria_log_debug, "Solicitada des-suspensión de PID: %d", pid);
+            log_info(memoria_log, "Solicitada des-suspensión de PID: %d", pid);
 
             if (desuspender_proceso(pid)) {
                 enviar_respuesta_simple(fd_kernel, RESPUESTA_DESUSPENDER_PROCESO, 1);
@@ -47,7 +47,7 @@ void* atender_memoria_kernel(int fd_kernel) {
 
         case FINALIZAR_PROCESO: {
             uint32_t pid = extraer_uint32_buffer(paquete->buffer);
-            log_debug(memoria_log_debug, "Solicitud de finalización para PID: %d", pid);
+            log_info(memoria_log, "Solicitud de finalización para PID: %d", pid);
 
             bool exito = finalizar_proceso_en_memoria(pid); // Libera RAM, libera swap, loguea métricas
             enviar_respuesta_simple(fd_kernel, RESPUESTA_FIN_PROCESO, exito ? 1 : 0);

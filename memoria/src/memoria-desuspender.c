@@ -125,7 +125,7 @@ bool cargar_proceso_de_swap(t_proceso_memoria* proceso) {
     
     if (exito) {
         proceso->en_swap = false;
-        log_debug(memoria_log_debug, "Proceso %u cargado desde swap exitosamente (%d páginas)", 
+        log_info(memoria_log, "Proceso %u cargado desde swap exitosamente (%d páginas)", 
                 proceso->pid, paginas_necesarias);
     } else {
         // Limpiar frames asignados parcialmente

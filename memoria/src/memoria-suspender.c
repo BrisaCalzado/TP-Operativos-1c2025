@@ -75,6 +75,6 @@ bool suspender_proceso(uint32_t pid) {
     aplicar_retardo_swap();
     //pthread_mutex_unlock(&memoria_global->mutex_procesos);
     
-    log_debug(memoria_log_debug, "Proceso %d suspendido y bajado a swap", pid);
+    log_info(memoria_log, "Proceso %d suspendido y bajado a swap", pid);
     return true;
 }

@@ -63,7 +63,7 @@ int main(int argc, char* argv[]) {
     inicializar_swap();
 
     //Iniciar servidor de memoria
-    fd_memoria = iniciar_servidor(PUERTO_ESCUCHA, memoria_log_debug, "Memoria Iniciada");
+    fd_memoria = iniciar_servidor(PUERTO_ESCUCHA, memoria_log, "Memoria Iniciada");
 
     while (1) {
         int fd_cliente = esperar_cliente(fd_memoria, memoria_log_debug, "Identificando");

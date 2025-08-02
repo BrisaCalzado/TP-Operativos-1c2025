@@ -219,7 +219,7 @@ void cache_reemplazar_entrada(uint32_t pid, uint32_t pagina, uint32_t dir_fisica
     nueva->dir_logica = dir_logica;
 
     list_replace(cache.entradas, indice_victima, nueva);
-    log_debug(cpu_log_debug, "PID: %d - Cache Replace - Pagina: %d --> %d", pid, pag_remplazo, pagina);
+    log_info(cpu_log, "PID: %d - Cache Replace - Pagina: %d --> %d", pid, pag_remplazo, pagina);
 
     pthread_mutex_unlock(&cache.mutex);
     return;

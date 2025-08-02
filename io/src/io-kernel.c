@@ -24,7 +24,7 @@ void* atender_io_kernel() {
       t_paquete* fin_io = crear_paquete(FIN_IO, buffer_fin);
       enviar_paquete(fin_io, fd_kernel);
 
-      log_warning(io_log, "envio paquete, %s", nombre_dispositivo);
+      log_warning(io_log_debug, "envio paquete, %s", nombre_dispositivo);
 
       destruir_paquete(fin_io);
       break;

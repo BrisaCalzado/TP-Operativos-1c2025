@@ -54,7 +54,7 @@ int main(int argc, char* argv[]){
 
     //Conectarse con memoria
     fd_memoria = crear_conexion(IP_MEMORIA, PUERTO_MEMORIA);
-    log_debug(cpu_log_debug, "Conexión a Memoria exitosa");
+    log_info(cpu_log, "Conexión a Memoria exitosa");
     log_debug(cpu_log_debug, "FD conectado a Memoria: %d", fd_memoria);
     enviar_handshake_cpu(fd_memoria, identificador_cpu);
     log_debug(cpu_log_debug, "CPU %d: Handshake enviado a Memoria", identificador_cpu);
@@ -64,7 +64,7 @@ int main(int argc, char* argv[]){
     fd_kernel_dispatch = crear_conexion(IP_KERNEL, PUERTO_KERNEL_DISPATCH);
 
     fd_kernel_interrupt = crear_conexion(IP_KERNEL, PUERTO_KERNEL_INTERRUPT);
-    log_debug(cpu_log_debug, "Conexión a Kernel Interrupt exitosa");
+    log_info(cpu_log, "Conexión a Kernel Interrupt exitosa");
 
     enviar_handshake_cpu(fd_kernel_dispatch, identificador_cpu);
     enviar_handshake_cpu(fd_kernel_interrupt, identificador_cpu);

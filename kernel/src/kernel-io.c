@@ -462,7 +462,7 @@ void eliminar_dispositivo_io_por_fd(int fd) {
             
             // termino el proceso actual en ejecucion
             if (io_a_eliminar->proceso_actual != NULL) {
-                log_warning(kernel_log_debug, "Proceso %d a EXIT por desconexión IO: %s, (ID: %d)", 
+                log_info(kernel_log, "Proceso %d a EXIT por desconexión IO: %s, (ID: %d)", 
                            io_a_eliminar->proceso_actual->pid, io_a_eliminar->nombre, io_a_eliminar->id_dispositivo);
                 finalizar_proceso(io_a_eliminar->proceso_actual);
             }
@@ -473,7 +473,7 @@ void eliminar_dispositivo_io_por_fd(int fd) {
                 // si no quedan mas ios mandar a exit los procesos de la cola global de bloqueados
                 while(!squeue_is_empty(cola_global_bloqueados)) {
                     t_bloqueado_io* bloqueado = squeue_pop(cola_global_bloqueados);
-                    log_warning(kernel_log, "Proceso %d a EXIT por desconexión IO: %s (ID: %d)", bloqueado->pcb->pid, io_a_eliminar->nombre, io_a_eliminar->id_dispositivo);
+                    log_info(kernel_log, "Proceso %d a EXIT por desconexión IO: %s (ID: %d)", bloqueado->pcb->pid, io_a_eliminar->nombre, io_a_eliminar->id_dispositivo);
                     finalizar_proceso(bloqueado->pcb);
                     free(bloqueado);
                 }

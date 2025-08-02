@@ -557,7 +557,7 @@ void* hilo_respuesta_por_cpu(void* args) {
         t_paquete* paquete = recibir_paquete(cpu->fd_dispatch);
 
         if (paquete == NULL || paquete->codigo_operacion != RESPUESTA_DISPATCH) {
-            log_error(kernel_log, "Error en la respuesta de CPU %d o desconexión abrupta. Terminando el hilo de respuesta.", cpu->id_cpu);
+            log_info(kernel_log, "Error en la respuesta de CPU %d o desconexión abrupta. Terminando el hilo de respuesta.", cpu->id_cpu);
             if (paquete) {
                 destruir_paquete(paquete);
             }
