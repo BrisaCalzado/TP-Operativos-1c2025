@@ -394,7 +394,7 @@ void *planificador_corto_plazo() {
         log_debug(kernel_log_debug, "Contenido de la cola READY:");
         for (int i = 0; i < squeue_size(cola_ready); i++) {
             t_pcb* pcb = squeue_get(cola_ready, i);
-            log_debug(kernel_log_debug, "-> PID: %d | PC: %d | EI: %f", pcb->pid, pcb->program_counter, pcb->estimacion_rafaga);
+            log_info(kernel_log, "-> PID: %d | PC: %d | EI: %f", pcb->pid, pcb->program_counter, pcb->estimacion_rafaga);
         }
 
         t_pcb* pcb = NULL;
@@ -786,7 +786,7 @@ void actualizar_estimacion_rafaga(t_pcb* pcb) {
     pcb->estimacion_rafaga = nueva_estimacion;
     pcb->tiempo_ejecutado = 0; // Reset para la próxima ráfaga
 
-    log_debug(kernel_log_debug, "PID %d - Nueva estimación: %.2f (R: %.2f, α: %f)", pcb->pid, pcb->estimacion_rafaga, rafaga_real, ALFA);
+    log_info(kernel_log, "PID %d - Nueva estimación: %.2f (R: %.2f, α: %f)", pcb->pid, pcb->estimacion_rafaga, rafaga_real, ALFA);
 }
 
 void enviar_interrupcion_cpu(uint32_t pid, uint32_t id_cpu) {
