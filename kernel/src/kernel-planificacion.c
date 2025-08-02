@@ -72,7 +72,7 @@ void manejar_fifo() {
         }
     }
 }
-
+/*
 void manejar_pmcp() {
     log_debug(kernel_log_debug, "Algoritmo de largo plazo: PMCP");
     
@@ -144,9 +144,9 @@ void manejar_pmcp() {
         }
     }
     pthread_mutex_unlock(cola_new->mutex);
-}
+}*/
 
-/*
+
 void manejar_pmcp() {
     log_debug(kernel_log_debug, "Algoritmo de largo plazo: PMCP");
     
@@ -241,7 +241,7 @@ void manejar_pmcp() {
         }
         list_destroy(procesos_new_ordenados); 
     }
-}*/
+}
 
 
 bool ordenar_por_tamanio(void* a, void* b) {
