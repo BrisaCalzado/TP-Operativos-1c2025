@@ -89,7 +89,7 @@ void manejar_pmcp() {
         pthread_mutex_unlock(cola_susp_ready->mutex);
 
         list_sort(procesos_susp_ordenados, ordenar_por_tamanio);
-        for (int i = 0; i < squeue_size(cola_susp_ready); i++) {
+        for (int i = 0; i < list_size(procesos_susp_ordenados); i++) {
             t_pcb* pcb = list_get(procesos_susp_ordenados, i);
             log_debug(kernel_log_debug, "LISTA ORDENADA - PID: %d, Tamaño: %u", pcb->pid, pcb->tamanio_proceso);
         }
