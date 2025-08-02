@@ -330,14 +330,25 @@ void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada) {
     t_paquete *paquete = crear_paquete(OPCODE_ACTUALIZAR_PAGINA, buffer);
     enviar_paquete(paquete, fd_memoria);
     destruir_paquete(paquete);
+    
+    log_warning(cpu_log_debug, "## PID: %d - paquete enviado", pid);
+
 
     pthread_mutex_lock(&cache.mutex);
     entrada->modificada = false;
     pthread_mutex_unlock(&cache.mutex);
 
+    log_warning(cpu_log_debug, "## PID: %d - cambio modificado", pid);
+
+
     t_paquete* respuesta = recibir_paquete(fd_memoria);
 
+    log_warning(cpu_log_debug, "## PID: %d - recibo paquete", pid);
+
+
     if(respuesta && respuesta->codigo_operacion == RESPUESTA_ACTUALIZAR_PAGINA){
+        log_warning(cpu_log_debug, "## PID: %d - entro al if", pid);
+
         destruir_paquete(respuesta);
     } 
 
