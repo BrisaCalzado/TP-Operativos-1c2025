@@ -219,7 +219,7 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         uint32_t tamanio = 0;
         char* contenido = extraer_bytes_buffer(paquete->buffer, &tamanio);
 
-        log_warning(memoria_log_debug, "opcode ACTUALIZAR PAGINA RECIBIDO recibido PID %d", pid);
+        log_warning(memoria_log_debug, "opcode ACTUALIZAR PAGINA RECIBIDO recibido PID %d DIR FIS: %d, Contenido: %s", pid, dir_fisica, contenido);
         
         if (dir_fisica % TAM_PAGINA != 0 || tamanio > TAM_PAGINA) {
             log_error(memoria_log_debug, "Actualización de página: dirección o tamaño inválido. PID %u", pid);
@@ -228,15 +228,17 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         }
 
         pthread_mutex_lock(&memoria_global->mutex);
+        log_error(memoria_log_debug, "ENTRO AL LIMPIAR EL MARCO. PID %u", pid);
         // Limpiar el marco antes de copiar
         memset(memoria_global->espacio_usuario + dir_fisica, 0, TAM_PAGINA);
         memcpy(memoria_global->espacio_usuario + dir_fisica, contenido, tamanio);
+        log_error(memoria_log_debug, "hizo los y memset memcpy PID %u", pid);
         pthread_mutex_unlock(&memoria_global->mutex);
 
         //Sumar métrica de escritura
         t_proceso_memoria* proceso = buscar_proceso(pid);
         if (proceso) proceso->escrituras_mem++;
-
+        if (proceso) log_error(memoria_log_debug, "NO HAY PROCESO!");
 
         usleep(RETARDO_MEMORIA * 1000);
         log_debug(memoria_log_debug, "## PID: %u - Actualizar página - Dir. Física: %u - Tamaño: %u", pid, dir_fisica, TAM_PAGINA);
@@ -245,7 +247,8 @@ void* atender_memoria_cpu(int fd_cpu, t_paquete* handshake) {
         t_buffer* buffer = crear_buffer();
         cargar_string_buffer(buffer, "OK");
         t_paquete* respuesta = crear_paquete(RESPUESTA_ACTUALIZAR_PAGINA, buffer);
-        enviar_paquete(respuesta, fd_cpu); 
+        enviar_paquete(respuesta, fd_cpu);
+        log_error(memoria_log_debug, "ENVIO PAQUETE %u", pid);
         destruir_paquete(respuesta);
         break;
     }
