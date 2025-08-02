@@ -16,7 +16,7 @@ int main(int argc, char* argv[]){
 
     char debug_file[50];
     sprintf(debug_file, "logs/cpu%d-debug.log", identificador_cpu);
-    cpu_log_debug = iniciar_logger(debug_file, "CPU_DEBUG", true, LOG_LEVEL_DEBUG);
+    cpu_log_debug = iniciar_logger(debug_file, "CPU_DEBUG", false, LOG_LEVEL_DEBUG);
 
     log_debug(cpu_log_debug, "CPU %d iniciada", identificador_cpu);
 

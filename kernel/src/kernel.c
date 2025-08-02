@@ -19,7 +19,7 @@ int main(int argc, char* argv[]) {
     
     //Logs
     kernel_log = iniciar_logger("kernel.log", "KERNEL_LOG", 1, LOG_LEVEL_INFO);
-    kernel_log_debug = iniciar_logger("kernel-debugging.log", "KERNEL_LOG", 1, LOG_LEVEL_DEBUG);
+    kernel_log_debug = iniciar_logger("kernel-debugging.log", "KERNEL_LOG", 0, LOG_LEVEL_DEBUG);
 
     //Valores de configuración
     IP_MEMORIA = config_get_string_value(kernel_config, "IP_MEMORIA");

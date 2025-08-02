@@ -29,7 +29,7 @@ pthread_mutex_t mutex_bitmap_swap= PTHREAD_MUTEX_INITIALIZER;
 
 int main(int argc, char* argv[]) {
     memoria_log = iniciar_logger("memoria.log", "MEMORIA_LOG", 1, LOG_LEVEL_INFO);
-    memoria_log_debug = iniciar_logger("memoria-debugging.log", "MEMORIA_LOG", 1, LOG_LEVEL_DEBUG);
+    memoria_log_debug = iniciar_logger("memoria-debugging.log", "MEMORIA_LOG", 0, LOG_LEVEL_DEBUG);
 
     char* ruta_config = argv[1];
     memoria_config = iniciar_config(ruta_config);
