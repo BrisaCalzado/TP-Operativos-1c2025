@@ -262,7 +262,6 @@ t_entrada_cache *cache_buscar_entrada(uint32_t pid, uint32_t pagina, uint32_t di
 }
 
 void cache_limpiar_por_proceso(uint32_t pid) {
-    pthread_mutex_lock(&cache.mutex);
 
     for (int i = list_size(cache.entradas) - 1; i >= 0; i--) {
         t_entrada_cache *entrada = list_get(cache.entradas, i);
@@ -279,7 +278,6 @@ void cache_limpiar_por_proceso(uint32_t pid) {
     }
     log_warning(cpu_log_debug, "## PID: %d - limpiado", pid);
 
-    pthread_mutex_unlock(&cache.mutex);
     return;
 }
 
@@ -359,7 +357,6 @@ void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada) {
 
 
 void cache_actualizar_memoria(uint32_t pid) {
-    pthread_mutex_lock(&cache.mutex);
 
     for (int i = 0; i < list_size(cache.entradas); i++) {
         t_entrada_cache *entrada = list_get(cache.entradas, i);
@@ -368,7 +365,5 @@ void cache_actualizar_memoria(uint32_t pid) {
             cache_escribir_entrada_a_memoria(pid, entrada);
         }
     }
-
-    pthread_mutex_unlock(&cache.mutex);
     return;
 }
