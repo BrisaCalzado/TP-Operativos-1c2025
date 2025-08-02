@@ -73,7 +73,80 @@ void manejar_fifo() {
     }
 }
 
+void manejar_pmcp() {
+    log_debug(kernel_log_debug, "Algoritmo de largo plazo: PMCP");
+    
+    // prioridad 1
+    pthread_mutex_lock(cola_susp_ready->mutex); 
+    if (!squeue_is_empty(cola_susp_ready)) {
+        list_sort(cola_susp_ready->cola->elements, ordenar_por_tamanio);
+        
+        for (int i = 0; i < squeue_size(cola_susp_ready); i++) {
+            t_pcb* pcb = squeue_get(cola_susp_ready, i);
+            log_debug(kernel_log_debug, "LISTA ORDENADA - PID: %d, Tamaño: %u", pcb->pid, pcb->tamanio_proceso);
+        }
+        
+        t_pcb* pcb_a_intentar = squeue_peek(cola_susp_ready);
+        
+        if (pcb_a_intentar != NULL) {
+            log_debug(kernel_log_debug, "Intentando desuspender proceso PID: %d (tamaño: %u) de SUSP_READY", pcb_a_intentar->pid, pcb_a_intentar->tamanio_proceso);
+            if (desuspender_proceso(pcb_a_intentar->pid)) {
+                t_pcb* pcb_desuspendido = squeue_pop(cola_susp_ready); 
+                pcb_cambio_estado(pcb_desuspendido, READY);
+                squeue_push(cola_ready, pcb_desuspendido);
+                log_debug(kernel_log_debug, "Proceso PID %d (SUSP_READY, tamaño %u) desuspendido a READY", pcb_desuspendido->pid, pcb_desuspendido->tamanio_proceso);
+                
+                for(int a = 0; a < squeue_size(cola_ready); a++) {
+                    t_pcb* aa = squeue_get(cola_ready, a);
+                    log_debug(kernel_log_debug, "Pids en COLA_READY: %d | EI: %f", aa->pid, aa->estimacion_rafaga);
+                }
 
+                evaluar_desalojo_srt(pcb_a_intentar);
+                sem_post(&sem_procesos_en_ready);
+            } else {
+                log_debug(kernel_log_debug, "No hay espacio para desuspender PID %d (SUSP_READY). Esperando liberación...", pcb_a_intentar->pid);
+            }
+        }
+    }
+    pthread_mutex_unlock(cola_susp_ready->mutex);
+
+    // prioridad 2
+    pthread_mutex_lock(cola_new->mutex); 
+    if (!squeue_is_empty(cola_new)) {
+        list_sort(cola_new->cola->elements, ordenar_por_tamanio);
+        
+        for (int j = 0; j < squeue_size(cola_new); j++) {
+            t_pcb* pcb = squeue_get(cola_new, j);
+            log_debug(kernel_log_debug, "LISTA ORDENADA - PID: %d, Tamaño: %u", pcb->pid, pcb->tamanio_proceso);
+        }
+        
+        t_pcb* pcb_a_intentar = squeue_peek(cola_new);
+
+        if (pcb_a_intentar != NULL) {
+            log_debug(kernel_log_debug, "Intentando inicializar proceso PID: %d (tamaño: %u) de NEW", pcb_a_intentar->pid, pcb_a_intentar->tamanio_proceso);
+            if (solicitar_inicio_a_memoria(pcb_a_intentar->pid, pcb_a_intentar->tamanio_proceso, pcb_a_intentar->archivo_pseudocodigo)) {
+                t_pcb* pcb_admitido = squeue_pop(cola_new);
+                pcb_cambio_estado(pcb_admitido, READY);
+                squeue_push(cola_ready, pcb_admitido);
+                log_debug(kernel_log_debug, "Proceso PID %d (NEW, tamaño %u) ingresado a READY", pcb_admitido->pid, pcb_admitido->tamanio_proceso);
+                
+                for(int a = 0; a < squeue_size(cola_ready); a++) {
+                    t_pcb* aa = squeue_get(cola_ready, a);
+                    log_debug(kernel_log_debug, "Pids en COLA_READY: %d | EI: %f", aa->pid, aa->estimacion_rafaga);
+                }
+
+                evaluar_desalojo_srt(pcb_a_intentar);
+                sem_post(&sem_procesos_en_ready);
+                
+            } else {
+                log_debug(kernel_log_debug, "No hay espacio para PID %d (NEW). Esperando liberación...", pcb_a_intentar->pid);
+            }
+        }
+    }
+    pthread_mutex_unlock(cola_new->mutex);
+}
+
+/*
 void manejar_pmcp() {
     log_debug(kernel_log_debug, "Algoritmo de largo plazo: PMCP");
     
@@ -168,7 +241,7 @@ void manejar_pmcp() {
         }
         list_destroy(procesos_new_ordenados); 
     }
-}
+}*/
 
 
 bool ordenar_por_tamanio(void* a, void* b) {
