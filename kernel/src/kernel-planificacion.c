@@ -170,6 +170,7 @@ void manejar_pmcp() {
     }
 }
 
+
 bool ordenar_por_tamanio(void* a, void* b) {
     t_pcb* pcb_a = (t_pcb*)a;
     t_pcb* pcb_b = (t_pcb*)b;
