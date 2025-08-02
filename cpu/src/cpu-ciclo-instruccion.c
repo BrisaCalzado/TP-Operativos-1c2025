@@ -386,6 +386,12 @@ void manejar_syscall_IO(uint32_t pid, char** partes_instruccion) {
 
      if(config_paginacion.cache_habilitada) {
         cache_limpiar_por_proceso(pid);
+        log_warning(cpu_log_debug, "## PID: %d - se limpio el proceso de la cache", pid);
+    }
+    if(config_paginacion.tlb_habilitada) {
+        tlb_limpiar_por_proceso(pid);
+        log_warning(cpu_log_debug, "## PID: %d - se limpio el proceso de la tlb", pid);
+
     }
    
 }
@@ -407,7 +413,14 @@ void manejar_syscall_DUMP_MEMORY(uint32_t pid){
     log_info(cpu_log, "## PID: %d - Ejecutando: SYSCALL DUMP_MEMORY", pid);
 
     if(config_paginacion.cache_habilitada) {
-        cache_actualizar_memoria(pid);
+        cache_limpiar_por_proceso(pid);
+        log_warning(cpu_log_debug, "## PID: %d - se limpio el proceso de la cache", pid);
+
+    }
+    if(config_paginacion.tlb_habilitada) {
+        tlb_limpiar_por_proceso(pid);
+        log_warning(cpu_log_debug, "## PID: %d - se limpio el proceso de la tlb", pid);
+
     }
 }
 

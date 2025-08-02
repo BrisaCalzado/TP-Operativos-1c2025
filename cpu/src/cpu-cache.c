@@ -323,6 +323,8 @@ void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada) {
     cargar_uint32_buffer(buffer, dir);
     cargar_bytes_buffer(buffer, entrada->contenido, config_paginacion.tam_pagina);
 
+
+
     t_paquete *paquete = crear_paquete(OPCODE_ACTUALIZAR_PAGINA, buffer);
     enviar_paquete(paquete, fd_memoria);
     destruir_paquete(paquete);
