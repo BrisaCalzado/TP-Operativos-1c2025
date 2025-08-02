@@ -277,6 +277,7 @@ void cache_limpiar_por_proceso(uint32_t pid) {
             list_remove(cache.entradas, i);
         }
     }
+    log_warning(cpu_log_debug, "## PID: %d - limpiado", pid);
 
     pthread_mutex_unlock(&cache.mutex);
     return;
@@ -323,6 +324,7 @@ void cache_escribir_entrada_a_memoria(uint32_t pid, t_entrada_cache* entrada) {
     cargar_uint32_buffer(buffer, dir);
     cargar_bytes_buffer(buffer, entrada->contenido, config_paginacion.tam_pagina);
 
+    log_warning(cpu_log_debug, "## PID: %d - actualizando pg en memoria", pid);
 
 
     t_paquete *paquete = crear_paquete(OPCODE_ACTUALIZAR_PAGINA, buffer);
