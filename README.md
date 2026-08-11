@@ -1,6 +1,6 @@
 # The SysOps Team TP
 
-## Despliegue
+## Deploy
 
 1. Abrir VM y fijarse la IP con: 
 
